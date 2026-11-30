@@ -186,18 +186,19 @@ alternating sequential and parallel so machine drift affects both:
 | One stage at a time (`--sequential`) | 115.8 s | 116.9 s | **116.3 s** |
 | Overlapped (default) | 110.0 s | 101.8 s | **105.9 s** |
 
-On a 60 s excerpt, three alternating pairs gave 39.1 s against 37.3 s (5% faster). Peak memory on that excerpt went from
+On a 60 s excerpt, three alternating pairs averaged 39.5 s against 37.3 s (about 5% faster). Peak memory on that excerpt went from
 2.44 GB to 2.85 GB, so size an instance about 0.4 GB higher than the sequential figures above.
 
 - **The result is identical.** The output file was byte-for-byte the same as the sequential run, and the same as the
   PR #112 baseline output, on all three benchmark songs, so no benchmark score can change (A9). `tests/test_run.py` checks
   that overlapped and one-at-a-time runs give equal documents, that a failure in a stage that runs beside Demucs still
   leaves no tab and no separated parts on disk (RC-03, RC-09), and that `total` is reported.
-- **The gain is small because the cores are already busy.** Demucs uses its threads and the other libraries start their own
-  pools, so overlapped stages slow each other down: on this Mac separation took 39 to 71 s from run to run depending on what
-  ran beside it. The picture above (about 106 s, RC-08 wants under 120 s including upload and cold start) is better but not
-  enough on its own. A first, non-alternating run looked 25% slower (131 s against 106 s); that was machine noise, which is why
-  the table alternates.
+- **The gain is small, most likely because the cores are already busy.** Demucs uses its threads and the other libraries
+  start their own pools, so overlapped stages can slow each other down. Separation time also varied a lot between runs on
+  this Mac (about 39 s to 71 s, and the 71 s run had nothing else of the pipeline beside it), so compare only alternating
+  runs, not single ones. The picture above (about 106 s, RC-08 wants under 120 s including upload and cold start) is
+  better but not enough on its own. A first, non-alternating run looked 25% slower (131 s against 106 s); that was machine
+  noise, which is why the table alternates.
 - **What would move it further** is more or faster cores for Demucs, which is the GPU option (item 2) and a cost decision
   for Elijah, or a cloud CPU with more performance cores than this laptop has. P4-06 is where that gets measured.
 
