@@ -1,5 +1,5 @@
 # Build check for pull requests into dev (Issue #33).
-# Runs the React demo's type check + Vite build (the demo lives in demo/ since P0-01). It only builds: no coding agent, no secrets, no deploy.
+# Runs the React demo's unit tests, then its type check + Vite build (the demo lives in demo/ since P0-01). It only tests and builds: no coding agent, no secrets, no deploy.
 # Making this a required status check in the `dev-integration` ruleset is Elijah's step, not this file's.
 name: Build
 
@@ -35,5 +35,7 @@ jobs:
           cache-dependency-path: demo/package-lock.json
 
       - run: npm ci
+
+      - run: npm test
 
       - run: npm run build

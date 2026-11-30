@@ -54,7 +54,7 @@ it is blocked. One Issue is one branch and one PR. Do not start work the user ha
 
 - Each acceptance criterion in the Issue is checked, with concrete evidence (test output, command result, screenshot).
 - `npm run typecheck`, `npm run test` and `npm run build` pass (in `demo/`), and any other tests that exist pass. The PR build check
-  (`.github/workflows/build.yml`, job `build`: `npm ci` + `npm run build` in `demo/` on PRs into `dev`) is green.
+  (`.github/workflows/build.yml`, job `build`: `npm ci`, `npm test` and `npm run build` in `demo/` on PRs into `dev`) is green.
 - UI changes include screenshots saved in `docs/screenshots/` (see Screenshots of changes) and shown in the PR. Non-UI changes do not need them.
 - Docs are updated if behavior, structure or commands changed.
 - The PR links the Issue, states what was and was not verified, and is labeled `ai-generated`.
