@@ -9,13 +9,15 @@ struct StoredAudio: Equatable, Sendable {
     let url: URL
     /// Lowercase hex SHA-256 of the file's bytes, the same form as `audioSha256` in the tab data.
     let sha256: String
-    /// The decoded length in seconds.
+    /// The length in seconds, as AVFoundation reads it from the file.
     let duration: TimeInterval
 }
 
 enum LocalAudioStoreError: Error, Equatable {
     case invalidSongID
     case alreadyStored
+    /// The song was deleted while its audio was being stored, so nothing was kept.
+    case deletedWhileStoring
     /// The file has no audio the phone can decode.
     case unreadableAudio
 }
@@ -24,7 +26,7 @@ enum LocalAudioStoreError: Error, Equatable {
 ///
 /// Files are copied byte for byte, never trimmed or re-encoded. Each song has its own folder holding the audio and a
 /// small record with its fingerprint and duration. The store is excluded from iCloud and computer backups, because
-/// audio leaves the phone only to be processed (`POLICY.md`).
+/// audio leaves the phone only to be processed (`POLICY.md`). Use one store for each directory.
 actor LocalAudioStore {
     private struct Record: Codable {
         let fileName: String
@@ -35,10 +37,21 @@ actor LocalAudioStore {
     private static let recordName = "record.json"
 
     private let directory: URL
+    private let readDuration: @Sendable (URL) async throws -> TimeInterval
     private let files = FileManager.default
+    /// The `store` call in progress for each song. Other calls can run while it reads the duration, and `delete` removes
+    /// the entry to tell it not to keep the audio.
+    private var storing: [String: UUID] = [:]
 
-    init(directory: URL) {
+    /// Tests pass their own `readDuration` to control what happens while a file is being stored.
+    init(
+        directory: URL,
+        readDuration: @escaping @Sendable (URL) async throws -> TimeInterval = { url in
+            try await LocalAudioStore.duration(ofAudioAt: url)
+        }
+    ) {
         self.directory = directory
+        self.readDuration = readDuration
     }
 
     /// The app's store, in Application Support, which iOS doesn't clear to free space.
@@ -48,41 +61,46 @@ actor LocalAudioStore {
             .appending(path: "LocalAudio", directoryHint: .isDirectory)
     }
 
-    /// Copies `source` into the store. It never replaces audio already stored for the song; delete that first.
+    /// Copies `source` into the store. It never replaces audio already stored, or being stored, for the song; delete that
+    /// first. `delete` also clears a folder left without a record. The file's extension must fit its format.
     ///
     /// For a file picked outside the app, the caller must start and stop its security-scoped access around this call.
     @discardableResult
     func store(fileAt source: URL, songID: String) async throws -> StoredAudio {
         let folder = try folder(for: songID)
-        guard !files.fileExists(atPath: folder.path) else { throw LocalAudioStoreError.alreadyStored }
+        guard storing[songID] == nil, !files.fileExists(atPath: folder.path) else {
+            throw LocalAudioStoreError.alreadyStored
+        }
+        let call = UUID()
+        storing[songID] = call
+        defer {
+            if storing[songID] == call { storing[songID] = nil }
+        }
 
         // The copy is prepared elsewhere and moved into place last, so a failure leaves no half-stored song.
         let staging = files.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try files.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: staging) }
 
+        // Copying a link would store the link, not the audio.
+        let original = source.resolvingSymlinksInPath()
         // The extension is kept because it tells the audio decoder what the file is.
-        let fileExtension = source.pathExtension
+        let fileExtension = original.pathExtension
         let fileName = fileExtension.isEmpty ? "audio" : "audio.\(fileExtension)"
         let copy = staging.appending(path: fileName)
-        // Copying a link would store the link, not the audio.
-        try files.copyItem(at: source.resolvingSymlinksInPath(), to: copy)
+        try files.copyItem(at: original, to: copy)
 
         // Both are measured on the copy, which is the file that gets played.
         let record = Record(
             fileName: fileName,
             sha256: try Self.fingerprint(ofFileAt: copy),
-            duration: try await Self.duration(ofAudioAt: copy)
+            duration: try await readDuration(copy)
         )
+        guard storing[songID] == call else { throw LocalAudioStoreError.deletedWhileStoring }
         try JSONEncoder().encode(record).write(to: staging.appending(path: Self.recordName))
 
         try prepareDirectory()
-        do {
-            try files.moveItem(at: staging, to: folder)
-        } catch where files.fileExists(atPath: folder.path) {
-            // Another call stored this song while this one was reading the duration.
-            throw LocalAudioStoreError.alreadyStored
-        }
+        try files.moveItem(at: staging, to: folder)
         return stored(record, songID: songID, folder: folder)
     }
 
@@ -105,9 +123,11 @@ actor LocalAudioStore {
         return current == audio.sha256 && (expected == nil || current == expected)
     }
 
-    /// Removes the song's audio and record. Does nothing if there is none.
+    /// Removes the song's audio and record, and stops a `store` in progress from keeping it. Does nothing if there is
+    /// neither.
     func delete(songID: String) throws {
         let folder = try folder(for: songID)
+        storing[songID] = nil
         guard files.fileExists(atPath: folder.path) else { return }
         try files.removeItem(at: folder)
     }
@@ -117,8 +137,14 @@ actor LocalAudioStore {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = SHA256()
-        while let piece = try handle.read(upToCount: 1 << 20), !piece.isEmpty {
-            hasher.update(data: piece)
+        var more = true
+        while more {
+            // Without a pool for each pass, the pieces already read stay in memory until the whole file is done.
+            more = try autoreleasepool {
+                guard let piece = try handle.read(upToCount: 1 << 20), !piece.isEmpty else { return false }
+                hasher.update(data: piece)
+                return true
+            }
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
@@ -133,6 +159,8 @@ actor LocalAudioStore {
             }
             return seconds
         } catch {
+            // A cancelled call says nothing about the file.
+            try Task.checkCancellation()
             throw LocalAudioStoreError.unreadableAudio
         }
     }

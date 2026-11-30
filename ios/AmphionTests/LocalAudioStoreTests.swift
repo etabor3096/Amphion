@@ -6,6 +6,10 @@ import XCTest
 
 /// P3-01: the stored copy is the exact file (RC-19, rule A4). The audio here is generated, not a real recording.
 final class LocalAudioStoreTests: XCTestCase {
+    /// How much of a file the store reads at a time while fingerprinting it.
+    private let pieceSize = 1 << 20
+    /// A WAV this long is bigger than one piece.
+    private let secondsOverOnePiece = 13.0
     private var scratch: URL!
     private var root: URL!
     private var store: LocalAudioStore!
@@ -22,9 +26,9 @@ final class LocalAudioStoreTests: XCTestCase {
     }
 
     func testStoredFileHasTheOriginalFilesBytesAndHash() async throws {
-        // Over 1 MB, so the fingerprint is read in more than one piece.
-        let original = try makeWAV(named: "take.wav", seconds: 8)
+        let original = try makeWAV(named: "take.wav", seconds: secondsOverOnePiece)
         let bytes = try Data(contentsOf: original)
+        XCTAssertGreaterThan(bytes.count, pieceSize, "The fingerprint must be read in more than one piece")
 
         let stored = try await store.store(fileAt: original, songID: "song-1")
 
@@ -95,9 +99,11 @@ final class LocalAudioStoreTests: XCTestCase {
     }
 
     func testAChangedFileDoesNotMatch() async throws {
-        let stored = try await store.store(fileAt: makeWAV(named: "take.wav", seconds: 1), songID: "song-1")
-        // One byte differs and the length is the same.
+        let original = try makeWAV(named: "take.wav", seconds: secondsOverOnePiece)
+        let stored = try await store.store(fileAt: original, songID: "song-1")
+        // One byte differs, past the first piece read, and the length is the same.
         var bytes = try Data(contentsOf: stored.url)
+        XCTAssertGreaterThan(bytes.count, pieceSize)
         bytes[bytes.count - 1] ^= 1
         try bytes.write(to: stored.url)
 
@@ -163,8 +169,7 @@ final class LocalAudioStoreTests: XCTestCase {
 
         await assertThrows(.unreadableAudio) { try await self.store.store(fileAt: file, songID: "song-1") }
 
-        let found = try await store.lookup(songID: "song-1")
-        XCTAssertNil(found)
+        try await assertNothingIsKept(for: "song-1")
     }
 
     func testAMissingSourceStoresNothing() async throws {
@@ -173,8 +178,38 @@ final class LocalAudioStoreTests: XCTestCase {
             XCTFail("Storing a file that isn't there must fail")
         } catch {}
 
-        let found = try await store.lookup(songID: "song-1")
-        XCTAssertNil(found)
+        try await assertNothingIsKept(for: "song-1")
+    }
+
+    func testDeletingASongWhileItIsBeingStoredKeepsNothing() async throws {
+        let pause = Pause()
+        let paused = LocalAudioStore(directory: root) { _ in await pause.wait() }
+        let audio = try makeWAV(named: "take.wav", seconds: 1)
+        let storing = Task { try await paused.store(fileAt: audio, songID: "song-1") }
+        await pause.untilReached()
+
+        try await paused.delete(songID: "song-1")
+        await pause.resume()
+
+        await assertThrows(.deletedWhileStoring) { try await storing.value }
+        try await assertNothingIsKept(for: "song-1")
+    }
+
+    func testASecondStoreOfASongInProgressIsRefused() async throws {
+        let pause = Pause()
+        let paused = LocalAudioStore(directory: root) { _ in await pause.wait() }
+        let audio = try makeWAV(named: "take.wav", seconds: 1)
+        let storing = Task { try await paused.store(fileAt: audio, songID: "song-1") }
+        await pause.untilReached()
+
+        // If this is wrongly let through it also reaches the pause, so the pause lets later calls straight through.
+        await pause.letLaterCallsThrough()
+        await assertThrows(.alreadyStored) { try await paused.store(fileAt: audio, songID: "song-1") }
+        await pause.resume()
+
+        _ = try await storing.value
+        let matches = await paused.matches(songID: "song-1")
+        XCTAssertTrue(matches)
     }
 
     func testALinkIsStoredAsTheAudioItPointsTo() async throws {
@@ -215,6 +250,13 @@ final class LocalAudioStoreTests: XCTestCase {
         let directory = try LocalAudioStore.defaultDirectory()
 
         XCTAssertEqual(directory.deletingLastPathComponent().lastPathComponent, "Application Support")
+    }
+
+    /// No folder is left behind, and the same song ID can be used again.
+    private func assertNothingIsKept(for songID: String, line: UInt = #line) async throws {
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appending(path: songID).path), line: line)
+        let valid = try makeWAV(named: "valid.wav", seconds: 1)
+        try await LocalAudioStore(directory: root).store(fileAt: valid, songID: songID)
     }
 
     private func assertThrows(
@@ -269,5 +311,37 @@ final class LocalAudioStoreTests: XCTestCase {
         let url = scratch.appending(path: name)
         try data.write(to: url)
         return url
+    }
+}
+
+/// Holds a `store` call at the point where it reads the duration, until the test lets it go.
+private actor Pause {
+    private var held: CheckedContinuation<Void, Never>?
+    private var reached: CheckedContinuation<Void, Never>?
+    private var lettingCallsThrough = false
+
+    /// Stands in for reading the duration. Returns one second.
+    func wait() async -> TimeInterval {
+        if lettingCallsThrough { return 1 }
+        await withCheckedContinuation { continuation in
+            held = continuation
+            reached?.resume()
+            reached = nil
+        }
+        return 1
+    }
+
+    func untilReached() async {
+        if held != nil { return }
+        await withCheckedContinuation { reached = $0 }
+    }
+
+    func letLaterCallsThrough() {
+        lettingCallsThrough = true
+    }
+
+    func resume() {
+        held?.resume()
+        held = nil
     }
 }
