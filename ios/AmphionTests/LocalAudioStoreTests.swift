@@ -56,7 +56,7 @@ final class LocalAudioStoreTests: XCTestCase {
 
     func testCompressedAudioIsKeptUnchanged() async throws {
         let original = scratch.appending(path: "take.m4a")
-        try writeAAC(to: original, seconds: 2)
+        try TestAudio.writeAAC(to: original, seconds: 2)
         let bytes = try Data(contentsOf: original)
 
         let stored = try await store.store(fileAt: original, songID: "song-1")
@@ -170,6 +170,28 @@ final class LocalAudioStoreTests: XCTestCase {
         await assertThrows(.unreadableAudio) { try await self.store.store(fileAt: file, songID: "song-1") }
 
         try await assertNothingIsKept(for: "song-1")
+    }
+
+    func testAudioLongerThanAllowedStoresNothing() async throws {
+        let audio = try makeWAV(named: "take.wav", seconds: 2)
+
+        do {
+            try await store.store(fileAt: audio, songID: "song-1", longestAllowed: 1.5)
+            XCTFail("Storing audio that is too long must fail")
+        } catch LocalAudioStoreError.tooLong(let duration) {
+            XCTAssertEqual(duration, 2, accuracy: 0.001)
+        }
+
+        try await assertNothingIsKept(for: "song-1")
+    }
+
+    func testAudioAsLongAsAllowedIsStored() async throws {
+        let audio = try makeWAV(named: "take.wav", seconds: 2)
+
+        try await store.store(fileAt: audio, songID: "song-1", longestAllowed: 2)
+
+        let matches = await store.matches(songID: "song-1")
+        XCTAssertTrue(matches)
     }
 
     func testAMissingSourceStoresNothing() async throws {
@@ -297,42 +319,9 @@ final class LocalAudioStoreTests: XCTestCase {
         digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    /// Silence encoded as AAC. The file is finished when this returns and `file` is released.
-    private func writeAAC(to url: URL, seconds: Double) throws {
-        let file = try AVAudioFile(
-            forWriting: url,
-            settings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44_100.0, AVNumberOfChannelsKey: 1])
-        let frames = AVAudioFrameCount(seconds * 44_100)
-        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frames))
-        buffer.frameLength = frames
-        try file.write(from: buffer)
-    }
-
-    /// A mono 16-bit WAV file holding a quiet ramp.
     private func makeWAV(named name: String, seconds: Double) throws -> URL {
-        let rate = 44_100
-        let frames = Int(seconds * Double(rate))
-        var data = Data()
-        func append<T: FixedWidthInteger>(_ value: T) {
-            withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) }
-        }
-        data.append(contentsOf: "RIFF".utf8)
-        append(UInt32(36 + frames * 2))
-        data.append(contentsOf: "WAVEfmt ".utf8)
-        append(UInt32(16))
-        append(UInt16(1))
-        append(UInt16(1))
-        append(UInt32(rate))
-        append(UInt32(rate * 2))
-        append(UInt16(2))
-        append(UInt16(16))
-        data.append(contentsOf: "data".utf8)
-        append(UInt32(frames * 2))
-        for frame in 0..<frames {
-            append(Int16(frame % 200))
-        }
         let url = scratch.appending(path: name)
-        try data.write(to: url)
+        try TestAudio.writeWAV(to: url, seconds: seconds)
         return url
     }
 }
