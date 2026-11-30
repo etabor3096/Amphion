@@ -32,7 +32,8 @@ repeatable hand-off; the rules it enforces live in `CLAUDE.md`. Do not skip step
    The usual causes are a `gh` token without the `project` scope (`gh auth status` lists scopes; the fix is
    `gh auth refresh -s project`, which Elijah runs) or an account without write access to the Project.
 6. **Merge** into `dev` only when CI is green (when a check exists), the reviewer said READY FOR PR, and no "Needs
-   Elijah" item is open. Otherwise leave the PR open and tell Elijah what is waiting on him.
+   Elijah" item is open. Otherwise leave the PR open and tell Elijah what is waiting on him. Merge as the dev account
+   with `gh pr merge <number> --repo etabor3096/Amphion --merge`.
 7. **Report** to Elijah: PR link, reviewer verdict, what was and was not verified, and the Project status as read
    back in step 5 (not the status you meant to set).
 
