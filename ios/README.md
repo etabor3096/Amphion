@@ -18,9 +18,23 @@ xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' 
 
 Use the name of an iPhone simulator you have installed. To run the app, open `Amphion.xcodeproj` in Xcode and press Run.
 
-- The folders are synced with the project: a file added to `App/`, `Features/`, `Services/`, `Models/`, `DesignSystem/`
-  or `AmphionTests/` is part of its target without editing the project file. Xcode copies other file types, hidden ones
+That command runs the unit tests (`AmphionTests`) and the UI tests (`AmphionUITests`, which drive the running app).
+One UI test saves each tab in light and dark. It is skipped unless you give it an existing folder:
+
+```sh
+TEST_RUNNER_SCREENSHOT_DIR=/absolute/path/to/folder \
+  xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' test \
+  -only-testing:AmphionUITests/AppShellUITests/testCaptureScreenshots
+```
+
+The files are named `<tab>-<look>-after.png`. Move each into its view's folder in `../docs/screenshots/`.
+
+- The folders are synced with the project: a file added to `App/`, `Features/`, `Services/`, `Models/`, `DesignSystem/`,
+  `AmphionTests/` or `AmphionUITests/` is part of its target without editing the project file. Xcode copies other file types, hidden ones
   too, into the app as resources, so don't add `.gitkeep` files.
+- `DesignSystem/` holds the demo's colors, type sizes and fonts. A unit test reads `../demo/src/index.css` and fails if
+  the colors differ. The fonts are the demo's Latin subsets of Fraunces and Outfit, converted from WOFF to TTF; their
+  licenses are in `DesignSystem/Fonts/`.
 - Dependencies come through Swift Package Manager. There are none yet; the Firebase SDK is added in P2.
 - iPhone only, iOS 17.0 or later (RC-14), portrait only (Elijah, 2026-11-29). `AmphionTests` checks these on the built
   app.

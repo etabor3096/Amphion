@@ -14,11 +14,19 @@
 			remoteGlobalIDString = A00000000000000000000030;
 			remoteInfo = Amphion;
 		};
+		A00000000000000000000106 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000040;
+			proxyType = 1;
+			remoteGlobalIDString = A00000000000000000000030;
+			remoteInfo = Amphion;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		A00000000000000000000001 /* Amphion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Amphion.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A00000000000000000000002 /* AmphionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AmphionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000100 /* AmphionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AmphionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -28,6 +36,7 @@
 		A00000000000000000000013 /* Models */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Models; sourceTree = "<group>"; };
 		A00000000000000000000014 /* DesignSystem */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DesignSystem; sourceTree = "<group>"; };
 		A00000000000000000000015 /* AmphionTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = AmphionTests; sourceTree = "<group>"; };
+		A00000000000000000000101 /* AmphionUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = AmphionUITests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -39,6 +48,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A00000000000000000000054 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00000000000000000000104 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -57,6 +73,7 @@
 				A00000000000000000000013 /* Models */,
 				A00000000000000000000014 /* DesignSystem */,
 				A00000000000000000000015 /* AmphionTests */,
+				A00000000000000000000101 /* AmphionUITests */,
 				A00000000000000000000021 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +83,7 @@
 			children = (
 				A00000000000000000000001 /* Amphion.app */,
 				A00000000000000000000002 /* AmphionTests.xctest */,
+				A00000000000000000000100 /* AmphionUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -118,6 +136,27 @@
 			productReference = A00000000000000000000002 /* AmphionTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		A00000000000000000000102 /* AmphionUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00000000000000000000110;
+			buildPhases = (
+				A00000000000000000000103 /* Sources */,
+				A00000000000000000000104 /* Frameworks */,
+				A00000000000000000000105 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A00000000000000000000107 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A00000000000000000000101 /* AmphionUITests */,
+			);
+			name = AmphionUITests;
+			productName = AmphionUITests;
+			productReference = A00000000000000000000100 /* AmphionUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -128,6 +167,9 @@
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					A00000000000000000000102 = {
+						TestTargetID = A00000000000000000000030;
+					};
 					A00000000000000000000031 = {
 						TestTargetID = A00000000000000000000030;
 					};
@@ -149,6 +191,7 @@
 			targets = (
 				A00000000000000000000030 /* Amphion */,
 				A00000000000000000000031 /* AmphionTests */,
+				A00000000000000000000102 /* AmphionUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -162,6 +205,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A00000000000000000000055 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A00000000000000000000105 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -185,6 +235,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A00000000000000000000103 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -192,6 +249,11 @@
 			isa = PBXTargetDependency;
 			target = A00000000000000000000030 /* Amphion */;
 			targetProxy = A00000000000000000000060;
+		};
+		A00000000000000000000107 = {
+			isa = PBXTargetDependency;
+			target = A00000000000000000000030 /* Amphion */;
+			targetProxy = A00000000000000000000106;
 		};
 /* End PBXTargetDependency section */
 
@@ -327,6 +389,52 @@
 			};
 			name = Release;
 		};
+		A00000000000000000000108 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.etabor3096.amphion.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Amphion;
+			};
+			name = Debug;
+		};
+		A00000000000000000000109 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.etabor3096.amphion.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Amphion;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -353,6 +461,15 @@
 			buildConfigurations = (
 				A00000000000000000000074 /* Debug */,
 				A00000000000000000000075 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00000000000000000000110 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A00000000000000000000108 /* Debug */,
+				A00000000000000000000109 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
