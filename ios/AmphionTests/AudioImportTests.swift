@@ -53,12 +53,27 @@ final class AudioImportTests: XCTestCase {
         }
     }
 
-    /// 6,892 frames read as 180.04 s, as a real encoder's MP3 of a 3:00 song does.
+    /// Real encoders' MP3s of a 3:00 song read up to 180.036 s at 44.1 kHz and 180.144 s at 8 kHz. One and five extra
+    /// frames give those lengths here.
     func testAnMP3PaddedPastThreeMinutesIsAccepted() async throws {
-        let audio = try await importer.importFile(at: mp3("a.mp3", seconds: 180))
+        for (extraFrames, length) in [(1, 180.036), (5, 180.140)] {
+            let file = scratch.appending(path: "padded-\(extraFrames).mp3")
+            try TestAudio.writeMP3(to: file, seconds: 180, extraFrames: extraFrames)
 
-        XCTAssertGreaterThan(audio.duration, SongLength.limit)
-        XCTAssertLessThanOrEqual(audio.duration, SongLength.longestAccepted)
+            let audio = try await importer.importFile(at: file)
+
+            XCTAssertEqual(audio.duration, length, accuracy: 0.001)
+        }
+    }
+
+    func testAVideoNamedAsAnM4AIsRejected() async throws {
+        let video = scratch.appending(path: "clip.m4a")
+        try await TestAudio.writeVideoWithSound(to: video, in: scratch)
+
+        let error = await rejection(of: video)
+
+        XCTAssertEqual(error, .unsupportedType)
+        try assertNothingIsKept()
     }
 
     func testSongsOfThreeAndAHalfMinutesAreRejectedAndNotKept() async throws {

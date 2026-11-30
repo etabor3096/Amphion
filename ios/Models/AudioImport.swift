@@ -24,9 +24,10 @@ enum AudioFileType: String, CaseIterable, Sendable {
 /// The longest song Amphion accepts (RC-07).
 enum SongLength {
     static let limit: TimeInterval = 180
-    /// MP3 and AAC encoders pad the audio, so a 3:00 song can read slightly long: 180.05 s for the 44.1 kHz MP3s tried.
-    /// Whatever checks the length again after upload has to allow the same.
-    static let encoderPadding: TimeInterval = 0.1
+    /// MP3 encoders pad the audio, so a 3:00 song can read slightly long. With LAME and ffmpeg at the nine MP3 sample
+    /// rates from 8 to 48 kHz, the longest read 180.144 s (at 8 kHz; 180.036 s at 44.1 kHz). Other encoders weren't
+    /// measured. Whatever checks the length again after upload has to allow the same.
+    static let encoderPadding: TimeInterval = 0.15
     static let longestAccepted = limit + encoderPadding
 
     /// Minutes and seconds, such as "2:05".
@@ -38,7 +39,8 @@ enum SongLength {
 
 /// Why a picked file was not added.
 enum AudioImportError: Error, Equatable {
-    /// Not an MP3, M4A or WAV file, or its contents are not what its name says, or it can't be played.
+    /// Not an MP3, M4A or WAV file, or its contents are not what its name says, or AVFoundation finds no audio in it.
+    /// The audio isn't decoded all the way through, so damage further in isn't found here.
     case unsupportedType
     case tooLong(duration: TimeInterval)
     /// The file couldn't be read or saved. This says nothing about whether it is a supported file.

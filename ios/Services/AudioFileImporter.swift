@@ -49,20 +49,33 @@ struct AudioFileImporter: Sendable {
         case .wav:
             return has("RIFF", at: 0) && has("WAVE", at: 8)
         case .m4a:
-            return has("ftyp", at: 4)
+            // A video can be made of the same kind of file, so an M4A must not have any.
+            guard has("ftyp", at: 4) else { return false }
+            return try await holdsNoVideo(url)
         case .mp3:
             // An MP3 can start in several ways, so this asks what kind of audio is inside.
-            return await holdsMP3Audio(url)
+            return try await holdsMP3Audio(url)
         }
     }
 
-    private static func holdsMP3Audio(_ url: URL) async -> Bool {
+    private static func holdsNoVideo(_ url: URL) async throws -> Bool {
+        do {
+            return try await AVURLAsset(url: url).loadTracks(withMediaType: .video).isEmpty
+        } catch {
+            // A cancelled call says nothing about the file.
+            try Task.checkCancellation()
+            return false
+        }
+    }
+
+    private static func holdsMP3Audio(_ url: URL) async throws -> Bool {
         do {
             guard let track = try await AVURLAsset(url: url).loadTracks(withMediaType: .audio).first,
                 let format = try await track.load(.formatDescriptions).first
             else { return false }
             return format.mediaSubType.rawValue == kAudioFormatMPEGLayer3
         } catch {
+            try Task.checkCancellation()
             return false
         }
     }

@@ -44,6 +44,47 @@ enum TestAudio {
         }
     }
 
+    /// A short MPEG-4 movie with a picture and a silent sound track. Its working files go in `folder`.
+    static func writeVideoWithSound(to url: URL, in folder: URL) async throws {
+        let picture = folder.appending(path: "picture-only.mp4")
+        try await writePicture(to: picture)
+        let sound = folder.appending(path: "sound-only.m4a")
+        try writeAAC(to: sound, seconds: 1)
+
+        let movie = AVMutableComposition()
+        for (source, type) in [(picture, AVMediaType.video), (sound, AVMediaType.audio)] {
+            let asset = AVURLAsset(url: source)
+            let original = try await asset.loadTracks(withMediaType: type)
+            let track = try XCTUnwrap(movie.addMutableTrack(withMediaType: type, preferredTrackID: 0))
+            try track.insertTimeRange(
+                CMTimeRange(start: .zero, duration: try await asset.load(.duration)),
+                of: try XCTUnwrap(original.first), at: .zero)
+        }
+        let export = try XCTUnwrap(AVAssetExportSession(asset: movie, presetName: AVAssetExportPresetPassthrough))
+        export.outputURL = url
+        export.outputFileType = .mp4
+        await export.export()
+        XCTAssertEqual(export.status, .completed, "\(String(describing: export.error))")
+    }
+
+    private static func writePicture(to url: URL) async throws {
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        let input = AVAssetWriterInput(
+            mediaType: .video,
+            outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64])
+        let frames = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+        writer.add(input)
+        XCTAssertTrue(writer.startWriting())
+        writer.startSession(atSourceTime: .zero)
+        var buffer: CVPixelBuffer?
+        CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &buffer)
+        XCTAssertTrue(frames.append(try XCTUnwrap(buffer), withPresentationTime: .zero))
+        input.markAsFinished()
+        writer.endSession(atSourceTime: CMTime(value: 1, timescale: 1))
+        await writer.finishWriting()
+        XCTAssertEqual(writer.status, .completed, "\(String(describing: writer.error))")
+    }
+
     /// A silent MP3 made of whole frames, because AVFoundation can't encode MP3. Each frame is MPEG-1 Layer III at
     /// 128 kbps, 44.1 kHz and mono: 1,152 samples in 417 bytes. All zeros after the header decodes to silence. Like an
     /// encoder, it rounds up to whole frames, and `extraFrames` adds more padding.
