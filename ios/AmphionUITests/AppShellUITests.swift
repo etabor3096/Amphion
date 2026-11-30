@@ -25,7 +25,10 @@ final class AppShellUITests: XCTestCase {
     func testAppearanceAppliesImmediatelyAndStaysAfterRelaunch() {
         let device = XCUIDevice.shared
         let originalDeviceAppearance = device.appearance
-        defer { device.appearance = originalDeviceAppearance }
+        // A teardown block, because `defer` doesn't run when a failed assertion stops the test.
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.appearance = originalDeviceAppearance
+        }
         device.appearance = .light
 
         app.launch()
