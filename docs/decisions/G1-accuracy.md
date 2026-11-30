@@ -1,6 +1,6 @@
 # G1: tab accuracy go/no-go (RISK-01)
 
-**Status: DRAFT, waiting for Elijah's decision.** Written by the dev agent from `benchmark/reports/2026-11-22.md` (first baseline, PR #112). The measurements are final for this run; the decision line at the bottom is Elijah's alone (ROADMAP.md, Gate G1; Issue #51). Nothing here lowers a bar (ARCHITECTURE.md A9).
+**Status: DECIDED on 2026-11-29: Go, uploads only (for now).** The measurements and recommendation were written by the dev agent from `benchmark/reports/2026-11-22.md` (first baseline, PR #112). The decision is Elijah's (ROADMAP.md, Gate G1; Issue #51). Nothing here lowers a bar (ARCHITECTURE.md A9).
 
 ## The bars
 
@@ -46,8 +46,15 @@ If you disagree on (2), the fallback in ROADMAP (P4-02, P4-03 and P5-01 switch t
 ## Decision
 
 - [ ] **Go**: build note-level tabs (P4, P5) as planned.
-- [ ] **Go, uploads only**: as above, mic treated as best-effort.
+- [x] **Go, uploads only**: as above, mic treated as best-effort.
 - [ ] **No-go**: switch to the synced chord chart; the agent then opens the follow-up Issues for P4-02, P4-03 and P5-01.
 
-Decided by: Elijah Tabor        Date: ____________
+Decided by: Elijah Tabor        Date: 2026-11-29
+
+Recorded by the dev agent from Elijah's answer in chat: "lets just do uploads only for now and i will add more bass only mic recorded songs later."
+
 Notes:
+
+- Mic recordings are best-effort for now.
+- Elijah will add more bass-only mic recordings later (#119, Progress Update #2).
+- The results above are the first baseline. They do not include #117, a solo-bass change that was still open when this was recorded. Its scores are in that pull request.
