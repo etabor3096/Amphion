@@ -3,7 +3,7 @@
 
 Blocks (exit 2, reason on stderr) commands that would let an agent:
   - push to staging/main, force-push, or delete a remote branch
-  - open or merge a PR whose base is not `dev`, or move a PR's base away from `dev`
+  - open or merge a PR whose base is not `dev`, or retarget one with `gh pr edit --base`
   - merge through the REST or GraphQL API, or Parallax's merge_when_ready tool (neither gets the base check)
   - set Project Status to Staging Candidate/Released, or set Human Review
   - change rulesets, branch protection, secrets, or repo settings
