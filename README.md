@@ -23,7 +23,7 @@ Everything runs on mock data in `demo/src/mock/`.
 | Folder | Holds |
 | --- | --- |
 | `demo/` | The React click-through demo (this README's "Run it") |
-| `ios/` | The native SwiftUI app (not started; P0-02) |
+| `ios/` | The native SwiftUI app: an empty app with a placeholder screen so far (see `ios/README.md`) |
 | `pipeline/` | The Python analysis code and processing function |
 | `firebase/` | Firebase config, security rules and the stored-data schema |
 | `benchmark/` | Hand-checked reference tabs, the scoring harness and reports (never the audio) |
