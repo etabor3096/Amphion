@@ -39,6 +39,17 @@
                ReferencedContainer = "container:Amphion.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "A00000000000000000000102"
+               BuildableName = "AmphionUITests.xctest"
+               BlueprintName = "AmphionUITests"
+               ReferencedContainer = "container:Amphion.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

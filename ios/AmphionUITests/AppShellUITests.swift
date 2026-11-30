@@ -1,0 +1,128 @@
+import XCTest
+
+/// Drives the running app: tab switching and the Appearance setting (P2-01).
+@MainActor
+final class AppShellUITests: XCTestCase {
+    private let app = XCUIApplication()
+    private let tabs = ["Library", "Add Song", "Settings"]
+    /// The demo's background colors, as drawn on screen.
+    private let lightBackground = [0xF7, 0xF4, 0xEE]
+    private let darkBackground = [0x11, 0x10, 0x0E]
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+    }
+
+    func testThreeTabsSwitchScreens() {
+        app.launch()
+        for name in tabs + ["Library"] {
+            open(name)
+            XCTAssertEqual(app.staticTexts.matching(identifier: "screen-title").count, 1)
+            XCTAssertTrue(app.tabBars.buttons[name].isSelected)
+        }
+    }
+
+    func testAppearanceAppliesImmediatelyAndStaysAfterRelaunch() {
+        let device = XCUIDevice.shared
+        let originalDeviceAppearance = device.appearance
+        defer { device.appearance = originalDeviceAppearance }
+        device.appearance = .light
+
+        app.launch()
+        open("Settings")
+        choose("Light")
+        assertBackground(lightBackground, "Light")
+        choose("Dark")
+        assertBackground(darkBackground, "Dark applies at once")
+
+        app.terminate()
+        app.launch()
+        assertBackground(darkBackground, "Dark is still applied after a relaunch")
+        open("Settings")
+        XCTAssertTrue(appearanceButton("Dark").isSelected)
+
+        choose("System")
+        assertBackground(lightBackground, "System follows the light device setting")
+        device.appearance = .dark
+        assertBackground(darkBackground, "System follows a change made while the app is open")
+        device.appearance = .light
+        assertBackground(lightBackground, "and changes back")
+
+        choose("Light")
+        device.appearance = .dark
+        assertBackground(lightBackground, "Light ignores the device setting")
+        choose("System")
+    }
+
+    /// Saves each screen in light and dark when SCREENSHOT_DIR is set (see ios/README.md).
+    func testCaptureScreenshots() throws {
+        let folder = try XCTUnwrapOrSkip(ProcessInfo.processInfo.environment["SCREENSHOT_DIR"])
+        app.launch()
+        for look in ["Light", "Dark"] {
+            open("Settings")
+            choose(look)
+            for name in tabs {
+                open(name)
+                Thread.sleep(forTimeInterval: 1)
+                let file = "\(name.lowercased().replacingOccurrences(of: " ", with: "-"))-\(look.lowercased())-after.png"
+                try XCUIScreen.main.screenshot().pngRepresentation
+                    .write(to: URL(filePath: folder).appending(path: file))
+            }
+        }
+        open("Settings")
+        choose("System")
+    }
+
+    private func XCTUnwrapOrSkip(_ value: String?) throws -> String {
+        guard let value else { throw XCTSkip("SCREENSHOT_DIR is not set") }
+        return value
+    }
+
+    private func open(_ tab: String) {
+        let button = app.tabBars.buttons[tab]
+        XCTAssertTrue(button.waitForExistence(timeout: 10))
+        button.tap()
+        let title = app.staticTexts.matching(identifier: "screen-title").firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertEqual(title.label, tab)
+    }
+
+    private func appearanceButton(_ name: String) -> XCUIElement {
+        app.segmentedControls.buttons[name]
+    }
+
+    private func choose(_ name: String) {
+        XCTAssertTrue(appearanceButton(name).waitForExistence(timeout: 5))
+        appearanceButton(name).tap()
+        XCTAssertTrue(appearanceButton(name).isSelected)
+    }
+
+    /// Reads a pixel at the left edge, halfway down, where only the screen's background is drawn.
+    private func assertBackground(_ expected: [Int], _ message: String, line: UInt = #line) {
+        var seen: [Int] = []
+        for _ in 0..<20 {
+            seen = edgePixel()
+            if zip(seen, expected).allSatisfy({ abs($0 - $1) <= 3 }) && !seen.isEmpty { return }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        XCTFail("\(message): background is \(seen), expected \(expected)", line: line)
+    }
+
+    private func edgePixel() -> [Int] {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+            let pixel = image.cropping(to: CGRect(x: 6, y: image.height / 2, width: 1, height: 1)),
+            let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return [] }
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                    space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        return drawn ? bytes.prefix(3).map(Int.init) : []
+    }
+}
