@@ -3,7 +3,7 @@
 
 Blocks (exit 2, reason on stderr) commands that would let an agent:
   - push to staging/main, force-push, or delete a remote branch
-  - open or merge a PR whose base is not `dev`
+  - open or merge a PR whose base is not `dev`, or move a PR's base away from `dev`
   - merge through the REST or GraphQL API, or Parallax's merge_when_ready tool (neither gets the base check)
   - set Project Status to Staging Candidate/Released, or set Human Review
   - change rulesets, branch protection, secrets, or repo settings
@@ -30,7 +30,8 @@ HUMAN_ONLY_STATUS_OPTIONS = {
     "98236657": "Released",
 }
 PROTECTED = ("staging", "main")
-SHELLS = ("bash", "sh", "zsh", "dash")
+# Commands that run text they are given: their quoted arguments, and any heredoc in the command, are checked too.
+RUNNERS = ("bash", "sh", "zsh", "dash", "ksh", "ssh", "eval", "watch", "su")
 MAX_DEPTH = 6
 MERGE_FORM = "use `gh pr merge <number> --repo <owner>/<repo>` (or pass the PR's URL)"
 
@@ -47,8 +48,9 @@ REST_MERGES = (
     re.compile(r"(^|/)repos/[^/\s]+/[^/\s]+/merges/?(\?.*)?$"),
 )
 HEREDOC = re.compile(r"<<(-?)[ \t]*(\\?)(['\"]?)([A-Za-z_][\w.-]*)\3")
-SUBSTITUTION = re.compile(r"\$\(|`")
-FEEDS_SHELL = re.compile(r"(^|[\s|;&(/])(bash|sh|zsh|dash)(?=$|[\s|;&)<])")
+SUBSTITUTION = re.compile(r"(?<!\\)(?:\$\(|`)")
+ANSI_QUOTED = re.compile(r"\$'((?:[^'\\]|\\.)*)'", re.S)
+PUNCTUATION = ";&|()<>"
 
 
 def block(msg: str) -> None:
@@ -59,20 +61,28 @@ def block(msg: str) -> None:
 # ---- reading the command ----------------------------------------------------------------------------------------
 
 
-def scan(s, i, closer, nested):
+def scan(s, i, closer, nested, bodies):
     """Rewrite shell text from s[i] into one line that shlex can read, until `closer` (")" or "`") or the end.
 
-    Newlines become ";", comments and heredoc bodies are dropped, and each command substitution is replaced by
-    "$SUB" with its contents added to `nested`, so it is checked as a command of its own. Heredoc bodies that
-    are fed to a shell are added to `nested` too. Returns (rewritten text, index after the closer)."""
-    out, quote, depth, pending, line_start = [], None, 0, [], 0
+    Newlines become ";" and comments are dropped. Each command substitution is replaced by "$SUB" with its
+    contents added to `nested`, so it is checked as a command of its own. Heredoc bodies are moved to `bodies`;
+    command_lists() decides whether they are only data. Returns (rewritten text, index after the closer)."""
+    out, quote, quote_at, depth, pending = [], None, 0, 0, []
+
+    def close_quote():
+        # A quoted ">" or ";" is text, but shlex drops the quotes, so it would look like an operator.
+        content = "".join(out[quote_at + 1:])
+        if content and set(content) <= set(PUNCTUATION):
+            out[quote_at + 1:] = ["_"]
+
     n = len(s)
     while i < n:
         c = s[i]
         if quote == "'":
-            out.append(c)
             if c == "'":
+                close_quote()
                 quote = None
+            out.append(c)
             i += 1
             continue
         if c == "\\":
@@ -82,21 +92,28 @@ def scan(s, i, closer, nested):
             continue
         if c == "`" and closer == "`" and quote is None:
             return "".join(out), i + 1
+        ansi = ANSI_QUOTED.match(s, i) if quote is None else None
+        if ansi:  # $'...' has its own escapes, including \'
+            text = re.sub(r"\\(.)", lambda e: {"n": "\n", "t": "\t"}.get(e.group(1), e.group(1)), ansi.group(1), flags=re.S)
+            out.append(shlex.quote(text))
+            i = ansi.end()
+            continue
         if s.startswith("$(", i) or c == "`":
-            inner, i = scan(s, i + (1 if c == "`" else 2), "`" if c == "`" else ")", nested)
+            inner, i = scan(s, i + (1 if c == "`" else 2), "`" if c == "`" else ")", nested, bodies)
             nested.append(inner)
             out.append("$SUB")
             continue
         if quote == '"':
-            out.append(c)
             if c == '"':
+                close_quote()
                 quote = None
+            out.append(c)
             i += 1
             continue
         if c in "'\"":
-            quote = c
-        elif c == "#" and (not out or out[-1][-1] in " \t;&|("):
-            while i < n and s[i] != "\n":
+            quote, quote_at = c, len(out)
+        elif c == "#" and (not out or (not out[-1].startswith("\\") and out[-1][-1] in " \t;&|")):
+            while i < n and s[i] != "\n" and not (closer == "`" and s[i] == "`"):
                 i += 1
             continue
         elif s.startswith("<<<", i):
@@ -118,20 +135,18 @@ def scan(s, i, closer, nested):
                 return "".join(out), i + 1
             depth -= 1
         elif c == "\n":
-            line = "".join(out[line_start:])
             i += 1
             for word, dash, literal in pending:
-                i = read_heredoc(s, i, word, dash, literal, bool(FEEDS_SHELL.search(line)), nested)
+                i = read_heredoc(s, i, word, dash, literal, nested, bodies)
             pending = []
             out.append(" ; ")
-            line_start = len(out)
             continue
         out.append(c)
         i += 1
     return "".join(out), n
 
 
-def read_heredoc(s, i, word, dash, literal, to_shell, nested):
+def read_heredoc(s, i, word, dash, literal, nested, bodies):
     """Consume one heredoc body starting at s[i]; return the index after its end line.
     With no end line, nothing is consumed, so the text is still checked as commands."""
     pos, body = i, []
@@ -141,16 +156,14 @@ def read_heredoc(s, i, word, dash, literal, to_shell, nested):
         line = s[pos:end]
         if (line.lstrip("\t") if dash else line) == word:
             text = "\n".join(body)
-            if to_shell:
-                rewritten, _ = scan(text, 0, None, nested)
-                nested.append(rewritten)
-            elif not literal:  # an unquoted heredoc still runs $(...) and backticks
+            bodies.append(text)
+            if not literal:  # an unquoted heredoc still runs $(...) and backticks
                 at = 0
                 while True:
                     m = SUBSTITUTION.search(text, at)
                     if not m:
                         break
-                    inner, at = scan(text, m.end(), "`" if m.group() == "`" else ")", nested)
+                    inner, at = scan(text, m.end(), "`" if m.group() == "`" else ")", nested, bodies)
                     nested.append(inner)
             return end + 1
         body.append(line)
@@ -165,11 +178,11 @@ def split_simple_commands(line):
     lex.commenters = ""  # scan() has already removed comments
     try:
         toks = list(lex)
-    except ValueError:
-        toks = line.split()
+    except ValueError:  # unreadable quoting: ignore the quotes, so that every word is checked as a command
+        toks = re.findall(r"[;&|()<>]+|[^\s;&|()<>'\"`]+", line)
     cur, skip_target = [], False
     for t in toks + [";"]:
-        punctuation = bool(t) and set(t) <= set(";&|()<>")
+        punctuation = bool(t) and set(t) <= set(PUNCTUATION)
         if punctuation and ("<" in t or ">" in t):
             if set(t) & set(";()"):
                 if cur:
@@ -177,7 +190,7 @@ def split_simple_commands(line):
                 cur = []
             elif cur and cur[-1] in ("0", "1", "2"):
                 cur.pop()  # the 2 in 2>&1
-            skip_target = "(" not in t
+            skip_target = "(" not in t and t != "<<<"  # a here-string is text a shell may run
         elif punctuation:
             if cur:
                 yield cur
@@ -188,24 +201,40 @@ def split_simple_commands(line):
             cur.append(t)
 
 
+def runs_text(word):
+    return os.path.basename(word) in RUNNERS
+
+
+def may_run_a_heredoc(words):
+    if any(runs_text(w) or w in ("$SHELL", "${SHELL}") for w in words):
+        return True
+    return words[0] in ("source", ".") and any("/dev/stdin" in w for w in words)
+
+
 def command_lists(cmd: str, depth: int = 0):
-    """Every simple command in `cmd`, including those inside substitutions, `bash -c '...'` and `eval`."""
+    """Every simple command in `cmd`, including those inside substitutions and text handed to a shell."""
     if depth > MAX_DEPTH:
         block("the command is nested too deeply to check.")
-    nested = []
-    line, _ = scan(cmd, 0, None, nested)
+    nested, bodies, found = [], [], []
+    line, _ = scan(cmd, 0, None, nested, bodies)
     for words in split_simple_commands(line):
-        yield words
-        for i, word in enumerate(words):
-            if os.path.basename(word) in SHELLS:
-                for j in range(i + 1, len(words) - 1):
-                    if re.fullmatch(r"-[a-z]*c[a-z]*", words[j]):
-                        yield from command_lists(words[j + 1], depth + 1)
-                        break
-            elif word == "eval":
-                yield from command_lists(" ".join(words[i + 1:]), depth + 1)
+        found.append(words)
+        at = next((i for i, w in enumerate(words) if runs_text(w)), None)
+        if at is None:
+            continue
+        rest = words[at + 1:]
+        if words[at] == "eval":
+            found += command_lists(" ".join(rest), depth + 1)
+        for word in rest:
+            if re.search(r"\s", word):
+                found += command_lists(word, depth + 1)
     for inner in nested:
-        yield from command_lists(inner, depth + 1)
+        found += command_lists(inner, depth + 1)
+    # A heredoc is data (a commit message, a file) unless something in the command could run it.
+    if any(may_run_a_heredoc(words) for words in found):
+        for body in bodies:
+            found += command_lists(body, depth + 1)
+    return found
 
 
 def gh_command(args):
@@ -265,6 +294,12 @@ def option(w, *names):
 def check_pr_create(args):
     if option(args, "--base", "-B") != "dev":
         block("`gh pr create` must pass `--base dev` explicitly (the default base is main).")
+
+
+def check_pr_edit(args):
+    base = option(args, "--base", "-B")
+    if base is not None and base != "dev":
+        block("an agent may not move a PR's base away from dev.")
 
 
 def parse_merge(args, repo):
@@ -339,6 +374,7 @@ def check_project_edit(w):
 
 
 def check_api(args):
+    args = [re.sub(r"^-i+(?=[XfF])", "-", a) for a in args]  # -iX PUT is -i -X PUT
     seg = " ".join(args)
     has_fields = any(a.startswith(("-f", "-F")) or a.split("=", 1)[0] in API_FIELD_FLAGS for a in args)
     method = (option(args, "-X", "--method") or ("POST" if has_fields else "GET")).upper()
@@ -350,7 +386,8 @@ def check_api(args):
         # A query the hook cannot read could be a merge.
         if any(a.split("=", 1)[0] == "--input" for a in args) or re.search(r"(^|\s|=|-[fF])query=[@$]", seg):
             block("write the GraphQL query in the command itself, so it can be checked.")
-    if method != "GET" and any(p.search(a) for a in args for p in REST_MERGES):
+    endpoints = [a for a in args if not re.search(r"\s", a)]  # text with spaces is a body, not a path
+    if method != "GET" and any(p.search(a) for a in endpoints for p in REST_MERGES):
         block(f"merging through the REST API skips the base check; {MERGE_FORM}.")
     if re.search(r"rulesets|/protection|actions/secrets|dependabot/secrets|/hooks\b", seg):
         if method != "GET" or has_fields:
@@ -366,6 +403,8 @@ def check_gh(args):
         check_api(rest)
     elif group == "pr" and verb in ("create", "new"):
         check_pr_create(rest)
+    elif group == "pr" and verb == "edit":
+        check_pr_edit(rest)
     elif group == "pr" and verb == "merge":
         check_pr_merge(rest, repo)
     elif group == "project" and verb == "item-edit":
@@ -385,6 +424,9 @@ def main():
     cmd = (data.get("tool_input") or {}).get("command", "")
     if not cmd:
         sys.exit(0)
+    if data.get("tool_name") == "PowerShell":  # there a backtick escapes or continues a line; it runs nothing
+        cmd = re.sub(r"`\r?\n", " ", cmd).replace("`", "")
+    cmd = cmd.replace("\r\n", "\n")
 
     for w in command_lists(cmd):
         if "git" in w and "push" in w[w.index("git"):]:

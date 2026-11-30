@@ -233,6 +233,78 @@ class TextIsNotACommandTests(HookCase):
         self.assertFalse(self.log.exists(), "no lookup should have run")
 
 
+class HiddenCommandTests(HookCase):
+    """Forms found in review that a first version of this parser let through."""
+
+    def test_powershell_backticks(self):
+        for command in (
+            "git push `\n  --force origin main",
+            "git push `\r\n  origin main",
+            "git push origin feat/x `\n  --force",
+            "gh api `\n  -X DELETE repos/o/r/rulesets/1",
+            "gh project item-edit `\n  --field-id PVTSSF_lAHOCrib984Bl-YBzhoTMdY --text x",
+        ):
+            with self.subTest(command=command):
+                r = self.hook({"tool_name": "PowerShell", "tool_input": {"command": command}})
+                self.assertEqual(r.returncode, 2, r.stderr)
+        r = self.hook({"tool_name": "PowerShell", "tool_input": {"command": "gh pr create `\n --base dev `\n -t x"}})
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_unusual_quoting(self):
+        merge = f"gh pr merge 6 {REPO}"
+        self.assert_blocked(f"echo $'it\\'s';{merge}", because="PR base is 'main'")
+        self.assert_blocked(
+            f"git commit -m $'don\\'t crash';git push origin main;echo ok",
+            f"git commit -m $'don\\'t crash'\n{FORCE}\n# that's all",
+            f"echo 'unbalanced ; {FORCE}",
+        )
+        self.assert_blocked(f"gh pr merge 5 {REPO} -t '>' --admin", because="--admin")
+        self.assert_blocked("git push \\\r\n --force origin main", because="force-push")
+
+    def test_heredoc_that_reaches_a_shell(self):
+        body = f"<<'EOF'\n{FORCE}\nEOF"
+        self.assert_blocked(
+            f'bash -c "$(cat {body}\n)"',
+            f"(cat {body}\n) | bash",
+            f"{{\ncat {body}\n}} | bash",
+            f"cat <<'EOF' |\n{FORCE}\nEOF\nbash",
+            f"source /dev/stdin {body}",
+            f"$SHELL {body}",
+            f"ssh host {body}",
+            f"cat > p.sh {body}\nbash p.sh",
+            because="force-push",
+        )
+
+    def test_quoted_command_strings(self):
+        for runner in ("bash <<< ", "ssh host ", "ksh -c ", "watch ", "bash -c -- ", "bash -c $"):
+            self.assert_blocked(f"{runner}'gh ruleset delete 1'")
+        self.assert_blocked(f"bash <<< 'gh pr merge 6 {REPO}'", because="PR base is 'main'")
+
+    def test_comment_lookalikes(self):
+        self.assert_blocked(
+            f"x=`date # now`; {FORCE}",
+            f"echo \\ #x; {FORCE}",
+            f"[[ $t =~ (#[0-9]+) ]] && {FORCE}",
+            because="force-push",
+        )
+
+    def test_combined_api_flags_and_retargeting(self):
+        self.assert_blocked("gh api -iX PUT repos/o/r/pulls/5/merge", because="REST")
+        self.assert_blocked(
+            f"gh pr edit 5 --base main {REPO} && gh pr merge 5 {REPO}", "gh pr edit 5 -Bstaging", because="base away"
+        )
+        self.assert_allowed("gh pr edit 5 --base dev", "gh pr edit 5 --title t")
+
+    def test_ordinary_text_stays_allowed(self):
+        self.assert_allowed(
+            "gh api repos/o/r/issues/1/comments -f body='do not call repos/o/r/pulls/5/merge'",
+            "cat > n.md <<EOF\nUse \\`gh ruleset list\\` here\nEOF",
+            "source ./env.sh && cat > n.md <<'EOF'\nnever gh pr merge 6\nEOF",
+            "git commit -m 'run in sh now' -F - <<'EOF'\ngit push --force origin main is blocked\nEOF",
+            "echo $'it\\'s fine'",
+        )
+
+
 class OtherRuleTests(HookCase):
     def test_pushes(self):
         self.assert_blocked(
