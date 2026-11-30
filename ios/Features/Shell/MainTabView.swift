@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The app shell. The standard tab bar keeps scrolling content clear of the bar (SDD 6.3) and works with VoiceOver and
-/// large text without extra code.
+/// The app shell. It uses the standard tab bar, which insets scrolling content so the bar doesn't cover the end of it
+/// (SDD 6.3). At the largest text size on iOS 27.2, the tab labels did not grow (nor did the Appearance control's).
 struct MainTabView: View {
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @State private var selection = AppTab.library

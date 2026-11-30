@@ -53,7 +53,14 @@ final class AppShellUITests: XCTestCase {
 
         choose("Light")
         device.appearance = .dark
-        assertBackground(lightBackground, "Light ignores the device setting")
+        assertBackgroundStays(lightBackground, "Light ignores the device setting")
+
+        app.terminate()
+        app.launch()
+        assertBackground(lightBackground, "Light is still applied after a relaunch on a dark device")
+        assertBackgroundStays(lightBackground, "and stays applied")
+        open("Settings")
+        XCTAssertTrue(appearanceButton("Light").isSelected)
         choose("System")
     }
 
@@ -105,10 +112,26 @@ final class AppShellUITests: XCTestCase {
         var seen: [Int] = []
         for _ in 0..<20 {
             seen = edgePixel()
-            if zip(seen, expected).allSatisfy({ abs($0 - $1) <= 3 }) && !seen.isEmpty { return }
+            if isColor(seen, expected) { return }
             Thread.sleep(forTimeInterval: 0.25)
         }
         XCTFail("\(message): background is \(seen), expected \(expected)", line: line)
+    }
+
+    /// For a color that must not change. Waits long enough for a change to have shown, then checks several times.
+    private func assertBackgroundStays(_ expected: [Int], _ message: String, line: UInt = #line) {
+        Thread.sleep(forTimeInterval: 2)
+        for _ in 0..<5 {
+            let seen = edgePixel()
+            guard isColor(seen, expected) else {
+                return XCTFail("\(message): background is \(seen), expected \(expected)", line: line)
+            }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+    }
+
+    private func isColor(_ seen: [Int], _ expected: [Int]) -> Bool {
+        !seen.isEmpty && zip(seen, expected).allSatisfy { abs($0 - $1) <= 3 }
     }
 
     private func edgePixel() -> [Int] {
