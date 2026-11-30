@@ -79,7 +79,10 @@ Any change that affects what the app looks like or how a screen behaves needs sc
 - `reviewer` agent: run after implementing and before the PR. Read-only; checks acceptance criteria, A1 to A10, `POLICY.md`, screenshots for UI changes, typecheck and build.
 - `/finish-issue <n>` skill: reviewer, then PR into `dev` with the evidence body, then Project status to Agent Review.
 - `.claude/settings.json` + `hooks/guard-git-gh.py`: deterministic block on pushes to `staging`/`main`, force-pushes, PRs not based on `dev`,
-  Staging Candidate/Released/Human Review changes, and ruleset or repo-settings changes. These are enforced, not advisory: do not try to work around a block, tell Elijah.
+  Staging Candidate/Released/Human Review changes, and ruleset or repo-settings changes. It also blocks merges through the REST or GraphQL API and Parallax's
+  `merge_when_ready`. Merge with `gh pr merge <number> --repo etabor3096/Amphion --merge`; the hook needs the repo to check
+  the PR's base. If the hook hits an error, it blocks. Test changes to it with `python3 -m unittest discover -s .claude/hooks`.
+  These are enforced, not advisory: do not try to work around a block, tell Elijah.
 
 Flow: `issue-gate` (GO), implement, `reviewer` (READY FOR PR), `/finish-issue`. Implementation stays in the lead agent.
 
