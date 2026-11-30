@@ -82,7 +82,7 @@ decision is made, update this table and the Issues it blocks.
 
 | ID | Decision | Default until decided | Blocks |
 | --- | --- | --- | --- |
-| OD-01 | Where AiDev does iOS work, since Xcode needs macOS | A Standard (non-admin) AiDev user on the MacBook | P0-06, all `area:ios` Issues |
+| OD-01 | Where AiDev does iOS work, since Xcode needs macOS | A Standard (non-admin) AiDev user on the MacBook. Until P0-06 is done, Elijah's own account may be used (2026-11-29, #40) | P0-06, all `area:ios` Issues |
 | OD-02 | Move the React demo into `demo/` | Move it and keep it as the UI reference | P0-01 |
 | OD-03 | RC-06 says no keys in the app, but Firebase client config must ship in it | Treat it as public config protected by rules; keep it out of git; clarify RC-06 in the SDD | P0-03, P2-02 |
 | OD-04 | Where to keep benchmark audio, which may be copyrighted | Private storage outside the repo; commit only reference tabs | P1-02 |

@@ -184,4 +184,5 @@ Owner or Editor.
 ## Development environments
 
 The Lab 2 AiDev account works on the React demo. iOS work needs Xcode, which runs only on macOS. P0-06 adds a Standard
-(non-admin) AiDev user on the MacBook (OD-01) and writes its setup steps here.
+(non-admin) AiDev user on the MacBook (OD-01) and writes its setup steps here. Until then, iOS work may be done in
+Elijah's own macOS account (his decision, 2026-11-29, recorded on #40); GitHub writes still use the AiDev identity.
