@@ -14,4 +14,11 @@ final class AmphionTests: XCTestCase {
         XCTAssertEqual(info?["MinimumOSVersion"] as? String, "17.0")
         XCTAssertEqual(info?["UIDeviceFamily"] as? [Int], [1])
     }
+
+    func testAppIsPortraitOnly() {
+        XCTAssertEqual(
+            Bundle.main.object(forInfoDictionaryKey: "UISupportedInterfaceOrientations") as? [String],
+            ["UIInterfaceOrientationPortrait"]
+        )
+    }
 }

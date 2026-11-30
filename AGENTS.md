@@ -18,7 +18,7 @@ From `demo/`: run `npm install`, then `npm run dev` (Vite on http://localhost:51
 | Folder | Holds | Rules |
 | --- | --- | --- |
 | `demo/` | The React demo (this file's rules apply) | Below |
-| `ios/` | The native SwiftUI app (empty until P0-02) | `ARCHITECTURE.md` |
+| `ios/` | The native SwiftUI app (Xcode project, placeholder screen so far) | `ios/README.md`, `ARCHITECTURE.md` |
 | `pipeline/` | The Python analysis code and processing function | `ARCHITECTURE.md` |
 | `firebase/` | Firebase config, security rules, rules tests, `SCHEMA.md` | `ARCHITECTURE.md` |
 | `benchmark/` | Reference tabs, scoring harness and reports. Never the audio (OD-04) | `ARCHITECTURE.md`, `POLICY.md` |
