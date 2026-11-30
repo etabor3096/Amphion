@@ -98,7 +98,7 @@ These paths are planned. P2-04 settles them, and after P4-03 `firebase/SCHEMA.md
 | Firestore | user's folders | Until deleted | Folder names; deleting a folder moves its songs to All Songs (US-16) |
 | Storage | `uploads/{uid}/{songId}` | Only while its job runs | The uploaded audio |
 | Storage | `artwork/{uid}/…` | Until the song or account is deleted | Square artwork, at most 1024 × 1024 and 1 MB (RC-17) |
-| iPhone | Local audio store | Until the song is deleted on that phone | The exact submitted file, its duration and its fingerprint |
+| iPhone | Local audio store | Until the song is deleted on that phone | The exact submitted file, its duration and its fingerprint. Excluded from iCloud and computer backups (#58) |
 
 All times are **song time**: seconds from the start of the song's audio file (RC-18).
 
