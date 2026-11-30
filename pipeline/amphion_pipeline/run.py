@@ -59,7 +59,9 @@ def analyze(audio_path: str | Path, *, tmp_root: str | Path | None = None, timin
             stems, harmonic = separate_parts(audio.stereo, audio.sample_rate, Path(work_dir))
         with _stage("notes", timings):
             for instrument in INSTRUMENTS:
-                if instrument == "bass":  # pitch tracking, not Basic Pitch: see bass_notes.py
+                if instrument not in stems:  # a bass recorded alone has no guitar part (separate.py)
+                    tabs[instrument] = []
+                elif instrument == "bass":  # pitch tracking, not Basic Pitch: see bass_notes.py
                     tabs[instrument] = detect_bass_notes_from_file(stems[instrument])
                 else:
                     tabs[instrument] = snap_part_to_onsets(detect_notes(stems[instrument], instrument), stems[instrument])
