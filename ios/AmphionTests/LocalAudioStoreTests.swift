@@ -195,6 +195,27 @@ final class LocalAudioStoreTests: XCTestCase {
         try await assertNothingIsKept(for: "song-1")
     }
 
+    func testOnlyTheStoreStartedAfterADeleteIsKept() async throws {
+        let pause = Pause()
+        let paused = LocalAudioStore(directory: root) { _ in await pause.wait() }
+        let old = try makeWAV(named: "old.wav", seconds: 1)
+        let new = try makeWAV(named: "new.wav", seconds: 2)
+        let first = Task { try await paused.store(fileAt: old, songID: "song-1") }
+        await pause.untilReached()
+        try await paused.delete(songID: "song-1")
+        let second = Task { try await paused.store(fileAt: new, songID: "song-1") }
+        await pause.untilReached(2)
+
+        await pause.resume()
+        await assertThrows(.deletedWhileStoring) { try await first.value }
+        await pause.resume()
+        let stored = try await second.value
+
+        XCTAssertEqual(try Data(contentsOf: stored.url), try Data(contentsOf: new))
+        let matches = await paused.matches(songID: "song-1")
+        XCTAssertTrue(matches)
+    }
+
     func testASecondStoreOfASongInProgressIsRefused() async throws {
         let pause = Pause()
         let paused = LocalAudioStore(directory: root) { _ in await pause.wait() }
@@ -214,7 +235,8 @@ final class LocalAudioStoreTests: XCTestCase {
 
     func testALinkIsStoredAsTheAudioItPointsTo() async throws {
         let original = try makeWAV(named: "take.wav", seconds: 1)
-        let link = scratch.appending(path: "link.wav")
+        // The link's extension is wrong on purpose. The stored one must come from the audio file.
+        let link = scratch.appending(path: "link.m4a")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: original)
 
         let stored = try await store.store(fileAt: link, songID: "song-1")
@@ -222,6 +244,7 @@ final class LocalAudioStoreTests: XCTestCase {
 
         let matches = await store.matches(songID: "song-1")
         XCTAssertTrue(matches)
+        XCTAssertEqual(stored.url.pathExtension, "wav")
         XCTAssertEqual(try stored.url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink, false)
     }
 
@@ -256,7 +279,7 @@ final class LocalAudioStoreTests: XCTestCase {
     private func assertNothingIsKept(for songID: String, line: UInt = #line) async throws {
         XCTAssertFalse(FileManager.default.fileExists(atPath: root.appending(path: songID).path), line: line)
         let valid = try makeWAV(named: "valid.wav", seconds: 1)
-        try await LocalAudioStore(directory: root).store(fileAt: valid, songID: songID)
+        try await store.store(fileAt: valid, songID: songID)
     }
 
     private func assertThrows(
@@ -314,26 +337,31 @@ final class LocalAudioStoreTests: XCTestCase {
     }
 }
 
-/// Holds a `store` call at the point where it reads the duration, until the test lets it go.
+/// Holds `store` calls at the point where they read the duration, until the test lets them go, oldest first.
 private actor Pause {
-    private var held: CheckedContinuation<Void, Never>?
-    private var reached: CheckedContinuation<Void, Never>?
+    private var held: [CheckedContinuation<Void, Never>] = []
+    private var arrivals = 0
+    private var awaited: (count: Int, continuation: CheckedContinuation<Void, Never>)?
     private var lettingCallsThrough = false
 
     /// Stands in for reading the duration. Returns one second.
     func wait() async -> TimeInterval {
         if lettingCallsThrough { return 1 }
         await withCheckedContinuation { continuation in
-            held = continuation
-            reached?.resume()
-            reached = nil
+            held.append(continuation)
+            arrivals += 1
+            if let awaited, arrivals >= awaited.count {
+                self.awaited = nil
+                awaited.continuation.resume()
+            }
         }
         return 1
     }
 
-    func untilReached() async {
-        if held != nil { return }
-        await withCheckedContinuation { reached = $0 }
+    /// Returns once this many calls have arrived here.
+    func untilReached(_ count: Int = 1) async {
+        if arrivals >= count { return }
+        await withCheckedContinuation { awaited = (count, $0) }
     }
 
     func letLaterCallsThrough() {
@@ -341,7 +369,6 @@ private actor Pause {
     }
 
     func resume() {
-        held?.resume()
-        held = nil
+        if !held.isEmpty { held.removeFirst().resume() }
     }
 }
