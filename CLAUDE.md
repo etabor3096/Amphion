@@ -45,7 +45,7 @@ it is blocked. One Issue is one branch and one PR. Do not start work the user ha
 
 ## Commands
 
-- React demo, run from `demo/` (`cd demo` first): `npm install`, `npm run dev` (Vite, http://localhost:5173), `npm run typecheck`, `npm run build` (typecheck + build).
+- React demo, run from `demo/` (`cd demo` first): `npm install`, `npm run dev` (Vite, http://localhost:5173), `npm run typecheck`, `npm run test` (Vitest unit tests), `npm run build` (typecheck + build).
 - Pipeline, run from `pipeline/` with its Python 3.10 virtualenv active (setup in `pipeline/README.md`): `python -m pytest` (about a minute); run it on a song with `python -m amphion_pipeline song.wav -o result.json`.
 - Benchmark, run from the repo root with the pipeline virtualenv active: `python benchmark/check_references.py --min-songs 3` (schema check on the manifest and references; the full set needs 10 songs), `python benchmark/score.py --results-dir <dir>` (score pipeline results against the references, writes `benchmark/reports/<date>.md`; `--self-test` scores the references against themselves) and `python -m pytest benchmark/`.
 - These cover the React demo, the pipeline and the benchmark. Add commands for `ios/` and `firebase/` here as those folders appear.
@@ -53,8 +53,8 @@ it is blocked. One Issue is one branch and one PR. Do not start work the user ha
 ## Definition of Done
 
 - Each acceptance criterion in the Issue is checked, with concrete evidence (test output, command result, screenshot).
-- `npm run typecheck` and `npm run build` pass (in `demo/`), and any tests that exist pass. The PR build check
-  (`.github/workflows/build.yml`, job `build`: `npm ci` + `npm run build` in `demo/` on PRs into `dev`) is green.
+- `npm run typecheck`, `npm run test` and `npm run build` pass (in `demo/`), and any other tests that exist pass. The PR build check
+  (`.github/workflows/build.yml`, job `build`: `npm ci`, `npm test` and `npm run build` in `demo/` on PRs into `dev`) is green.
 - UI changes include screenshots saved in `docs/screenshots/` (see Screenshots of changes) and shown in the PR. Non-UI changes do not need them.
 - Docs are updated if behavior, structure or commands changed.
 - The PR links the Issue, states what was and was not verified, and is labeled `ai-generated`.
@@ -79,7 +79,10 @@ Any change that affects what the app looks like or how a screen behaves needs sc
 - `reviewer` agent: run after implementing and before the PR. Read-only; checks acceptance criteria, A1 to A10, `POLICY.md`, screenshots for UI changes, typecheck and build.
 - `/finish-issue <n>` skill: reviewer, then PR into `dev` with the evidence body, then Project status to Agent Review.
 - `.claude/settings.json` + `hooks/guard-git-gh.py`: deterministic block on pushes to `staging`/`main`, force-pushes, PRs not based on `dev`,
-  Staging Candidate/Released/Human Review changes, and ruleset or repo-settings changes. These are enforced, not advisory: do not try to work around a block, tell Elijah.
+  Staging Candidate/Released/Human Review changes, and ruleset or repo-settings changes. It also blocks merges through the REST or GraphQL API and Parallax's
+  `merge_when_ready`. Merge with `gh pr merge <number> --repo etabor3096/Amphion --merge`; the hook needs the repo to check
+  the PR's base. If the hook hits an error, it blocks. Test changes to it with `python3 -m unittest discover -s .claude/hooks`.
+  These are enforced, not advisory: do not try to work around a block, tell Elijah.
 
 Flow: `issue-gate` (GO), implement, `reviewer` (READY FOR PR), `/finish-issue`. Implementation stays in the lead agent.
 

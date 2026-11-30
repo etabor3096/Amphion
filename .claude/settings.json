@@ -38,11 +38,11 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "Bash|PowerShell|mcp__plxd__merge_when_ready",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git-gh.py\""
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git-gh.py\" || exit 2"
           }
         ]
       }
