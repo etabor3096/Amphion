@@ -14,7 +14,7 @@ Does not belong here: the benchmark audio. It may be copyrighted, so it lives in
 | File | Holds |
 | --- | --- |
 | `manifest.json` | One entry per song: title, input type (`upload` or `mic`), instruments, the private audio file name and its SHA-256, duration, where the file was cut from, the reference path, and `referenceStatus` |
-| `manifest.schema.json` | The JSON Schema for the manifest. It caps `duration` at 180 s (RC-07) |
+| `manifest.schema.json` | The JSON Schema for the manifest. It caps `duration` at 245 s (RC-07) |
 | `references/<id>.json` | The reference tab for one song, in the RC-20 format (`pipeline/rc20.schema.json`) |
 | `check_references.py` | The schema check (below) |
 | `tools/review.html` | The page for checking a reference by ear (below) |

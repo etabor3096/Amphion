@@ -23,8 +23,8 @@ enum AudioFileType: String, CaseIterable, Sendable {
 
 /// The longest song Amphion accepts (RC-07).
 enum SongLength {
-    static let limit: TimeInterval = 180
-    /// MP3 encoders pad the audio, so a 3:00 song can read slightly long. With LAME and ffmpeg at the nine MP3 sample
+    static let limit: TimeInterval = 245
+    /// MP3 encoders pad the audio, so a 4:05 song can read slightly long. With LAME and ffmpeg at the nine MP3 sample
     /// rates from 8 to 48 kHz, the longest read 180.144 s (at 8 kHz; 180.036 s at 44.1 kHz). Other encoders weren't
     /// measured. Whatever checks the length again after upload has to allow the same.
     static let encoderPadding: TimeInterval = 0.15
@@ -50,11 +50,11 @@ enum AudioImportError: Error, Equatable {
     var message: String {
         switch self {
         case .unsupportedType:
-            return "Amphion can't open this file. Try an MP3, M4A, or WAV up to 3 minutes."
+            return "Amphion can't open this file. Try an MP3, M4A, or WAV up to 4:05."
         case .tooLong(let duration):
-            // A rejected song is over the limit, so it is never shown as 3:00.
+            // A rejected song is over the limit, so it is never shown as 4:05.
             let shown = SongLength.text(max(duration, SongLength.limit + 1))
-            return "This song is \(shown). Amphion can take songs up to 3 minutes right now. "
+            return "This song is \(shown). Amphion can take songs up to 4:05 right now. "
                 + "Choose a shorter MP3, M4A, or WAV."
         case .couldNotAdd:
             return "Amphion couldn't add this file. Try choosing it again."

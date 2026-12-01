@@ -96,9 +96,9 @@ def test_a_duration_mismatch_fails(root):
     assert any("differs from the manifest" in p for p in problems)
 
 
-def test_a_song_over_three_minutes_fails(root):
-    # RC-07: the manifest schema caps duration at 180 s
-    edit_manifest(root, lambda m: m["songs"][0].update(duration=200))
+def test_a_song_over_four_minutes_five_seconds_fails(root):
+    # RC-07: the manifest schema caps duration at 245 s
+    edit_manifest(root, lambda m: m["songs"][0].update(duration=250))
     problems, _ = cr.check(root, min_songs=3)
     assert any("duration" in p for p in problems)
 

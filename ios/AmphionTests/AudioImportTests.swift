@@ -3,7 +3,7 @@ import XCTest
 
 @testable import Amphion
 
-/// P3-03: only MP3, M4A and WAV files up to 3:00 are kept (US-05, RC-07). The audio here is generated.
+/// P3-03: only MP3, M4A and WAV files up to 4:05 are kept (US-05, RC-07). The audio here is generated.
 final class AudioImportTests: XCTestCase {
     private var scratch: URL!
     private var root: URL!
@@ -44,21 +44,21 @@ final class AudioImportTests: XCTestCase {
         }
     }
 
-    func testSongsOfExactlyThreeMinutesAreAccepted() async throws {
+    func testSongsOfExactlyFourMinutesFiveSecondsAreAccepted() async throws {
         let files = [
-            try mp3("a.mp3", seconds: 180), try m4a("b.m4a", seconds: 180), try wav("c.wav", seconds: 180),
+            try mp3("a.mp3", seconds: 245), try m4a("b.m4a", seconds: 245), try wav("c.wav", seconds: 245),
         ]
         for file in files {
             _ = try await importer.importFile(at: file)
         }
     }
 
-    /// Real encoders' MP3s of a 3:00 song read up to 180.036 s at 44.1 kHz and 180.144 s at 8 kHz. One and five extra
+    /// Real encoders' MP3s of a 3:00 song read up to 180.036 s at 44.1 kHz and 180.144 s at 8 kHz (see the padding note in `SongLength`). One and five extra
     /// frames give those lengths here.
-    func testAnMP3PaddedPastThreeMinutesIsAccepted() async throws {
-        for (extraFrames, length) in [(1, 180.036), (5, 180.140)] {
+    func testAnMP3PaddedPastFourMinutesFiveSecondsIsAccepted() async throws {
+        for (extraFrames, length) in [(1, 245.029), (5, 245.133)] {
             let file = scratch.appending(path: "padded-\(extraFrames).mp3")
-            try TestAudio.writeMP3(to: file, seconds: 180, extraFrames: extraFrames)
+            try TestAudio.writeMP3(to: file, seconds: 245, extraFrames: extraFrames)
 
             let audio = try await importer.importFile(at: file)
 
@@ -76,22 +76,22 @@ final class AudioImportTests: XCTestCase {
         try assertNothingIsKept()
     }
 
-    func testSongsOfThreeAndAHalfMinutesAreRejectedAndNotKept() async throws {
+    func testSongsOfFourAndAHalfMinutesAreRejectedAndNotKept() async throws {
         let files = [
-            try mp3("a.mp3", seconds: 210), try m4a("b.m4a", seconds: 210), try wav("c.wav", seconds: 210),
+            try mp3("a.mp3", seconds: 270), try m4a("b.m4a", seconds: 270), try wav("c.wav", seconds: 270),
         ]
         for file in files {
             guard case .tooLong(let duration) = await rejection(of: file) else {
                 XCTFail("\(file.lastPathComponent) should be too long")
                 continue
             }
-            XCTAssertEqual(duration, 210, accuracy: 0.15, file.lastPathComponent)
+            XCTAssertEqual(duration, 270, accuracy: 0.15, file.lastPathComponent)
         }
         try assertNothingIsKept()
     }
 
     func testASongJustOverTheAllowanceIsRejected() async throws {
-        let file = try wav("a.wav", seconds: 180.2)
+        let file = try wav("a.wav", seconds: 245.2)
 
         let error = await rejection(of: file)
 
@@ -163,16 +163,16 @@ final class AudioImportTests: XCTestCase {
     }
 
     func testRejectionsNameTheTypesAndTheLimit() {
-        for error in [AudioImportError.unsupportedType, .tooLong(duration: 210)] {
-            for text in ["MP3", "M4A", "WAV", "3 minutes"] {
+        for error in [AudioImportError.unsupportedType, .tooLong(duration: 270)] {
+            for text in ["MP3", "M4A", "WAV", "4:05"] {
                 XCTAssertTrue(error.message.contains(text), "\(error.message) should say \(text)")
             }
         }
     }
 
-    func testTheTooLongMessageNeverShowsThreeMinutes() {
-        XCTAssertTrue(AudioImportError.tooLong(duration: 210.05).message.contains("3:30"))
-        XCTAssertTrue(AudioImportError.tooLong(duration: 180.2).message.contains("3:01"))
+    func testTheTooLongMessageNeverShowsTheLimit() {
+        XCTAssertTrue(AudioImportError.tooLong(duration: 270.05).message.contains("4:30"))
+        XCTAssertTrue(AudioImportError.tooLong(duration: 245.2).message.contains("4:06"))
     }
 
     @MainActor
@@ -184,8 +184,8 @@ final class AudioImportTests: XCTestCase {
         XCTAssertEqual(model.outcome, .added)
         XCTAssertEqual(model.message, "First take (0:02) is saved on this iPhone.")
 
-        await model.importFile(at: try wav("long.wav", seconds: 210))
-        XCTAssertEqual(model.outcome, .rejected(.tooLong(duration: 210)))
+        await model.importFile(at: try wav("long.wav", seconds: 270))
+        XCTAssertEqual(model.outcome, .rejected(.tooLong(duration: 270)))
         XCTAssertEqual(model.imported, first, "A rejected file doesn't replace the accepted one")
         let firstStillMatches = await store.matches(songID: first.audio.songID)
         XCTAssertTrue(firstStillMatches)
@@ -253,7 +253,7 @@ final class AudioImportTests: XCTestCase {
 
     private func wav(_ name: String, seconds: Double) throws -> URL {
         let url = scratch.appending(path: name)
-        // A low rate keeps the 3-minute files small.
+        // A low rate keeps the 4-minute files small.
         try TestAudio.writeWAV(to: url, seconds: seconds, rate: 8_000)
         return url
     }

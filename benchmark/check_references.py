@@ -6,7 +6,7 @@
 
 What it checks: the manifest and each reference follow their JSON Schemas; each reference's `audioSha256` and `duration`
 match its manifest entry; a part is null in the reference exactly when it is not in `instruments`; no song is longer
-than 3 minutes (RC-07, in the manifest schema); no reference file is missing or unlisted; and no entry is marked
+than 4:05 (RC-07, in the manifest schema); no reference file is missing or unlisted; and no entry is marked
 `draft-from-pipeline`, because a reference written from the pipeline's own output scores the pipeline against itself.
 That last check reads the `referenceStatus` label; it cannot tell where the notes really came from. Nor can it check
 that a reference is *right*. Only Elijah's by-ear check does that, and `referenceStatus` records whether it happened. Exit code 0 when everything passes,
