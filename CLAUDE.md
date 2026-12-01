@@ -59,6 +59,8 @@ it is blocked. One Issue is one branch and one PR. Do not start work the user ha
 - UI changes include screenshots saved in `docs/screenshots/` (see Screenshots of changes) and shown in the PR. Non-UI changes do not need them.
 - Docs are updated if behavior, structure or commands changed.
 - The PR links the Issue, states what was and was not verified, and is labeled `ai-generated`.
+- A PR that changes code names the reviewer's verdict on its final commit in the body: `Reviewer verdict: READY FOR PR at <first 7 characters of the head commit>`. Job `reviewer-verdict` (`.github/workflows/pr-rules.yml`, logic in `scripts/ci/`) fails without it, and when a later commit was pushed after the review. Docs-only PRs are exempt.
+- No commit in the PR is authored under Elijah's name, except merges (job `commit-authors`). The Stop hook `.claude/hooks/commit-before-stop.py` blocks the end of a turn while files are uncommitted, so commit your own work first.
 
 ## Screenshots of changes
 
@@ -79,6 +81,7 @@ Any change that affects what the app looks like or how a screen behaves needs sc
 - `issue-gate` agent: run before starting an Issue, or to ask "does anything qualify?". Read-only; returns GO, NO-GO or ESCALATE.
 - `reviewer` agent: run after implementing and before the PR. Read-only; checks acceptance criteria, A1 to A10, `POLICY.md`, screenshots for UI changes, typecheck and build.
 - `/finish-issue <n>` skill: reviewer, then PR into `dev` with the evidence body, then Project status to Agent Review.
+- `hooks/commit-before-stop.py` (Stop hook): blocks ending a turn with uncommitted files, because the harness would checkpoint-commit them as Elijah. Tests: `python3 -I -m unittest discover -s .claude/hooks -p 'test_commit_before_stop.py'`. The CI scripts' tests: `python3 -I -m unittest discover -s scripts/ci`.
 - `.claude/settings.json` + `hooks/guard-git-gh.py`: deterministic block on pushes to `staging`/`main`, force-pushes, PRs not based on `dev`,
   Staging Candidate/Released/Human Review changes, and ruleset or repo-settings changes. It also blocks merges through the REST or GraphQL API and Parallax's
   `merge_when_ready`. Merge with `gh pr merge <number> --repo etabor3096/Amphion --merge`; the hook needs the repo to check

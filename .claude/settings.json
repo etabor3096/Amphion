@@ -46,6 +46,16 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/commit-before-stop.py\""
+          }
+        ]
+      }
     ]
   }
 }
