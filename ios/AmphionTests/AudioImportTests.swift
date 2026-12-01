@@ -53,10 +53,10 @@ final class AudioImportTests: XCTestCase {
         }
     }
 
-    /// Real encoders' MP3s of a 3:00 song read up to 180.036 s at 44.1 kHz and 180.144 s at 8 kHz (see the padding note in `SongLength`). One and five extra
-    /// frames give those lengths here.
+    /// Real encoders' MP3s of a 4:05 song read up to 245.029 s at 44.1 kHz and 245.16 s at 8 kHz (see `SongLength`). One, five and six
+    /// extra frames give 245.029, 245.133 and 245.159 s here.
     func testAnMP3PaddedPastFourMinutesFiveSecondsIsAccepted() async throws {
-        for (extraFrames, length) in [(1, 245.029), (5, 245.133)] {
+        for (extraFrames, length) in [(1, 245.029), (5, 245.133), (6, 245.159)] {
             let file = scratch.appending(path: "padded-\(extraFrames).mp3")
             try TestAudio.writeMP3(to: file, seconds: 245, extraFrames: extraFrames)
 
@@ -91,7 +91,7 @@ final class AudioImportTests: XCTestCase {
     }
 
     func testASongJustOverTheAllowanceIsRejected() async throws {
-        let file = try wav("a.wav", seconds: 245.2)
+        let file = try wav("a.wav", seconds: 245.3)
 
         let error = await rejection(of: file)
 
@@ -172,7 +172,7 @@ final class AudioImportTests: XCTestCase {
 
     func testTheTooLongMessageNeverShowsTheLimit() {
         XCTAssertTrue(AudioImportError.tooLong(duration: 270.05).message.contains("4:30"))
-        XCTAssertTrue(AudioImportError.tooLong(duration: 245.2).message.contains("4:06"))
+        XCTAssertTrue(AudioImportError.tooLong(duration: 245.3).message.contains("4:06"))
     }
 
     @MainActor
