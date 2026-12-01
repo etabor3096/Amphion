@@ -48,7 +48,7 @@ it is blocked. One Issue is one branch and one PR. Do not start work the user ha
 - React demo, run from `demo/` (`cd demo` first): `npm install`, `npm run dev` (Vite, http://localhost:5173), `npm run typecheck`, `npm run test` (Vitest unit tests), `npm run build` (typecheck + build).
 - Pipeline, run from `pipeline/` with its Python 3.10 virtualenv active (setup in `pipeline/README.md`): `python -m pytest` (about a minute); run it on a song with `python -m amphion_pipeline song.wav -o result.json`.
 - Benchmark, run from the repo root with the pipeline virtualenv active: `python benchmark/check_references.py --min-songs 3` (schema check on the manifest and references; the full set needs 10 songs), `python benchmark/score.py --results-dir <dir>` (score pipeline results against the references, writes `benchmark/reports/<date>.md`; `--self-test` scores the references against themselves) and `python -m pytest benchmark/`.
-- iPhone app, run from `ios/`: `xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' build test` (details in `ios/README.md`). CI does not build it yet (P0-05).
+- iPhone app, run from `ios/`: `xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' build test` (details in `ios/README.md`). The PR check `.github/workflows/ios-tests.yml` (job `ios-tests`, macOS runner) runs the same build and tests on PRs into `dev` when `ios/` or `demo/src/index.css` changed.
 - These cover the React demo, the pipeline, the benchmark and the iPhone app. Add commands for `firebase/` here when it appears.
 
 ## Definition of Done
