@@ -129,6 +129,20 @@ def test_an_unknown_input_type_fails(root):
     assert problems
 
 
+def test_a_reference_drafted_from_pipeline_output_fails(root):
+    edit_manifest(root, lambda m: m["songs"][0].update(referenceStatus="draft-from-pipeline"))
+    problems, _ = cr.check(root, min_songs=3)
+    assert len(problems) == 1
+    assert "know-your-name" in problems[0] and "against itself" in problems[0]
+
+
+@pytest.mark.parametrize("status", ["from-published-tab", "draft-from-pitch-tracking", "checked"])
+def test_the_other_reference_statuses_pass(root, status):
+    edit_manifest(root, lambda m: m["songs"][0].update(referenceStatus=status))
+    problems, _ = cr.check(root, min_songs=3)
+    assert problems == []
+
+
 def test_audio_dir_catches_a_changed_file(root, tmp_path_factory):
     audio = tmp_path_factory.mktemp("audio")
     for song in read(root / "manifest.json")["songs"]:

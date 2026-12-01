@@ -6,8 +6,10 @@
 
 What it checks: the manifest and each reference follow their JSON Schemas; each reference's `audioSha256` and `duration`
 match its manifest entry; a part is null in the reference exactly when it is not in `instruments`; no song is longer
-than 3 minutes (RC-07, in the manifest schema); no reference file is missing or unlisted. It cannot check that a
-reference is *right*. Only Elijah's by-ear check does that, and `referenceStatus` records whether it happened. Exit code 0 when everything passes,
+than 3 minutes (RC-07, in the manifest schema); no reference file is missing or unlisted; and no entry is marked
+`draft-from-pipeline`, because a reference written from the pipeline's own output scores the pipeline against itself.
+That last check reads the `referenceStatus` label; it cannot tell where the notes really came from. Nor can it check
+that a reference is *right*. Only Elijah's by-ear check does that, and `referenceStatus` records whether it happened. Exit code 0 when everything passes,
 1 when anything fails.
 """
 from __future__ import annotations
@@ -24,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 RC20_SCHEMA = HERE.parent / "pipeline" / "rc20.schema.json"
 MANIFEST_SCHEMA = HERE / "manifest.schema.json"
 DURATION_TOLERANCE = 0.5  # seconds, the same tolerance the viewer uses (POC-03)
+REJECTED_STATUS = "draft-from-pipeline"
 
 
 def _load(path: Path):
@@ -59,6 +62,11 @@ def check(root: Path = HERE, min_songs: int = 10, audio_dir: Path | None = None)
     listed = set()
     for song in songs:
         label = song["id"]
+        if song["referenceStatus"] == REJECTED_STATUS:
+            problems.append(
+                f"{label}: referenceStatus is {REJECTED_STATUS}. A reference written from the pipeline's own output would "
+                "score the pipeline against itself, so make it from another source, such as a published tab"
+            )
         reference_path = root / song["reference"]
         listed.add(reference_path.resolve())
         if song["reference"] != f"references/{song['id']}.json":
