@@ -30,17 +30,18 @@ jobs:
 
       - name: Check whether the Python code changed
         id: changed
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          # On a pull request HEAD is the merge of the PR into its base, so this lists what the PR changes.
-          files="$(git diff --name-only "$BASE_SHA" HEAD)"
-          if grep -qE '^(pipeline/|benchmark/|\.github/workflows/python-tests\.yml$)' <<<"$files"; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No change in pipeline/, benchmark/ or this workflow: Python tests skipped."
-          fi
+          # HEAD is the merge of the PR into its base, so HEAD^1 is that base and this compares exactly what the PR changes.
+          # --no-renames: a file moved out of a covered folder must still count. git exits 0 for no change, 1 for a
+          # change and anything else for an error, which fails the job instead of skipping the tests.
+          status=0
+          git diff --quiet --no-renames HEAD^1 HEAD -- pipeline benchmark .github/workflows/python-tests.yml || status=$?
+          case "$status" in
+            0) echo "run=false" >> "$GITHUB_OUTPUT"
+               echo "No change in pipeline/, benchmark/ or this workflow: Python tests skipped." ;;
+            1) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "git diff failed with exit code $status"; exit "$status" ;;
+          esac
 
       - uses: actions/setup-python@v5
         if: steps.changed.outputs.run == 'true'
