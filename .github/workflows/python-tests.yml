@@ -1,0 +1,78 @@
+# Python checks for pull requests into dev: the pipeline tests, the benchmark tests and the reference check.
+# The Python part of P0-05 (#43); iOS and Firebase rules are not covered here. It only tests: no coding agent, no secrets,
+# no deploy. Making this a required status check in the `dev-integration` ruleset is Elijah's step, not this file's.
+#
+# There is deliberately no `paths:` filter. A required check that never starts stays pending and blocks the PR, so the job
+# always runs and skips its test steps when nothing it covers has changed.
+name: Python tests
+
+on:
+  pull_request:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  python-tests:
+    name: python-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check whether the Python code changed
+        id: changed
+        run: |
+          # HEAD is the merge of the PR into its base, so HEAD^1 is that base and this compares exactly what the PR changes.
+          # --no-renames: a file moved out of a covered folder must still count. git exits 0 for no change, 1 for a
+          # change and anything else for an error, which fails the job instead of skipping the tests.
+          status=0
+          git diff --quiet --no-renames HEAD^1 HEAD -- pipeline benchmark .github/workflows/python-tests.yml || status=$?
+          case "$status" in
+            0) echo "run=false" >> "$GITHUB_OUTPUT"
+               echo "No change in pipeline/, benchmark/ or this workflow: Python tests skipped." ;;
+            1) echo "run=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "git diff failed with exit code $status"; exit "$status" ;;
+          esac
+
+      - uses: actions/setup-python@v5
+        if: steps.changed.outputs.run == 'true'
+        with:
+          python-version: '3.10'
+          cache: pip
+          cache-dependency-path: pipeline/requirements*.txt
+
+      - name: Install the audio tools
+        if: steps.changed.outputs.run == 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libsndfile1
+
+      - name: Install the pinned pipeline stack
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          # The CPU build of the pinned torch version: the default Linux wheel also pulls several GB of GPU libraries.
+          pip install "$(grep -oE '^torch==[0-9.]+' pipeline/requirements.txt)" --index-url https://download.pytorch.org/whl/cpu
+          pip install -r pipeline/requirements-build.txt
+          pip install --no-build-isolation -r pipeline/requirements.txt
+
+      - name: Pipeline tests
+        if: steps.changed.outputs.run == 'true'
+        working-directory: pipeline
+        run: python -m pytest
+
+      - name: Benchmark tests
+        if: steps.changed.outputs.run == 'true'
+        run: python -m pytest benchmark/
+
+      - name: Reference check and scorer self-test
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          python benchmark/check_references.py --min-songs 3
+          python benchmark/score.py --self-test

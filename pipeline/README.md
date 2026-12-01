@@ -224,4 +224,6 @@ No library had to be replaced, so there is nothing for Elijah to approve under A
 ## Not done here
 
 - The container image (P4-01) and the processing timings (P1-07).
-- Linux has not been tested yet. The pins were checked on macOS only.
+- Linux: the `python-tests` check installs these pins on GitHub's `ubuntu-latest` runner (x86-64, with the CPU build of
+  torch) and runs the tests. Its first run passed on 2026-11-30 (93 pipeline tests, 58 benchmark tests). That is not the
+  P4 container, and accuracy scores have not been compared between Linux and macOS.

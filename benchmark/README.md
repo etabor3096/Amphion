@@ -285,4 +285,9 @@ python -m pytest benchmark/                            # the checker's, the tab 
 
 It checks that the manifest and each reference follow their schemas; that each reference's `audioSha256` and `duration`
 match its manifest entry; that a part is null in the reference exactly when it is not in `instruments`; and that no
-reference file is missing or unlisted. It **cannot** tell whether a reference is correct. That is the by-ear check.
+reference file is missing or unlisted. It also fails any entry marked `draft-from-pipeline`: a reference written from the
+pipeline's own output would score the pipeline against itself. That rule reads the `referenceStatus` label, so it only
+works if the label is honest. The checker **cannot** tell whether a reference is correct. That is the by-ear check.
+
+On PRs into `dev`, the `python-tests` check (`.github/workflows/python-tests.yml`) runs this checker with `--min-songs 3`,
+the scorer's self-test and the pipeline and benchmark tests whenever `pipeline/`, `benchmark/` or the workflow changes.
