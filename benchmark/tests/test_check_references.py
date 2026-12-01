@@ -103,6 +103,15 @@ def test_a_song_over_four_minutes_five_seconds_fails(root):
     assert any("duration" in p for p in problems)
 
 
+def test_a_song_of_exactly_four_minutes_five_seconds_passes(root):
+    # RC-07: 245 s is the longest song the schema accepts
+    song_id = read(root / "manifest.json")["songs"][0]["id"]
+    edit_manifest(root, lambda m: m["songs"][0].update(duration=245))
+    edit_reference(root, song_id, lambda r: r.update(duration=245))
+    problems, _ = cr.check(root, min_songs=3)
+    assert not any("duration" in p for p in problems)
+
+
 def test_a_part_the_manifest_does_not_list_must_be_null(root):
     edit_manifest(root, lambda m: m["songs"][0].update(instruments=["guitar"]))
     problems, _ = cr.check(root, min_songs=3)

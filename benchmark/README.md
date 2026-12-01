@@ -93,7 +93,7 @@ is still the tracker's guess and its start position is **not** checked by ear.
 
 ### The audio (private)
 
-The three songs are each longer than the app's 3-minute limit (RC-07), so the benchmark uses the first 179.9 s of each,
+The three songs are each longer than the old 3-minute limit (RC-07 is now 4:05), so the benchmark still uses the first 179.9 s of each,
 cut without re-encoding (`ffmpeg -t 179.9 -c copy -map_metadata -1`). The cuts live in `benchmark/audio/trimmed/` on the
 machine that has the audio (gitignored). The manifest records each cut file's SHA-256 and the SHA-256 of the full
 original, so anyone with the audio can check they have the same files.
