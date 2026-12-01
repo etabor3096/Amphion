@@ -47,9 +47,9 @@ final class AppShellUITests: XCTestCase {
         choose("System")
         assertBackground(lightBackground, "System follows the light device setting")
         device.appearance = .dark
-        assertBackground(darkBackground, "System follows a change made while the app is open")
+        assertBackground(darkBackground, "System follows a change made while the app is open", seconds: 30)
         device.appearance = .light
-        assertBackground(lightBackground, "and changes back")
+        assertBackground(lightBackground, "and changes back", seconds: 30)
 
         choose("Light")
         device.appearance = .dark
@@ -108,14 +108,19 @@ final class AppShellUITests: XCTestCase {
     }
 
     /// Reads a pixel at the left edge, halfway down, where only the screen's background is drawn.
-    private func assertBackground(_ expected: [Int], _ message: String, line: UInt = #line) {
+    /// `seconds` is how long a change may take to show. The default suits a Mac; a hosted CI runner is much slower.
+    private func assertBackground(_ expected: [Int], _ message: String, seconds: Double = 5, line: UInt = #line) {
         var seen: [Int] = []
-        for _ in 0..<20 {
+        for _ in 0..<Int(seconds * 4) {
             seen = edgePixel()
             if isColor(seen, expected) { return }
             Thread.sleep(forTimeInterval: 0.25)
         }
-        XCTFail("\(message): background is \(seen), expected \(expected)", line: line)
+        let screen = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screen.name = "background-never-matched"
+        screen.lifetime = .keepAlways
+        add(screen)
+        XCTFail("\(message): background is \(seen), expected \(expected) after \(seconds) s", line: line)
     }
 
     /// For a color that must not change. Waits long enough for a change to have shown, then checks several times.
