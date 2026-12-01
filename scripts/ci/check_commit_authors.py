@@ -4,18 +4,22 @@ The harness checkpoint-commits uncommitted files under the repo's git user at th
 reach `dev`: work is committed as the dev account (FruitFlyDev42) before a turn ends. Merge commits are allowed, because
 merging through Parallax is recorded under Elijah.
 
+The check is an allowlist (the dev account's names), not a list of Elijah's spellings and emails, so a changed display
+name or another email cannot get past it, and no personal email is written in this repo.
+
 Usage: check_commit_authors.py <git-range>      (the workflow passes HEAD^1..HEAD^2 of the PR merge commit)
 Standard library only, so the workflow needs no install step.
 """
 import subprocess
 import sys
 
-BLOCKED_NAMES = {"elijahtabor", "etabor3096"}
-BLOCKED_EMAIL_PARTS = ("etabor3096",)
+ALLOWED_NAMES = {"fruitflydev42", "aidev"}
+ALLOWED_EMAIL_PARTS = ("fruitflydev42",)
 
 
 def is_blocked(name: str, email: str) -> bool:
-    return name.strip().lower() in BLOCKED_NAMES or any(p in email.lower() for p in BLOCKED_EMAIL_PARTS)
+    allowed = name.strip().lower() in ALLOWED_NAMES or any(p in email.lower() for p in ALLOWED_EMAIL_PARTS)
+    return not allowed
 
 
 def find_blocked(log_lines: list[str]) -> list[str]:
@@ -41,11 +45,11 @@ def main(argv: list[str]) -> int:
     ).stdout.splitlines()
     blocked = find_blocked(log)
     if blocked:
-        print("These commits are authored under Elijah's name. Recommit the work as the dev account (FruitFlyDev42):")
+        print("These commits are not authored by the dev account (FruitFlyDev42), for example harness checkpoint commits under Elijah's name. Recommit the work as the dev account:")
         for line in blocked:
             print("  " + line)
         return 1
-    print(f"No non-merge commit in {argv[1]} is authored under Elijah's name ({len(log)} commits checked).")
+    print(f"No non-merge commit in {argv[1]} is authored by anyone but the dev account ({len(log)} commits checked).")
     return 0
 
 

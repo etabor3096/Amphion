@@ -42,7 +42,8 @@ def decide(payload: dict, cwd: str) -> dict | None:
         "decision": "block",
         "reason": (
             "Uncommitted files would be checkpoint-committed under Elijah's name. Commit them first as the dev account "
-            "(`source ~/.parallax/aidev-env.sh`, then git add and git commit), or delete files you do not want. "
+            "(`source ~/.parallax/aidev-env.sh`, then git add and git commit). Do not delete files you did not create; "
+            "if some are not yours, say so in your reply instead. "
             "Files:\n" + shown
         ),
     }
@@ -52,6 +53,8 @@ def main() -> int:
     try:
         payload = json.load(sys.stdin)
     except (ValueError, OSError):
+        payload = {}
+    if not isinstance(payload, dict):
         payload = {}
     cwd = payload.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
     response = decide(payload, cwd)

@@ -45,6 +45,15 @@ class CommitBeforeStopTests(unittest.TestCase):
         self.assertEqual(response["decision"], "block")
         self.assertIn("could not read git status", response["reason"])
 
+    def test_main_survives_a_payload_that_is_not_an_object(self):
+        import io, sys
+        old = sys.stdin
+        sys.stdin = io.StringIO("[]")
+        try:
+            self.assertEqual(hook.main(), 0)
+        finally:
+            sys.stdin = old
+
     def test_the_response_is_json(self):
         (pathlib.Path(self.repo) / "a").write_text("x")
         json.dumps(hook.decide({}, self.repo))

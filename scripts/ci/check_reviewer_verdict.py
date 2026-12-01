@@ -5,7 +5,8 @@ The PR body needs a line like
     Reviewer verdict: READY FOR PR at 1a2b3c4
 
 where the hash is the start of the PR's head commit. Pushing another commit changes the head, so the old line stops
-matching and the reviewer has to run again. Pull requests that only change docs (under docs/ or any .md file) are exempt.
+matching and the reviewer has to run again. Pull requests that only change docs (under docs/ or any .md file outside .claude/) are exempt. Markdown under .claude/
+(agents, skills) changes how the agent behaves, so it counts as code.
 
 This proves the verdict is named for the right commit. It cannot prove the reviewer ran; the PR body is the author's claim.
 
@@ -22,6 +23,8 @@ VERDICT_LINE = re.compile(
 
 
 def is_code_file(path: str) -> bool:
+    if path.startswith(".claude/"):
+        return True
     return not (path.startswith("docs/") or path.lower().endswith(".md"))
 
 
