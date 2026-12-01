@@ -22,14 +22,11 @@ final class AppShellUITests: XCTestCase {
         }
     }
 
+    /// The saved choice applies at once and after a relaunch. The device stays light, so this does not depend on the
+    /// simulator switching its own look (see the next test).
     func testAppearanceAppliesImmediatelyAndStaysAfterRelaunch() {
-        let device = XCUIDevice.shared
-        let originalDeviceAppearance = device.appearance
-        // A teardown block, because `defer` doesn't run when a failed assertion stops the test.
-        addTeardownBlock { @MainActor in
-            XCUIDevice.shared.appearance = originalDeviceAppearance
-        }
-        device.appearance = .light
+        restoreDeviceAppearanceAfterTheTest()
+        XCUIDevice.shared.appearance = .light
 
         app.launch()
         open("Settings")
@@ -46,10 +43,33 @@ final class AppShellUITests: XCTestCase {
 
         choose("System")
         assertBackground(lightBackground, "System follows the light device setting")
-        device.appearance = .dark
-        assertBackground(darkBackground, "System follows a change made while the app is open", seconds: 30)
+
+        choose("Light")
+        app.terminate()
+        app.launch()
+        assertBackground(lightBackground, "Light is still applied after a relaunch")
+        open("Settings")
+        XCTAssertTrue(appearanceButton("Light").isSelected)
+        choose("System")
+    }
+
+    /// System follows the device while the app is open, and Light ignores it. This needs a simulator that really
+    /// switches its look when asked. The hosted macOS runner's iOS 26.5 simulator did not (its status bar stayed light
+    /// for 30 s), so there the test is skipped with a reason, not failed. It runs on a Mac.
+    func testSystemFollowsTheDeviceAndLightIgnoresIt() throws {
+        restoreDeviceAppearanceAfterTheTest()
+        try skipUnlessTheSimulatorSwitchesAppearance()
+        let device = XCUIDevice.shared
         device.appearance = .light
-        assertBackground(lightBackground, "and changes back", seconds: 30)
+
+        app.launch()
+        open("Settings")
+        choose("System")
+        assertBackground(lightBackground, "System follows the light device setting")
+        device.appearance = .dark
+        assertBackground(darkBackground, "System follows a change made while the app is open", seconds: 15)
+        device.appearance = .light
+        assertBackground(lightBackground, "and changes back", seconds: 15)
 
         choose("Light")
         device.appearance = .dark
@@ -62,6 +82,33 @@ final class AppShellUITests: XCTestCase {
         open("Settings")
         XCTAssertTrue(appearanceButton("Light").isSelected)
         choose("System")
+    }
+
+    /// A teardown block, because `defer` doesn't run when a failed assertion stops the test.
+    private func restoreDeviceAppearanceAfterTheTest() {
+        let original = XCUIDevice.shared.appearance
+        addTeardownBlock { @MainActor in
+            XCUIDevice.shared.appearance = original
+        }
+    }
+
+    /// Asks the simulator for dark and checks the iOS Settings app, which follows the device and not this app, really
+    /// turned dark. Skips the test when it did not, so a simulator limit is not reported as an app bug.
+    private func skipUnlessTheSimulatorSwitchesAppearance() throws {
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCUIDevice.shared.appearance = .dark
+        settings.launch()
+        var seen: [Int] = []
+        for _ in 0..<40 {
+            seen = edgePixel()
+            if let first = seen.first, first < 0x60 { break }
+            Thread.sleep(forTimeInterval: 0.25)
+        }
+        settings.terminate()
+        XCUIDevice.shared.appearance = .light
+        try XCTSkipUnless(
+            (seen.first ?? 0xFF) < 0x60,
+            "This simulator did not switch to dark when asked (iOS Settings pixel \(seen)), so following the device cannot be tested here.")
     }
 
     /// Saves each screen in light and dark when SCREENSHOT_DIR is set (see ios/README.md).
