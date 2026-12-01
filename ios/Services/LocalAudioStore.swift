@@ -20,6 +20,8 @@ enum LocalAudioStoreError: Error, Equatable {
     case deletedWhileStoring
     /// The file has no audio the phone can decode.
     case unreadableAudio
+    /// The audio is longer than the caller allows, so nothing was kept.
+    case tooLong(duration: TimeInterval)
 }
 
 /// Keeps the exact audio file of each song, so playback uses the file the tab was timed against (RC-19, rule A4).
@@ -54,6 +56,9 @@ actor LocalAudioStore {
         self.readDuration = readDuration
     }
 
+    /// The one store the app uses. It fails only if iOS can't provide the Application Support folder.
+    static let app = Result { LocalAudioStore(directory: try defaultDirectory()) }
+
     /// The app's store, in Application Support, which iOS doesn't clear to free space.
     static func defaultDirectory() throws -> URL {
         try FileManager.default
@@ -62,11 +67,14 @@ actor LocalAudioStore {
     }
 
     /// Copies `source` into the store. It never replaces audio already stored, or being stored, for the song; delete that
-    /// first. `delete` also clears a folder left without a record. The file's extension must fit its format.
+    /// first. `delete` also clears a folder left without a record. The file's extension must fit its format. Audio longer
+    /// than `longestAllowed` seconds is not kept.
     ///
     /// For a file picked outside the app, the caller must start and stop its security-scoped access around this call.
     @discardableResult
-    func store(fileAt source: URL, songID: String) async throws -> StoredAudio {
+    func store(
+        fileAt source: URL, songID: String, longestAllowed: TimeInterval = .infinity
+    ) async throws -> StoredAudio {
         let folder = try folder(for: songID)
         guard storing[songID] == nil, !files.fileExists(atPath: folder.path) else {
             throw LocalAudioStoreError.alreadyStored
@@ -90,11 +98,14 @@ actor LocalAudioStore {
         let copy = staging.appending(path: fileName)
         try files.copyItem(at: original, to: copy)
 
-        // Both are measured on the copy, which is the file that gets played.
+        // Both are measured on the copy, which is the file that gets played. The length comes first, so a file that is
+        // too long is never read all the way through.
+        let duration = try await readDuration(copy)
+        guard duration <= longestAllowed else { throw LocalAudioStoreError.tooLong(duration: duration) }
         let record = Record(
             fileName: fileName,
             sha256: try Self.fingerprint(ofFileAt: copy),
-            duration: try await readDuration(copy)
+            duration: duration
         )
         guard storing[songID] == call else { throw LocalAudioStoreError.deletedWhileStoring }
         try JSONEncoder().encode(record).write(to: staging.appending(path: Self.recordName))
