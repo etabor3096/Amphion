@@ -92,6 +92,14 @@ harmonic, 12, 19 or 24 semitones too high. pYIN follows the period of the whole 
 fool it. A bass plays one note at a time, which is what a single pitch track assumes. Every setting is a named value in
 `BassParams`, chosen from the middle of a flat range on the benchmark (`benchmark/README.md`, "Tuning").
 
+**A bass recorded alone skips separation for its notes.** The separator puts much of a phone-recorded bass into its
+guitar part (34% of the energy on With Rob as My Witness), and the bass note finder never hears it. `is_bass_alone` in
+`separate.py` spots such a recording when under 1.5% of its energy is above 400 Hz and under 2% is in the separated
+drums, vocals, piano and "other" parts. The bass notes then come from the recording itself and `guitar` is null. Any
+other recording is handled as before. The check has seen one real solo bass recording, so treat it as provisional
+(`benchmark/README.md`, "A bass recorded alone"). A very dark, low guitar played with a bass or by itself could in
+theory pass both tests and lose its guitar tab; none of the cuts tried did.
+
 **Chords** are found on the song without its drums and vocals (the sum of the Demucs bass, guitar, piano and "other"
 parts, kept in memory and never written), which is a cleaner input than the full mix.
 

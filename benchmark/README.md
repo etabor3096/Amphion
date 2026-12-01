@@ -272,6 +272,37 @@ End to end (3 songs, bass and chords identical to the first round):
 The string and fret share is a share of the matched notes, and more notes now match, so the mic figure can dip while the
 number of correct notes rises (210 to 232 matched).
 
+### A bass recorded alone (2026-11-29)
+
+With Rob as My Witness is a bass and nothing else, yet separation put 34% of its energy in the guitar part. Bass note
+F-measure on that song by what the bass note finder was given:
+
+| Input | With Rob | Know Your Name (full band) | Maple Syrup (full band) |
+| --- | ---: | ---: | ---: |
+| `htdemucs_6s` bass part (before) | 16.4% | 15.7% | 72.0% |
+| `htdemucs` bass part | 49.1% | 8.3% | 66.5% |
+| `htdemucs_ft` bass part | 49.0% | 14.6% | 71.9% |
+| `htdemucs_6s` bass + guitar parts | 75.8% | 17.7% | 40.2% |
+| The recording itself | 85.1% | 8.3% | 31.6% |
+
+So the pipeline uses the recording itself only when it is a bass alone. The share of energy above 400 Hz was 0.1% to
+0.4% on With Rob (the whole song and each 30 s window) and 3.1% or more on every 30 s window of the two band songs and
+on guitar-only and guitar-with-bass cuts made from their separated parts. Synthetic bass reached 0.7%. The limit is 1.5%.
+
+**What 85.1% does not show.** With Rob's reference started as a pYIN track of the recording itself, cut into notes
+almost the same way as `bass_notes.py`, and was then corrected and checked by ear. Reading the recording itself
+therefore has a head start, and the real accuracy is probably lower by an unknown amount. The two other separators
+above also read notes with pYIN and reached only 49%, but that does not remove the bias. A test on synthetic bass with
+exactly known notes (5 cases finished) scored 98% to 100% both with and without separation: skipping separation did no
+harm, but the synthetic sound did not reproduce the loss, so it does not confirm the gain. The real test is a new solo
+bass recording whose reference is made without pitch tracking.
+
+**Full-band phone recordings did not improve.** On Know Your Name, other separator parts and the raw recording as
+input to the note finders moved guitar F between 19.1% and 23.7%. The best (guitar + bass parts) lost 4 points on
+Maple Syrup, so it was not adopted. At a 200 ms window (a diagnostic only; the scored window stays 50 ms) guitar rises
+from 20.5% to 39.8%, and to 48.9% if wrong octaves also count: timing explains part of the low score, but about half
+the notes are still not found.
+
 ## Check the references
 
 Run from the repo root, with the pipeline's Python 3.10 virtualenv active (setup in `pipeline/README.md`):
