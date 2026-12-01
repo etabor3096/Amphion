@@ -49,7 +49,8 @@ it is blocked. One Issue is one branch and one PR. Do not start work the user ha
 - Pipeline, run from `pipeline/` with its Python 3.10 virtualenv active (setup in `pipeline/README.md`): `python -m pytest` (about a minute); run it on a song with `python -m amphion_pipeline song.wav -o result.json`.
 - Benchmark, run from the repo root with the pipeline virtualenv active: `python benchmark/check_references.py --min-songs 3` (schema check on the manifest and references; the full set needs 10 songs), `python benchmark/score.py --results-dir <dir>` (score pipeline results against the references, writes `benchmark/reports/<date>.md`; `--self-test` scores the references against themselves) and `python -m pytest benchmark/`.
 - iPhone app, run from `ios/`: `xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' build test` (details in `ios/README.md`). The PR check `.github/workflows/ios-tests.yml` (job `ios-tests`, macOS runner) runs the same build and tests on PRs into `dev` when `ios/` or `demo/src/index.css` changed.
-- These cover the React demo, the pipeline, the benchmark and the iPhone app. Add commands for `firebase/` here when it appears.
+- Firebase rules, run from `firebase/` (Node 22, Java 21+): `npm ci`, then `npm run test:emulators` (details in `firebase/README.md`). The PR check `.github/workflows/firebase-tests.yml` (job `firebase-tests`) runs it on PRs into `dev` when `firebase/` changed.
+- These cover the React demo, the pipeline, the benchmark, the iPhone app and the Firebase rules.
 
 ## Definition of Done
 
