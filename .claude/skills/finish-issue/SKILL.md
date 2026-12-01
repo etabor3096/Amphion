@@ -17,6 +17,9 @@ repeatable hand-off; the rules it enforces live in `CLAUDE.md`. Do not skip step
 4. **Open the PR into dev**, always with an explicit base:
    `gh pr create --base dev --label ai-generated --title "<type>: <summary> (#<n>)" --body-file <file>`
    The body must have, in this order:
+   - `Reviewer verdict: READY FOR PR at <first 7 characters of the head commit>`, copied from the reviewer run on the
+     final commit. The `reviewer-verdict` check fails a code PR without it, or when a later commit was pushed after the
+     review (then run the reviewer again and update the line). Docs-only PRs are exempt.
    - `Closes #<n>` and the Issue's plan key.
    - **Acceptance criteria**: each criterion with PASS / UNVERIFIED and its evidence, copied from the reviewer report.
    - **Checks run**: commands and results. Say plainly what was not run (for example an iPhone test).
