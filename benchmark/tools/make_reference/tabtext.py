@@ -3,6 +3,9 @@
 One line per bar, `#` starts a comment:
 
     bpm 33 = 158              tempo from bar 33 on (the tab's tempo marks)
+    tuning e=63 B=58 G=54 D=49 A=44 E=39    open strings as MIDI notes, for a tab that is not in standard tuning
+    capo 9                    the tab's frets count from a capo: the note sounds 9 semitones higher and the fret kept
+                              in the reference is the neck fret (tab fret + 9)
     17: r:q D4:q. D2:q.       bar 17: a quarter rest, then two dotted quarters
     1-16: R4                  bars 1 to 16 are empty bars of 4 beats
     26: =18                   bar 26 is a copy of bar 18
@@ -54,7 +57,8 @@ def parse_dur(tok):
 def parse(path, inst):
     """Returns (bars, notes). bars: list of (bar_no, start_beat, length_beats, bpm).
     notes: list of dict(start, dur, string, fret, pitch, bar)."""
-    tun = TUNINGS[inst]
+    tun = dict(TUNINGS[inst])
+    capo = 0
     sno = STRING_NO[inst]
     lines = {}
     meta_bpm = {}
@@ -64,6 +68,18 @@ def parse(path, inst):
             continue
         m = re.match(r'^(\d+)(?:-(\d+))?\s*:\s*(.*)$', line)
         if not m:
+            mt = re.match(r'^tuning\s+(.+)$', line)
+            if mt:
+                for item in mt.group(1).split():
+                    name, midi = item.split('=')
+                    if name not in tun:
+                        raise ValueError(f'bad tuning line (no string {name!r} for {inst}): {raw!r}')
+                    tun[name] = int(midi)
+                continue
+            mc = re.match(r'^capo\s+(\d+)$', line)
+            if mc:
+                capo = int(mc.group(1))
+                continue
             mm = re.match(r'^bpm\s+(\d+)\s*=\s*([\d.]+)$', line)
             if mm:
                 meta_bpm[int(mm.group(1))] = float(mm.group(2))
@@ -125,7 +141,7 @@ def parse(path, inst):
                         last_by_string[s]['dur'] += dur
                         group.append(last_by_string[s])
                         continue
-                    nt = dict(start=pos, dur=dur, string=sno[s], fret=f, pitch=tun[s] + f, bar=n)
+                    nt = dict(start=pos, dur=dur, string=sno[s], fret=f + capo, pitch=tun[s] + capo + f, bar=n)
                     notes.append(nt)
                     last_by_string[s] = nt
                     group.append(nt)
