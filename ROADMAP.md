@@ -91,7 +91,7 @@ decision is made, update this table and the Issues it blocks.
 | OD-07 | Approve the Terms of Use and Privacy Policy text | Use the demo text, marked draft | P2-05 |
 | OQ-01 | Confidence thresholds | Set from the benchmark in P6-01 | P6-02 |
 | OQ-03 | Playback on a second iPhone | Show the tab and a message; no playback | P5-09 |
-| OQ-04 | Full-length songs (about 6 minutes) | Stay at 3 minutes; revisit after P8 | Stretch only |
+| OQ-04 | Songs longer than the 4:05 limit (full-length, about 6 minutes) | Decided 2026-12-01: the limit is 4:05 (RC-07, `docs/decisions/RC-07-song-limit-4-05.md`). Longer than that stays out; revisit after P8 | Stretch only |
 | OQ-05 | Wording of the tuning offset | Plain wording, final approval in P8-02 | P5-03, P8-02 |
 | OQ-06 | Chord display redesign | Chord line above the tab; diagram work waits | P5-10, P6-04 |
 | OQ-07 | Whether 60% is the right accuracy bar | Confirmed on 2 or 3 songs inside P1-06 | G1 |

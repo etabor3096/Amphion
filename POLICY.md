@@ -16,7 +16,7 @@ Build only the MVP in SDD 2.2. Anything else needs Elijah's approval first.
   payments; Android, web, desktop and iPad layouts.
 - **Stretch goals, only after P8 sign-off:** bends, slides and other techniques; separate guitar parts and muted
   play-along; simplified fingering; capo suggestions; other instruments; full-length songs (OQ-04).
-- **Fixed limits:** songs up to 3 minutes; MP3, M4A and WAV only; iPhone on iOS 17 or later (RC-07, RC-14).
+- **Fixed limits:** songs up to 4:05 (245 s); MP3, M4A and WAV only; iPhone on iOS 17 or later (RC-07, RC-14).
 
 ## Privacy
 
@@ -24,7 +24,7 @@ Build only the MVP in SDD 2.2. Anything else needs Elijah's approval first.
   share or export them to anyone else (RC-04, DD-07).
 - **Audio leaves the phone only to be processed.** The cloud copy is deleted when the job ends. Only results and
   artwork are kept (RC-03; see ARCHITECTURE.md rule A3).
-- **Microphone.** Recording starts only when the user taps Record. It stops on Stop or at 3 minutes. There is never
+- **Microphone.** Recording starts only when the user taps Record. It stops on Stop or at 4:05. There is never
   background listening. The permission prompt says why the app needs the microphone (RC-05).
 - **Photos and camera.** Choosing artwork uses the system photo picker, so the app never asks for the whole photo
   library. The camera permission is asked only when the user chooses to take a photo, with a plain reason (RC-17).
@@ -72,7 +72,7 @@ Write for a beginner guitar or bass player (RC-13).
   tell the key of this recording, so it's marked Unknown instead of guessed."
 - Every control has a VoiceOver label, and text follows Dynamic Type. The tab reads bar by bar ("Bar 3, beat 1: A
   string, fret 2"). Chord diagrams have a text alternative ("G major, open position") (RC-12).
-- Error messages say why and what to do next. A rejected upload names the accepted types and the 3-minute limit
+- Error messages say why and what to do next. A rejected upload names the accepted types and the 4:05 limit
   (US-05).
 
 ## Terminology

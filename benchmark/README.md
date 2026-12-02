@@ -14,7 +14,7 @@ Does not belong here: the benchmark audio. It may be copyrighted, so it lives in
 | File | Holds |
 | --- | --- |
 | `manifest.json` | One entry per song: title, input type (`upload` or `mic`), instruments, the private audio file name and its SHA-256, duration, where the file was cut from, the reference path, and `referenceStatus` |
-| `manifest.schema.json` | The JSON Schema for the manifest. It caps `duration` at 180 s (RC-07) |
+| `manifest.schema.json` | The JSON Schema for the manifest. It caps `duration` at 245 s (RC-07) |
 | `references/<id>.json` | The reference tab for one song, in the RC-20 format (`pipeline/rc20.schema.json`) |
 | `check_references.py` | The schema check (below) |
 | `tools/review.html` | The page for checking a reference by ear (below) |
@@ -93,7 +93,7 @@ is still the tracker's guess and its start position is **not** checked by ear.
 
 ### The audio (private)
 
-The three songs are each longer than the app's 3-minute limit (RC-07), so the benchmark uses the first 179.9 s of each,
+The three songs are each longer than the old 3-minute limit (RC-07 is now 4:05), so the benchmark still uses the first 179.9 s of each,
 cut without re-encoding (`ffmpeg -t 179.9 -c copy -map_metadata -1`). The cuts live in `benchmark/audio/trimmed/` on the
 machine that has the audio (gitignored). The manifest records each cut file's SHA-256 and the SHA-256 of the full
 original, so anyone with the audio can check they have the same files.

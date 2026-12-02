@@ -12,7 +12,7 @@ struct AddSongScreen: View {
                 if let message = model.message {
                     ImportMessage(text: message, isError: model.outcome != .added)
                 }
-                Text("Supported: MP3, M4A, WAV · up to 3 minutes.")
+                Text("Supported: MP3, M4A, WAV · up to 4:05.")
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
                     .multilineTextAlignment(.center)

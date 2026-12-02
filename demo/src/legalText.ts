@@ -51,7 +51,7 @@ export const LEGAL_PAGES: Record<LegalPageId, LegalPage> = {
       },
       {
         heading: "Your microphone",
-        body: "Amphion uses your microphone only while you're recording: from when you tap Record until you tap Stop or reach the 3-minute limit. It never listens in the background.",
+        body: "Amphion uses your microphone only while you're recording: from when you tap Record until you tap Stop or reach the 4:05 limit. It never listens in the background.",
       },
     ],
   },

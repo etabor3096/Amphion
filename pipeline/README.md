@@ -179,6 +179,20 @@ a cost check and Elijah's approval):
 
 P4-06 repeats this on the deployed service, which is the measurement that counts.
 
+### A 4:05 song (measured 2026-12-01, #128)
+
+The limit is now 4:05 (RC-07). Real song cut to 179.9 s and 245.0 s, default overlapped stages, Apple M5, a fresh process
+per run:
+
+| Length | Run | total | Peak memory |
+|---|---|---:|---:|
+| 3:00 | 1, 2 | 150.6 s, 137.2 s | 2.9 GB, 4.1 GB |
+| 4:05 | 1, 2 | 190.2 s, 197.6 s | 3.9 GB, 3.5 GB |
+
+Time grows about in line with length (1.35 times for 1.36 times the audio); memory did not clearly grow, so keep an
+instance above 4 GB. This is a laptop CPU with two runs per length, not a deployed service. Full table, and the open
+question of RC-08 for a 4:05 song, in `docs/decisions/RC-07-song-limit-4-05.md`.
+
 ### Overlapping the stages (measured 2026-11-22)
 
 `analyze()` now runs the stages that do not need each other at the same time, in threads: beats and key, tempo and tuning

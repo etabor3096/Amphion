@@ -447,11 +447,11 @@ export default function MainApp({ theme, onThemeChange, newAccountName, onSignOu
     if (!recording) return;
     const timer = window.setInterval(() => {
       setRecordSeconds((current) => {
-        if (current >= 179) {
+        if (current >= 244) {
           window.clearInterval(timer);
           setRecording(false);
           setAddStep("review");
-          return 180;
+          return 245;
         }
         return current + 1;
       });
@@ -563,7 +563,7 @@ export default function MainApp({ theme, onThemeChange, newAccountName, onSignOu
     audio.preload = "metadata";
     audio.onloadedmetadata = () => {
       URL.revokeObjectURL(url);
-      if (audio.duration > 180) {
+      if (audio.duration > 245) {
         setRecordSeconds(Math.round(audio.duration));
         setUploadError("length");
         return;
@@ -842,12 +842,12 @@ export default function MainApp({ theme, onThemeChange, newAccountName, onSignOu
                 <Icon name="alert" />
                 <span>
                   {uploadError === "length"
-                    ? `This song is ${formatTime(recordSeconds)} — Amphion can take songs up to 3 minutes right now.`
+                    ? `This song is ${formatTime(recordSeconds)} — Amphion can take songs up to 4:05 right now.`
                     : "Amphion can't open this file. Try an MP3, M4A, or WAV."}
                 </span>
               </div>
             )}
-            <p className="supported-files">Supported: MP3, M4A, WAV <span aria-hidden="true">·</span> up to 3 minutes.</p>
+            <p className="supported-files">Supported: MP3, M4A, WAV <span aria-hidden="true">·</span> up to 4:05.</p>
             <FolderSelector folders={folders} value={selectedFolder} onChange={setSelectedFolder} onCreate={() => setFolderDialogOpen(true)} />
             <article className="recording-tips">
               <h2>Tips for a good recording</h2>
@@ -895,7 +895,7 @@ export default function MainApp({ theme, onThemeChange, newAccountName, onSignOu
                 <div className={`live-waveform ${recording ? "is-recording" : ""}`} aria-label={recording ? "Live audio waveform" : "Recording stopped"}>
                   {Array.from({ length: 27 }, (_, index) => <i key={index} />)}
                 </div>
-                <time className="record-timer" dateTime={`PT${recordSeconds}S`}>{formatTime(recordSeconds)} <span>/ 3:00</span></time>
+                <time className="record-timer" dateTime={`PT${recordSeconds}S`}>{formatTime(recordSeconds)} <span>/ 4:05</span></time>
                 <button
                   className={`record-button ${recording ? "is-recording" : ""}`}
                   type="button"
