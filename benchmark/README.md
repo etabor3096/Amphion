@@ -87,6 +87,10 @@ Songs added after the pipeline was tuned. Each is scored once, untuned, before a
 | Song | Input | Parts in the reference | Made from | Status |
 | --- | --- | --- | --- | --- |
 | Earth Angel | `mic` (Voice Memos, Elijah on bass alone) | bass only | Songsterr bass tab, 104 bars, 3 beats a bar at 108 bpm (92 for the last 7 bars) | `from-published-tab`, not yet checked by ear |
+| My Girl | `mic` (phone recording of the original record) | bass only (its guitar tabs are not transcribed) | Songsterr bass tab, 81 bars, 4/4 at 105 bpm | `from-published-tab`, not yet checked by ear |
+| La Jolla | `mic` (phone recording) | guitar only (the song has no bass) | Songsterr guitar tab, 106 bars, 4/4 at 121 bpm, tuning F A C G C E | `from-published-tab`, not yet checked by ear |
+
+The tab text can carry `tuning` and `capo` lines for a song that is not in standard tuning (see the top of `tabtext.py`); the reference then keeps the sounding pitch. A config's `local_range` (default 0.15 s) is how far each bar may move from the global fit: My Girl needed 0.4, found by checking the fit against the audio, then against `agreement.py`. A fit whose score is flat across start offsets (Blood Stains) is not trusted: leave the song out rather than guess.
 
 `tools/make_reference/grid_from_timing.py` puts the beat grid on the tab's fitted bars (a bar split into
 `--beats-per-bar` parts), for a song where no beat tracker is used. Earth Angel's tab text and timing are kept with the
