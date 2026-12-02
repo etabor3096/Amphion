@@ -38,4 +38,4 @@ The files are named `<tab>-<look>-after.png`. Move each into its view's folder i
 - Dependencies come through Swift Package Manager. There are none yet; the Firebase SDK is added in P2.
 - iPhone only, iOS 17.0 or later (RC-14), portrait only (Elijah, 2026-11-29). `AmphionTests` checks these on the built
   app.
-- The bundle ID is `com.etabor3096.amphion`. P0-03 registers it with Firebase.
+- The bundle ID is `com.etabor3096.amphion`. It is registered with Firebase project `amphion-e368e` (P0-03; see "Cloud project" in `ARCHITECTURE.md`).

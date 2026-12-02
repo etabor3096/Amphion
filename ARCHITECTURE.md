@@ -178,8 +178,25 @@ ask in the Issue first. No analysis runs on the phone (DD-03).
 
 ## Cloud project
 
-Not set up yet. P0-03 (a human task) records here the Firebase project ID, the region and AiDev's IAM role, which is never
-Owner or Editor.
+Set up by Elijah on 2026-12-01 (P0-03, a human task). An agent never creates or owns the cloud project.
+
+| Item | Value |
+| --- | --- |
+| Firebase and Google Cloud project ID | `amphion-e368e` (name: Amphion) |
+| Region | `us-central1` (Iowa) for Firestore and Cloud Storage. The Cloud Run function (P4) goes in the same region. A Firestore location cannot be changed later |
+| Plan | Blaze (pay as you go), with a monthly budget alert on the billing account. The alert emails; it does not cap spending |
+| Owner | Elijah's own Google account |
+| AiDev's role | **Firebase Develop Admin** (`roles/firebase.developAdmin`) only. Never Owner or Editor. Narrower roles for deploying the P4 function are added by Elijah when P4 starts |
+| Services on | Firebase Auth (email and password, Google, Apple providers), Cloud Firestore (production mode, so rules start deny-all), Cloud Storage (production mode), Cloud Messaging |
+| iOS app | Registered with bundle ID `com.etabor3096.amphion` |
+
+- `GoogleService-Info.plist` is downloaded by Elijah and kept out of git (OD-03, RC-06; it is in `.gitignore`). Never commit it,
+  a service-account key or an API key.
+- Google and Apple sign-in are enabled in the console but do not work in the app until the Apple Developer membership,
+  the Sign in with Apple capability and the Google OAuth client are set up (P2-03). Push notifications need an APNs key
+  uploaded to Cloud Messaging (P4-05).
+- The service accounts in the project's IAM list (for example `firebase-adminsdk-...`) were created by Google when the
+  services were turned on. Do not download keys for them (RC-06).
 
 ## Development environments
 
