@@ -46,7 +46,8 @@ def edit_reference(root, song_id, change):
 def test_the_committed_set_passes_for_the_proof_of_concept():
     problems, count = cr.check(min_songs=3)
     assert problems == []
-    assert count == 3
+    assert count == len(read(BENCHMARK / "manifest.json")["songs"])
+    assert count >= 3
 
 
 def test_the_committed_set_is_not_yet_the_full_ten():
@@ -145,10 +146,11 @@ def test_the_other_reference_statuses_pass(root, status):
 
 def test_audio_dir_catches_a_changed_file(root, tmp_path_factory):
     audio = tmp_path_factory.mktemp("audio")
-    for song in read(root / "manifest.json")["songs"]:
+    songs = read(root / "manifest.json")["songs"]
+    for song in songs:
         (audio / song["audioFile"]).write_bytes(b"not the real audio")
     problems, _ = cr.check(root, min_songs=3, audio_dir=audio)
-    assert sum("does not match audioSha256" in p for p in problems) == 3
+    assert sum("does not match audioSha256" in p for p in problems) == len(songs)
 
 
 def test_audio_dir_accepts_the_right_file(root, tmp_path_factory):
