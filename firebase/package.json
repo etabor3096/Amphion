@@ -1,0 +1,16 @@
+{
+  "name": "amphion-firebase",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Firebase configuration and the security rules tests (P0-04). Never deployed from here.",
+  "scripts": {
+    "test": "vitest run",
+    "test:emulators": "firebase emulators:exec --only firestore,storage --project demo-amphion \"npm test\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0",
+    "firebase-tools": "^14.0.0",
+    "vitest": "^3.0.0"
+  }
+}
