@@ -99,22 +99,22 @@
       "referenceStatus": "from-published-tab"
     },
     {
-      "id": "blood-stains",
-      "title": "Blood Stains",
+      "id": "la-jolla",
+      "title": "La Jolla",
       "input": "mic",
       "instruments": [
-        "bass"
+        "guitar"
       ],
-      "audioFile": "blood-stains.m4a",
-      "audioSha256": "27ee35d5f1a3154ecfae7fa1075dc3aabc89155ade5b91ce21ea5ce218543947",
-      "duration": 215.829,
+      "audioFile": "la-jolla.m4a",
+      "audioSha256": "1ed4e2976fb91b975f3d40f70cef894ade4ef5bda5ba3afbbdca1b844b2a25d2",
+      "duration": 209.621,
       "source": {
-        "file": "Blood Stains.m4a",
-        "sha256": "fb895344cd7ffb49dd52940574eb5f5118a3c84c20456dc125c9af62b07df255",
+        "file": "La Jolla.m4a",
+        "sha256": "0f736a229afbbf6f58539d8fbb39aca3811bb99027e1893a365d1752432f847d",
         "startSeconds": 0,
-        "lengthSeconds": 215.829
+        "lengthSeconds": 209.621
       },
-      "reference": "references/blood-stains.json",
+      "reference": "references/la-jolla.json",
       "referenceStatus": "from-published-tab"
     }
   ]
