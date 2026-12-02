@@ -1,0 +1,9 @@
+{
+  "id": "la-jolla",
+  "parts": {"guitar": "la-jolla.guitar.txt"},
+  "map_from": "guitar",
+  "bpm": 121,
+  "fit_parts": ["guitar"],
+  "offset_range": [-1.5, 3],
+  "local_range": 0.4
+}

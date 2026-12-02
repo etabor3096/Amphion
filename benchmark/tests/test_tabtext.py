@@ -58,3 +58,19 @@ def test_wrong_length_bar_is_reported(tmp_path):
 def test_copy_of_missing_bar_fails(tmp_path):
     with pytest.raises(ValueError, match="missing bar"):
         _parse(tmp_path, "1: =5\n")
+
+
+def test_a_tuning_line_changes_the_open_strings(tmp_path):
+    _, notes = _parse(tmp_path, "bpm 1 = 100\ntuning E=41 B=60\n1: E0:q E2:q B0:q B3:q\n")
+    assert [n["pitch"] for n in notes] == [41, 43, 60, 63]
+
+
+def test_a_capo_raises_the_pitch_and_keeps_the_neck_fret(tmp_path):
+    _, notes = _parse(tmp_path, "bpm 1 = 100\ncapo 9\n1: e0:q e2:q r:h\n")
+    assert [n["pitch"] for n in notes] == [73, 75]
+    assert [n["fret"] for n in notes] == [9, 11]
+
+
+def test_a_tuning_line_for_a_string_the_instrument_lacks_fails(tmp_path):
+    with pytest.raises(ValueError, match="no string"):
+        _parse(tmp_path, "tuning e=64\n1: G0:w\n", inst="bass")
