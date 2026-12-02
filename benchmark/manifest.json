@@ -97,6 +97,25 @@
       },
       "reference": "references/my-girl.json",
       "referenceStatus": "from-published-tab"
+    },
+    {
+      "id": "blood-stains",
+      "title": "Blood Stains",
+      "input": "mic",
+      "instruments": [
+        "bass"
+      ],
+      "audioFile": "blood-stains.m4a",
+      "audioSha256": "27ee35d5f1a3154ecfae7fa1075dc3aabc89155ade5b91ce21ea5ce218543947",
+      "duration": 215.829,
+      "source": {
+        "file": "Blood Stains.m4a",
+        "sha256": "fb895344cd7ffb49dd52940574eb5f5118a3c84c20456dc125c9af62b07df255",
+        "startSeconds": 0,
+        "lengthSeconds": 215.829
+      },
+      "reference": "references/blood-stains.json",
+      "referenceStatus": "from-published-tab"
     }
   ]
 }
