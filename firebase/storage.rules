@@ -1,0 +1,10 @@
+rules_version = '2';
+
+// Deny by default (RC-01, RC-02, ARCHITECTURE.md rule A6). Nothing is allowed until P2-04 adds the owner-only rules.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
