@@ -59,6 +59,25 @@
       },
       "reference": "references/maple-syrup.json",
       "referenceStatus": "checked"
+    },
+    {
+      "id": "earth-angel",
+      "title": "Earth Angel",
+      "input": "mic",
+      "instruments": [
+        "bass"
+      ],
+      "audioFile": "earth-angel.m4a",
+      "audioSha256": "f2b51f8d0a30ecbf4066fe1e92a683bb1100465bc4cf32c2007f6bdb3ef1bea5",
+      "duration": 170.261,
+      "source": {
+        "file": "Earth angel v2.m4a",
+        "sha256": "37c001c0c4fc4c7a43bed17c193559c8d71b541269138242922b1c0c4a1e8c47",
+        "startSeconds": 0,
+        "lengthSeconds": 170.261
+      },
+      "reference": "references/earth-angel.json",
+      "referenceStatus": "from-published-tab"
     }
   ]
 }

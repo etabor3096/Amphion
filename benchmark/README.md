@@ -79,6 +79,19 @@ reference keeps `beatsPerBar` 5. The Songsterr tab groups the same quarter notes
 (in the table above and in the tab text) are the tab's, not the song's. The note times do not depend on bar lines,
 so the notes are the same either way.
 
+### Held-out songs (#119, 2026-12-01)
+
+Songs added after the pipeline was tuned. Each is scored once, untuned, before anything is changed for it; the report is
+`reports/2026-12-01-held-out.md`. Their references are built from published tabs, never from pitch tracking.
+
+| Song | Input | Parts in the reference | Made from | Status |
+| --- | --- | --- | --- | --- |
+| Earth Angel | `mic` (Voice Memos, Elijah on bass alone) | bass only | Songsterr bass tab, 104 bars, 3 beats a bar at 108 bpm (92 for the last 7 bars) | `from-published-tab`, not yet checked by ear |
+
+`tools/make_reference/grid_from_timing.py` puts the beat grid on the tab's fitted bars (a bar split into
+`--beats-per-bar` parts), for a song where no beat tracker is used. Earth Angel's tab text and timing are kept with the
+audio, like the other tabs.
+
 ### Key, tempo, time and tuning (given by Elijah, 2026-11-20)
 
 | Song | Key | `bpm` in the reference | Other tempo levels | Time | Tuning |
