@@ -78,6 +78,25 @@
       },
       "reference": "references/earth-angel.json",
       "referenceStatus": "from-published-tab"
+    },
+    {
+      "id": "my-girl",
+      "title": "My Girl",
+      "input": "mic",
+      "instruments": [
+        "bass"
+      ],
+      "audioFile": "my-girl.m4a",
+      "audioSha256": "93d0e0c7e482ff7b7bd74b5266d9a9343cdf5b044d1ac383462a9c13696acc02",
+      "duration": 165.653,
+      "source": {
+        "file": "My Girl.m4a",
+        "sha256": "6ef60504e4eae9ab2c4645b139cc19f36970c8cc61601582a9b4fc725dc6aa1e",
+        "startSeconds": 0,
+        "lengthSeconds": 165.653
+      },
+      "reference": "references/my-girl.json",
+      "referenceStatus": "from-published-tab"
     }
   ]
 }
