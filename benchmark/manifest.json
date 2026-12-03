@@ -116,6 +116,44 @@
       },
       "reference": "references/la-jolla.json",
       "referenceStatus": "from-published-tab"
+    },
+    {
+      "id": "bleed-the-freak",
+      "title": "Bleed The Freak",
+      "input": "upload",
+      "instruments": [
+        "bass"
+      ],
+      "audioFile": "bleed-the-freak.mp3",
+      "audioSha256": "87242667545921b4f7a71a37a0a9eb1f523af2843ea52fcab5ff93611b49ef0a",
+      "duration": 242.765,
+      "source": {
+        "file": "Bleed The Freak.mp3",
+        "sha256": "351a137da7eb5dbfc6f4abd0754665dff59c2e141449d2342c24bdb36df1faa2",
+        "startSeconds": 0,
+        "lengthSeconds": 242.765
+      },
+      "reference": "references/bleed-the-freak.json",
+      "referenceStatus": "from-published-tab"
+    },
+    {
+      "id": "what-you-know",
+      "title": "What You Know",
+      "input": "upload",
+      "instruments": [
+        "bass"
+      ],
+      "audioFile": "what-you-know.mp3",
+      "audioSha256": "c39c239ac5d25497aa7d9ff3020b3b08454a1f82f060b3cf320d0063b5f86c9e",
+      "duration": 191.412,
+      "source": {
+        "file": "What You Know.mp3",
+        "sha256": "82b6f90b55621f122d03b35e3e820baa87501e469d6ebc5f99097d86d391a5e1",
+        "startSeconds": 0,
+        "lengthSeconds": 191.412
+      },
+      "reference": "references/what-you-know.json",
+      "referenceStatus": "from-published-tab"
     }
   ]
 }
