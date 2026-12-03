@@ -13,6 +13,7 @@ The config names the song, its tab text files (in --tabs-dir, format in tabtext.
     offset_range  [lo, hi] seconds to search for bar 1 (keep it narrow: wide ranges lock on a beat early or late)
     band          [lo, hi] MIDI pitches of the audio to compare (default [28, 90])
     local_range   seconds each bar may move from the global fit (default 0.15)
+    refine_peaks  how many of the best coarse offsets to refine (default 1); use 4 or so for a riff that repeats every beat or two
     anchors       optional {bar: seconds} to pin bars by hand; bars up to the last anchor are placed between them
 
 It fits a start offset and tempo scale for the whole song to the audio's note onsets, then lets each bar move a little
@@ -86,16 +87,28 @@ def main():
 
     # global fit: offset, then offset and tempo scale together
     lo, hi = cfg.get('offset_range', [-5, 15])
-    best = None
+    coarse = []
     for off in np.arange(lo, hi, 0.1):
-        s = score_map(fit_notes, lambda b: off + beat2nom(b))
-        if best is None or s > best[0]:
-            best = (s, off, 1.0)
-    for sc in np.linspace(0.97, 1.03, 61):
-        for off in np.arange(best[1] - 0.3, best[1] + 0.3, 0.01):
-            s = score_map(fit_notes, lambda b: off + sc * beat2nom(b))
-            if s > best[0]:
-                best = (s, off, sc)
+        coarse.append((score_map(fit_notes, lambda b: off + beat2nom(b)), off))
+    # refine_peaks (default 1) refines that many of the best coarse offsets, at least 0.3 s apart, and keeps the best
+    # result. A riff that repeats every two beats gives coarse peaks two beats apart that score nearly the same; refining
+    # only the highest can leave the fit on the wrong repeat (What You Know). Audio only, as before.
+    starts = []
+    for s0, off0 in sorted(coarse, reverse=True):
+        if all(abs(off0 - o) >= 0.3 for _, o in starts):
+            starts.append((s0, off0))
+        if len(starts) >= int(cfg.get('refine_peaks', 1)):
+            break
+    best = None
+    for s0, off0 in starts:
+        cand = (s0, off0, 1.0)
+        for sc in np.linspace(0.97, 1.03, 61):
+            for off in np.arange(off0 - 0.3, off0 + 0.3, 0.01):
+                s = score_map(fit_notes, lambda b: off + sc * beat2nom(b))
+                if s > cand[0]:
+                    cand = (s, off, sc)
+        if best is None or cand[0] > best[0]:
+            best = cand
     gs, goff, gsc = best
     print(f'global: score {gs:.3f} offset {goff:.3f}s scale {gsc:.4f}')
 
