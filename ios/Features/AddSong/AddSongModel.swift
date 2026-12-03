@@ -1,9 +1,9 @@
 import Foundation
 import Observation
 
-/// A file that passed the checks and is kept on this phone.
+/// A recording or an imported file that is kept on this phone.
 struct ImportedSong: Equatable, Sendable {
-    /// The picked file's name without its extension.
+    /// The picked file's name without its extension, or "Recording" for a recording.
     let name: String
     let audio: StoredAudio
 }
@@ -19,8 +19,8 @@ final class AddSongModel {
     }
 
     private(set) var outcome: Outcome?
-    /// The last accepted file. Nothing uses it further until the review step is built (P3-04), so accepting another
-    /// file deletes it. A file still here when the app quits stays on the phone.
+    /// The last accepted file or kept recording. Nothing uses it further until the review step is built (P3-04), so
+    /// accepting another deletes it. One still here when the app quits stays on the phone.
     private(set) var imported: ImportedSong?
 
     private let makeStore: @Sendable () throws -> LocalAudioStore
@@ -47,6 +47,16 @@ final class AddSongModel {
     /// The picker itself failed, so there is no file to check.
     func pickingFailed() {
         if !isChecking { outcome = .rejected(.couldNotAdd) }
+    }
+
+    /// The user kept a recording made on the Record screen. It is already in the local audio store.
+    func keepRecording(_ audio: StoredAudio) async {
+        guard !isChecking else { return }
+        if let previous = imported, previous.audio.songID != audio.songID {
+            try? await makeStore().delete(songID: previous.audio.songID)
+        }
+        imported = ImportedSong(name: "Recording", audio: audio)
+        outcome = .added
     }
 
     func importFile(at url: URL) async {

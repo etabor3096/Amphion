@@ -1,13 +1,31 @@
 import SwiftUI
 
-/// Importing an audio file (US-05). Recording is not built yet (P3-02).
+/// Recording with the microphone (US-04) or importing an audio file (US-05).
 struct AddSongScreen: View {
     @State private var model = AddSongModel()
     @State private var isPicking = false
+    /// The Record screen's state while it is open.
+    @State private var recording: RecordingModel?
 
     var body: some View {
+        if let recording {
+            RecordScreen(
+                model: recording,
+                onKeep: { audio in
+                    self.recording = nil
+                    Task { await model.keepRecording(audio) }
+                },
+                onClose: { self.recording = nil }
+            )
+        } else {
+            choose
+        }
+    }
+
+    private var choose: some View {
         TabScreen(tab: .addSong) {
             VStack(spacing: 16) {
+                recordButton
                 uploadButton
                 if let message = model.message {
                     ImportMessage(text: message, isError: model.outcome != .added)
@@ -34,6 +52,22 @@ struct AddSongScreen: View {
                 AccessibilityNotification.Announcement(message).post()
             }
         }
+    }
+
+    private var recordButton: some View {
+        Button {
+            model.clearMessage()
+            recording = RecordingModel()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "mic.fill")
+                    .accessibilityHidden(true)
+                Text("Record with Mic")
+            }
+        }
+        .buttonStyle(PrimaryButtonStyle())
+        .disabled(model.isChecking)
+        .accessibilityIdentifier("record-with-mic")
     }
 
     private var uploadButton: some View {

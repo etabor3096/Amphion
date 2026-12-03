@@ -29,6 +29,14 @@ TEST_RUNNER_SCREENSHOT_DIR=/absolute/path/to/folder \
 
 The files are named `<tab>-<look>-after.png`. Move each into its view's folder in `../docs/screenshots/`.
 
+Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
+`Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
+It replaces the microphone only: the permission prompt, the screens and the local audio store are real. The same tests save
+their screens as `record-<screen>-after.png` when `TEST_RUNNER_SCREENSHOT_DIR` is set. The replay test skips on a simulator
+with no audio output. Recording with the real microphone is checked by hand on an iPhone, including denying permission.
+The app sets no background audio mode, and the Record screen ends a recording when the app goes to the background or the
+user leaves the screen (RC-05).
+
 - The folders are synced with the project: a file added to `App/`, `Features/`, `Services/`, `Models/`, `DesignSystem/`,
   `AmphionTests/` or `AmphionUITests/` is part of its target without editing the project file. Xcode copies other file types, hidden ones
   too, into the app as resources, so don't add `.gitkeep` files.
