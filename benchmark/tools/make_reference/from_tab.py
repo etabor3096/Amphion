@@ -6,7 +6,8 @@ usage (from the repo root):
 
 The config names the song, its tab text files (in --tabs-dir, format in tabtext.py) and how to fit the timing:
     id            the manifest id; the reference is benchmark/references/<id>.json and the audio is its audioFile
-    parts         {"guitar": "<file>", "bass": "<file>"}
+    parts         {"guitar": "<file>", "bass": "<file>"}; a part may list several files, ["a.txt", "b.txt"], whose notes are merged
+                  (they must have the same bars)
     map_from      the part whose bars and tempo marks set the beat-to-time map
     bpm           tempo until the tab's first tempo mark
     fit_parts     parts used to fit the timing
@@ -63,7 +64,20 @@ def main():
     tabs = Path(args.tabs_dir)
 
     C, dur = align.audio_cqt(str(Path(args.audio_dir) / song['audioFile']))
-    parts = {inst: tabtext.parse(tabs / name, inst) for inst, name in cfg['parts'].items()}
+    def load_part(inst, names):
+        # a part may be several tab files (a rhythm and a lead guitar): their notes are merged, the bars come from the first
+        names = [names] if isinstance(names, str) else names
+        loaded = [tabtext.parse(tabs / n, inst) for n in names]
+        notes = sorted((n for _, ns in loaded for n in ns), key=lambda n: (n['start'], n['pitch']))
+        # bar starts are compared to 6 decimals: triplets leave float noise (about 1e-13 beats) in later bar starts
+        def bar_key(bars):
+            return [(b[0], round(b[1], 6)) for b in bars]
+        for bars_i, _ in loaded[1:]:
+            if bar_key(bars_i) != bar_key(loaded[0][0]):
+                raise SystemExit(f'{inst}: the tab files do not have the same bars')
+        return loaded[0][0], notes
+
+    parts = {inst: load_part(inst, names) for inst, names in cfg['parts'].items()}
 
     ref_inst = cfg.get('map_from', list(parts)[0])
     bars_ref = parts[ref_inst][0]

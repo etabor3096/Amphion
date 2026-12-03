@@ -1,6 +1,10 @@
 {
   "id": "my-girl",
   "parts": {
+    "guitar": [
+      "my-girl.lead.txt",
+      "my-girl.rhythm.txt"
+    ],
     "bass": "my-girl.bass.txt"
   },
   "map_from": "bass",

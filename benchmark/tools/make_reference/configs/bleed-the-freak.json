@@ -1,6 +1,10 @@
 {
   "id": "bleed-the-freak",
   "parts": {
+    "guitar": [
+      "bleed-the-freak.guitar1.txt",
+      "bleed-the-freak.guitar2.txt"
+    ],
     "bass": "bleed-the-freak.bass.txt"
   },
   "map_from": "bass",
@@ -9,8 +13,8 @@
     "bass"
   ],
   "offset_range": [
-    -0.6,
-    0.8
+    0.4,
+    1.0
   ],
   "band": [
     24,

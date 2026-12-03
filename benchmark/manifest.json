@@ -84,6 +84,7 @@
       "title": "My Girl",
       "input": "mic",
       "instruments": [
+        "guitar",
         "bass"
       ],
       "audioFile": "my-girl.m4a",
@@ -122,6 +123,7 @@
       "title": "Bleed The Freak",
       "input": "upload",
       "instruments": [
+        "guitar",
         "bass"
       ],
       "audioFile": "bleed-the-freak.mp3",
@@ -141,6 +143,7 @@
       "title": "What You Know",
       "input": "upload",
       "instruments": [
+        "guitar",
         "bass"
       ],
       "audioFile": "what-you-know.mp3",
