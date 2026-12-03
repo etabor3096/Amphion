@@ -84,6 +84,7 @@
       "title": "My Girl",
       "input": "mic",
       "instruments": [
+        "guitar",
         "bass"
       ],
       "audioFile": "my-girl.m4a",

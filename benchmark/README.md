@@ -87,7 +87,7 @@ Songs added after the pipeline was tuned. Each is scored once, untuned, before a
 | Song | Input | Parts in the reference | Made from | Status |
 | --- | --- | --- | --- | --- |
 | Earth Angel | `mic` (Voice Memos, Elijah on bass alone) | bass only | Songsterr bass tab, 104 bars, 3 beats a bar at 108 bpm (92 for the last 7 bars) | `from-published-tab`, not yet checked by ear |
-| My Girl | `mic` (phone recording of the original record) | bass only (its guitar tabs are not transcribed) | Songsterr bass tab, 81 bars, 4/4 at 105 bpm | `from-published-tab`, not yet checked by ear |
+| My Girl | `mic` (phone recording of the original record) | bass, and guitar (the lead and rhythm tabs merged into one part, added 2026-12-03) | Songsterr bass, lead and rhythm tabs, 81 bars, 4/4 at 105 bpm | `from-published-tab`, not yet checked by ear |
 | La Jolla | `mic` (phone recording) | guitar only (the song has no bass) | Songsterr guitar tab, 106 bars, 4/4 at 121 bpm, tuning F A C G C E | `from-published-tab`, not yet checked by ear |
 | Bleed The Freak | `upload` (the studio record) | bass only (its guitar tabs are not transcribed) | Songsterr bass tab, 109 bars, 4/4, tuning D# G# C# F# (half step down); the tab's tempo marks (98, 100, 115) were replaced by tempos fitted to the audio (93, 97, 117 bpm), so the reference's `bpm` is 117, the chorus tempo | `from-published-tab`, not yet checked by ear; bars 73 to 109 are not confirmed by `agreement.py` |
 | What You Know | `upload` (the studio record) | bass only (its rhythm and lead guitar tabs are not transcribed) | Songsterr bass tab, 107 bars, 4/4 at 138 bpm, standard tuning | `from-published-tab`, not yet checked by ear |
