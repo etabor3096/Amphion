@@ -69,8 +69,11 @@ def main():
         names = [names] if isinstance(names, str) else names
         loaded = [tabtext.parse(tabs / n, inst) for n in names]
         notes = sorted((n for _, ns in loaded for n in ns), key=lambda n: (n['start'], n['pitch']))
+        # bar starts are compared to 6 decimals: triplets leave float noise (about 1e-13 beats) in later bar starts
+        def bar_key(bars):
+            return [(b[0], round(b[1], 6)) for b in bars]
         for bars_i, _ in loaded[1:]:
-            if [(b[0], b[1]) for b in bars_i] != [(b[0], b[1]) for b in loaded[0][0]]:
+            if bar_key(bars_i) != bar_key(loaded[0][0]):
                 raise SystemExit(f'{inst}: the tab files do not have the same bars')
         return loaded[0][0], notes
 

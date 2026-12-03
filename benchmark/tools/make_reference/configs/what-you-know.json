@@ -1,6 +1,10 @@
 {
   "id": "what-you-know",
   "parts": {
+    "guitar": [
+      "what-you-know.guitar1.txt",
+      "what-you-know.guitar2.txt"
+    ],
     "bass": "what-you-know.bass.txt"
   },
   "map_from": "bass",
