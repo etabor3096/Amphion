@@ -22,6 +22,8 @@ final class AddSongModel {
     /// The last accepted file or kept recording. Nothing uses it further until the review step is built (P3-04), so
     /// accepting another deletes it. One still here when the app quits stays on the phone.
     private(set) var imported: ImportedSong?
+    /// The last draft the user submitted from the review step. The upload step (P3-05) takes it from here.
+    private(set) var submitted: SongDraft?
 
     private let makeStore: @Sendable () throws -> LocalAudioStore
 
@@ -38,6 +40,23 @@ final class AddSongModel {
         case .added: imported.map { "\($0.name) (\(SongLength.text($0.audio.duration))) is saved on this iPhone." }
         case .rejected(let error): error.message
         }
+    }
+
+    /// The user chose Cancel on the review step: the audio is removed and nothing is kept.
+    func discardImported() async {
+        guard let previous = imported else { return }
+        imported = nil
+        outcome = nil
+        // A file that can't be removed only takes up space, so it doesn't keep the user on the review step.
+        try? await makeStore().delete(songID: previous.audio.songID)
+    }
+
+    /// The user chose Make Tab with a named song. The audio stays in the local store for the upload step (P3-05).
+    func submit(_ draft: SongDraft) {
+        guard draft.audio == imported?.audio else { return }
+        submitted = draft
+        imported = nil
+        outcome = nil
     }
 
     func clearMessage() {
