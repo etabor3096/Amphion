@@ -1,0 +1,33 @@
+import SwiftUI
+
+/// The demo's main button: orange, full width, white label (`.button-primary` in `demo/src/index.css`).
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .amphionType(.label)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .background(
+                (configuration.isPressed ? ColorToken.primaryHover : ColorToken.primary).color,
+                in: RoundedRectangle(cornerRadius: 12)
+            )
+            .opacity(isEnabled ? 1 : 0.5)
+    }
+}
+
+/// A quiet text-only button, for the way out of a screen, such as Not now.
+struct QuietButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .amphionType(.bodyLarge)
+            .foregroundStyle(ColorToken.muted.color)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 44)
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
