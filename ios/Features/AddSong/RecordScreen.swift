@@ -285,8 +285,9 @@ struct RecordScreen: View {
         let message: String? =
             switch step {
             case .recording: "Recording started"
-            case .recorded(let audio): "Recording stopped. \(SongLength.text(audio.duration))."
+            case .recorded(let audio): "\(model.notice ?? "Recording stopped.") \(SongLength.text(audio.duration))."
             case .microphoneOff: "Microphone is off"
+            case .failed: model.notice
             default: nil
             }
         if let message {

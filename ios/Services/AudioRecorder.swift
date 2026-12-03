@@ -107,12 +107,23 @@ final class SystemAudioRecorder: NSObject, AudioRecording, AVAudioRecorderDelega
         ended(end)
     }
 
-    // The system calls these on the main thread, but they are not marked as running there.
+    // The system calls these on the main thread, but they are not marked as running there. A call that arrives after
+    // `stop()` belongs to a recorder that is already gone, and must not end a newer recording.
     nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
-        Task { @MainActor in self.finish(flag ? .finished : .failed) }
+        let caller = ObjectIdentifier(recorder)
+        Task { @MainActor in
+            if self.isCurrent(caller) { self.finish(flag ? .finished : .failed) }
+        }
     }
 
     nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: (any Error)?) {
-        Task { @MainActor in self.finish(.failed) }
+        let caller = ObjectIdentifier(recorder)
+        Task { @MainActor in
+            if self.isCurrent(caller) { self.finish(.failed) }
+        }
+    }
+
+    private func isCurrent(_ caller: ObjectIdentifier) -> Bool {
+        recorder.map(ObjectIdentifier.init) == caller
     }
 }

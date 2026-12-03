@@ -16,8 +16,10 @@ final class RecordingPlayer: NSObject, AVAudioPlayerDelegate {
     }
 
     func stop() {
-        player?.stop()
-        player = nil
+        // Nothing was playing, so the audio session isn't this player's to deactivate. It may be in use for recording.
+        guard let player else { return }
+        player.stop()
+        self.player = nil
         isPlaying = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
@@ -30,14 +32,20 @@ final class RecordingPlayer: NSObject, AVAudioPlayerDelegate {
             player.delegate = self
             guard player.play() else {
                 Self.log.error("The recording would not play")
-                return stop()
+                return release()
             }
             self.player = player
             isPlaying = true
         } catch {
             Self.log.error("The recording would not play: \(String(describing: error), privacy: .public)")
-            stop()
+            release()
         }
+    }
+
+    /// Playback never started, so there is no player to stop, but the session was made active for it.
+    private func release() {
+        isPlaying = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
     // The system calls this on the main thread, but it is not marked as running there.
