@@ -93,6 +93,9 @@ struct ReviewScreen: View {
                 .padding(14)
                 .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ColorToken.border.color))
+                // The box is bigger than the text inside it, so a tap anywhere on it starts typing.
+                .contentShape(Rectangle())
+                .onTapGesture { focused = focus }
                 .accessibilityLabel(note.map { "\(title), \($0.lowercased())" } ?? title)
         }
     }
