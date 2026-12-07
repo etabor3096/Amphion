@@ -37,6 +37,9 @@ with no audio output. Recording with the real microphone is checked by hand on a
 The app sets no background audio mode, and the Record screen ends a recording when the app goes to the background or the
 user leaves the screen (RC-05).
 
+After recording or importing, the review step (`Features/AddSong/ReviewScreen.swift`) asks for the song name and an
+optional artist, and hands a `SongDraft` to the upload step (P3-05).
+
 - The folders are synced with the project: a file added to `App/`, `Features/`, `Services/`, `Models/`, `DesignSystem/`,
   `AmphionTests/` or `AmphionUITests/` is part of its target without editing the project file. Xcode copies other file types, hidden ones
   too, into the app as resources, so don't add `.gitkeep` files.

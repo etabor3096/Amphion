@@ -8,7 +8,18 @@ struct AddSongScreen: View {
     @State private var recording: RecordingModel?
 
     var body: some View {
-        if let recording {
+        if let imported = model.imported {
+            ReviewScreen(
+                audio: imported.audio,
+                // A file's name is a good start for the song's name; a recording has none yet.
+                suggestedName: imported.isRecording ? "" : imported.name,
+                isRecording: imported.isRecording,
+                folders: [],
+                onSubmit: { draft in model.submit(draft) },
+                onCancel: { Task { await model.discardImported() } }
+            )
+            .id(imported.audio.songID)
+        } else if let recording {
             RecordScreen(
                 model: recording,
                 onKeep: { audio in
@@ -27,14 +38,15 @@ struct AddSongScreen: View {
             VStack(spacing: 16) {
                 recordButton
                 uploadButton
-                if let message = model.message {
-                    ImportMessage(text: message, isError: model.outcome != .added)
+                if let message = model.message, model.outcome != .added {
+                    ImportMessage(text: message, isError: true)
                 }
                 Text("Supported: MP3, M4A, WAV · up to 4:05.")
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier("supported-files")
+                RecordingTips()
             }
             .frame(maxWidth: .infinity)
         }
@@ -120,5 +132,32 @@ private struct ImportMessage: View {
         .padding(14)
         .background(tint.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(tint.opacity(0.28)))
+    }
+}
+
+/// Advice for a better phone-mic recording (SDD 6.3).
+private struct RecordingTips: View {
+    private let tips = ["Get close to the speaker.", "Keep the room quiet.", "Avoid talking while recording."]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Tips for a good recording")
+                .amphionType(.subheading)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(tips, id: \.self) { tip in
+                Label {
+                    Text(tip).amphionType(.body)
+                } icon: {
+                    Image(systemName: "checkmark.circle").foregroundStyle(ColorToken.primary.color)
+                }
+                .labelStyle(.titleAndIcon)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(ColorToken.border.color))
+        .padding(.top, 8)
+        .accessibilityIdentifier("recording-tips")
     }
 }

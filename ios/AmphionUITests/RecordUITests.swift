@@ -62,10 +62,7 @@ final class RecordUITests: XCTestCase {
         snap("record-done")
 
         app.buttons["use-recording"].tap()
-        let message = app.staticTexts["import-message"]
-        XCTAssertTrue(message.waitForExistence(timeout: 5))
-        XCTAssertTrue(message.label.hasPrefix("Recording ("), message.label)
-        XCTAssertTrue(message.label.hasSuffix("is saved on this iPhone."), message.label)
+        XCTAssertTrue(app.staticTexts["review-heading"].waitForExistence(timeout: 5), "Using a recording opens Review")
     }
 
     /// Needs audio output, which a simulator without a sound device (a hosted CI runner, a headless simulator) lacks.
@@ -102,7 +99,7 @@ final class RecordUITests: XCTestCase {
         snap("record-discard-confirmation")
         app.buttons["Discard"].tap()
         XCTAssertTrue(app.buttons["record-with-mic"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["import-message"].exists, "A discarded recording is not kept")
+        XCTAssertFalse(app.staticTexts["review-heading"].exists, "A discarded recording is not kept")
     }
 
     /// Recording stops if the app goes to the background (RC-05).
@@ -130,6 +127,54 @@ final class RecordUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["record-notice"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["use-recording"].exists)
+    }
+
+    // MARK: Review (P3-04)
+
+    func testReviewNeedsANameBeforeMakeTab() throws {
+        try recordAndOpenReview()
+        let make = app.buttons["make-tab"]
+        XCTAssertFalse(make.isEnabled, "Make Tab is off until the song has a name")
+        XCTAssertTrue(app.textFields["artist-name"].exists, "Artist is there but optional")
+        snap("review-empty")
+
+        let name = app.textFields["song-name"]
+        name.tap()
+        name.typeText("   ")
+        XCTAssertFalse(make.isEnabled, "Spaces are not a name")
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "Sunday morning idea")
+        XCTAssertTrue(make.isEnabled)
+        snap("review-named")
+
+        make.tap()
+        XCTAssertTrue(app.buttons["record-with-mic"].waitForExistence(timeout: 5), "Make Tab hands off and leaves Review")
+    }
+
+    func testCancelOnReviewDiscardsTheRecording() throws {
+        try recordAndOpenReview()
+        app.buttons["cancel-review"].tap()
+        XCTAssertTrue(app.buttons["Discard"].waitForExistence(timeout: 5), "A recording is not discarded without asking")
+        app.buttons["Discard"].tap()
+        XCTAssertTrue(app.buttons["record-with-mic"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["review-heading"].exists)
+    }
+
+    func testAddSongShowsRecordingTips() {
+        let tips = app.descendants(matching: .any).matching(identifier: "recording-tips").firstMatch
+        XCTAssertTrue(tips.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Get close to the speaker."].exists)
+        XCTAssertTrue(app.staticTexts["Keep the room quiet."].exists)
+        XCTAssertTrue(app.staticTexts["Avoid talking while recording."].exists)
+        snap("add-song-tips")
+    }
+
+    private func recordAndOpenReview() throws {
+        try startRecording()
+        waitFor(timerAtLeast: 1)
+        app.buttons["record-button"].tap()
+        XCTAssertTrue(app.buttons["use-recording"].waitForExistence(timeout: 10))
+        app.buttons["use-recording"].tap()
+        XCTAssertTrue(app.staticTexts["review-heading"].waitForExistence(timeout: 5))
     }
 
     // MARK: Helpers
