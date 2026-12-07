@@ -5,7 +5,14 @@ struct SongScreen: View {
     let song: Song
     let data: TabData
 
-    private let instrument = Instrument.guitar
+    @State private var instrument: Instrument
+
+    init(song: Song, data: TabData) {
+        self.song = song
+        self.data = data
+        let saved = UserDefaults.standard.string(forKey: Instrument.defaultStorageKey)
+        _instrument = State(initialValue: saved.flatMap(Instrument.init) ?? .guitar)
+    }
 
     var body: some View {
         let layout = TabLayout(data: data, instrument: instrument)
@@ -13,21 +20,41 @@ struct SongScreen: View {
             // Rows are made as they scroll into view, so a long song stays smooth.
             LazyVStack(alignment: .leading, spacing: 18) {
                 SongHeader(song: song)
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
                     Text("\(instrument.title) tab")
                         .amphionType(.subheading)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("tab-heading")
-                    Text("Each line is a string. Each number is the fret to press (0\u{00A0}=\u{00A0}open\u{00A0}string).")
-                        .amphionType(.body)
-                        .foregroundStyle(ColorToken.muted.color)
+                    Picker("Instrument", selection: $instrument) {
+                        ForEach(Instrument.allCases) { instrument in
+                            Text(instrument.title).tag(instrument)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("instrument-picker")
+                    if instrument == .guitar {
+                        Text("Guitar means acoustic or electric.")
+                            .amphionType(.caption)
+                            .foregroundStyle(ColorToken.muted.color)
+                    }
+                    if layout.hasNotes {
+                        Text("Each line is a string. Each number is the fret to press (0\u{00A0}=\u{00A0}open\u{00A0}string).")
+                            .amphionType(.body)
+                            .foregroundStyle(ColorToken.muted.color)
+                    }
                 }
-                ForEach(layout.rows) { row in
-                    TabRowView(row: row, layout: layout, instrument: instrument, beatsPerBar: data.beatsPerBar)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
-                        .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 14))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ColorToken.border.color))
+                if layout.hasNotes {
+                    ForEach(layout.rows) { row in
+                        TabRowView(row: row, layout: layout, instrument: instrument, beatsPerBar: data.beatsPerBar)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 14))
+                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ColorToken.border.color))
+                            // A row of one instrument is never reused for the other.
+                            .id("\(instrument.rawValue)-\(row.id)")
+                    }
+                } else {
+                    MissingPart(instrument: instrument)
                 }
             }
             .padding(.horizontal, 16)
@@ -37,6 +64,31 @@ struct SongScreen: View {
         .background(ColorToken.background.color.ignoresSafeArea())
         .navigationTitle(song.title)
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A part that was not found says so instead of showing an empty tab (US-08).
+private struct MissingPart: View {
+    let instrument: Instrument
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "waveform.slash")
+                .font(.system(size: 34))
+                .foregroundStyle(ColorToken.muted.color)
+                .accessibilityHidden(true)
+            Text(instrument.missingPartTitle)
+                .amphionType(.subheading)
+                .accessibilityIdentifier("missing-part-title")
+            Text(instrument.missingPartMessage)
+                .amphionType(.body)
+                .foregroundStyle(ColorToken.muted.color)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(28)
+        .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(ColorToken.border.color))
     }
 }
 

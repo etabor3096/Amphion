@@ -2,6 +2,9 @@
 enum Instrument: String, CaseIterable, Identifiable, Sendable {
     case guitar, bass
 
+    /// Where Settings keeps the instrument a song opens on.
+    static let defaultStorageKey = "defaultInstrument"
+
     var id: String { rawValue }
 
     var title: String {
@@ -26,6 +29,10 @@ enum Instrument: String, CaseIterable, Identifiable, Sendable {
         case .bass: ["G", "D", "A", "E"]
         }
     }
+
+    /// Shown instead of an empty tab (US-08).
+    var missingPartTitle: String { "No \(rawValue) part found" }
+    var missingPartMessage: String { "Amphion couldn't hear a \(rawValue) in this recording." }
 
     func tab(in data: TabData) -> InstrumentTab? {
         switch self {

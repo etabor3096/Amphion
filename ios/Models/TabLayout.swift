@@ -85,6 +85,11 @@ struct TabLayout: Equatable, Sendable {
         self.rows = rows
     }
 
+    /// False when there is nothing to draw: no part was found, or none of its notes fits on a string.
+    var hasNotes: Bool {
+        rows.contains { !$0.columns.isEmpty }
+    }
+
     /// The row that holds a song time. Times before the first row or after the last belong to those rows.
     func rowIndex(at time: Double) -> Int {
         Self.index(at: time, in: rows)

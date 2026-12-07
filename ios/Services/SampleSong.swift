@@ -9,8 +9,10 @@
         static func load(from bundle: Bundle = .main) -> ReadySong? {
             guard let url = bundle.url(forResource: "sample-song", withExtension: "json"),
                 let json = try? Data(contentsOf: url),
-                let data = try? TabData.decode(json)
+                var data = try? TabData.decode(json)
             else { return nil }
+            // For UI tests of a song with no bass part.
+            if ProcessInfo.processInfo.arguments.contains("-uitest-no-bass") { data.bass = nil }
             let song = Song(
                 id: songID, title: "Sample riff", artist: "Debug builds only", status: .ready,
                 duration: data.duration, audioSha256: data.audioSha256, createdAt: .distantPast
