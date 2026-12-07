@@ -31,6 +31,12 @@ enum SongLength {
     static let encoderPadding: TimeInterval = 0.2
     static let longestAccepted = limit + encoderPadding
 
+    /// Where playback is, counting whole seconds that have passed.
+    static func clock(_ seconds: TimeInterval) -> String {
+        let whole = max(0, Int(seconds))
+        return "\(whole / 60):" + String(format: "%02d", whole % 60)
+    }
+
     /// Minutes and seconds, such as "2:05".
     static func text(_ seconds: TimeInterval) -> String {
         let whole = Int(seconds.rounded())

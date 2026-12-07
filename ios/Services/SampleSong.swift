@@ -6,6 +6,16 @@
     enum SampleSong {
         static let songID = "sample-riff"
 
+        /// Puts the sample's audio into the local store, as if it had been recorded or imported.
+        static func installAudio(for id: String, into store: LocalAudioStore, from bundle: Bundle = .main) async {
+            guard id == songID, let audio = bundle.url(forResource: "sample-song", withExtension: "m4a"),
+                let expected = load(from: bundle)?.data.audioSha256,
+                await !store.matches(songID: id, sha256: expected)
+            else { return }
+            try? await store.delete(songID: id)
+            _ = try? await store.store(fileAt: audio, songID: id)
+        }
+
         static func load(from bundle: Bundle = .main) -> ReadySong? {
             guard let url = bundle.url(forResource: "sample-song", withExtension: "json"),
                 let json = try? Data(contentsOf: url),
