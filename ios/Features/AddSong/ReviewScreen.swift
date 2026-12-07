@@ -4,6 +4,7 @@ import SwiftUI
 /// Amphion never guesses the song or artist from the audio, so both are typed here.
 struct ReviewScreen: View {
     let audio: StoredAudio
+    let isRecording: Bool
     /// The user's folders. Empty until folders are built (P7-03); the folder choice then isn't shown.
     let folders: [SongFolder]
     let onSubmit: (SongDraft) -> Void
@@ -11,12 +12,25 @@ struct ReviewScreen: View {
     let onCancel: () -> Void
 
     @State private var player = RecordingPlayer()
-    @State private var name = ""
+    @State private var name: String
+    @State private var confirmsDiscard = false
     @State private var artist = ""
     @State private var folderID: String?
     @FocusState private var focused: Field?
 
     private enum Field { case name, artist }
+
+    init(
+        audio: StoredAudio, suggestedName: String, isRecording: Bool, folders: [SongFolder],
+        onSubmit: @escaping (SongDraft) -> Void, onCancel: @escaping () -> Void
+    ) {
+        self.audio = audio
+        self.isRecording = isRecording
+        self.folders = folders
+        self.onSubmit = onSubmit
+        self.onCancel = onCancel
+        _name = State(initialValue: suggestedName)
+    }
 
     private var draft: SongDraft? {
         SongDraft(audio: audio, name: name, artist: artist, folderID: folderID)
@@ -57,7 +71,11 @@ struct ReviewScreen: View {
                 .accessibilityIdentifier("make-tab")
                 Button("Cancel") {
                     player.stop()
-                    onCancel()
+                    if isRecording {
+                        confirmsDiscard = true
+                    } else {
+                        onCancel()
+                    }
                 }
                 .buttonStyle(QuietButtonStyle())
                 .accessibilityIdentifier("cancel-review")
@@ -69,6 +87,10 @@ struct ReviewScreen: View {
         .foregroundStyle(ColorToken.text.color)
         .background(ColorToken.background.color.ignoresSafeArea())
         .onDisappear { player.stop() }
+        .confirmationDialog("Discard this recording?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+            Button("Discard", role: .destructive) { onCancel() }
+            Button("Keep recording", role: .cancel) {}
+        }
     }
 
     private func field(

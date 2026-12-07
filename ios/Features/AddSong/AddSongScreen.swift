@@ -11,10 +11,14 @@ struct AddSongScreen: View {
         if let imported = model.imported {
             ReviewScreen(
                 audio: imported.audio,
+                // A file's name is a good start for the song's name; a recording has none yet.
+                suggestedName: imported.isRecording ? "" : imported.name,
+                isRecording: imported.isRecording,
                 folders: [],
                 onSubmit: { draft in model.submit(draft) },
                 onCancel: { Task { await model.discardImported() } }
             )
+            .id(imported.audio.songID)
         } else if let recording {
             RecordScreen(
                 model: recording,

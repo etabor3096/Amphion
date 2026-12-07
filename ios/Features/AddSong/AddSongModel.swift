@@ -6,6 +6,8 @@ struct ImportedSong: Equatable, Sendable {
     /// The picked file's name without its extension, or "Recording" for a recording.
     let name: String
     let audio: StoredAudio
+    /// A recording exists only in this app, so discarding it asks first.
+    var isRecording = false
 }
 
 /// What Add Song is doing with the file the user picked.
@@ -19,8 +21,8 @@ final class AddSongModel {
     }
 
     private(set) var outcome: Outcome?
-    /// The last accepted file or kept recording. Nothing uses it further until the review step is built (P3-04), so
-    /// accepting another deletes it. One still here when the app quits stays on the phone.
+    /// The accepted file or kept recording that the review step is showing. Accepting another deletes it. One still here
+    /// when the app quits stays on the phone.
     private(set) var imported: ImportedSong?
     /// The last draft the user submitted from the review step. The upload step (P3-05) takes it from here.
     private(set) var submitted: SongDraft?
@@ -74,7 +76,7 @@ final class AddSongModel {
         if let previous = imported, previous.audio.songID != audio.songID {
             try? await makeStore().delete(songID: previous.audio.songID)
         }
-        imported = ImportedSong(name: "Recording", audio: audio)
+        imported = ImportedSong(name: "Recording", audio: audio, isRecording: true)
         outcome = .added
     }
 

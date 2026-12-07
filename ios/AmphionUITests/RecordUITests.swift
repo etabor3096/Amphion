@@ -142,7 +142,7 @@ final class RecordUITests: XCTestCase {
         name.tap()
         name.typeText("   ")
         XCTAssertFalse(make.isEnabled, "Spaces are not a name")
-        name.typeText("Sunday morning idea")
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "Sunday morning idea")
         XCTAssertTrue(make.isEnabled)
         snap("review-named")
 
@@ -153,6 +153,8 @@ final class RecordUITests: XCTestCase {
     func testCancelOnReviewDiscardsTheRecording() throws {
         try recordAndOpenReview()
         app.buttons["cancel-review"].tap()
+        XCTAssertTrue(app.buttons["Discard"].waitForExistence(timeout: 5), "A recording is not discarded without asking")
+        app.buttons["Discard"].tap()
         XCTAssertTrue(app.buttons["record-with-mic"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["review-heading"].exists)
     }
