@@ -1,0 +1,185 @@
+import Foundation
+
+/// One bar of the tab, in song time.
+struct TabBar: Equatable, Sendable {
+    /// The bar number shown above it. `nil` for stretches the analysis found no bar lines in.
+    let number: Int?
+    let start: Double
+    let end: Double
+}
+
+/// Notes that start together, drawn stacked in one column.
+struct TabColumn: Equatable, Sendable {
+    let time: Double
+    var notes: [TabNote]
+}
+
+/// One line of the tab: a few bars side by side.
+struct TabRow: Equatable, Identifiable, Sendable {
+    let id: Int
+    let bars: [TabBar]
+    var columns: [TabColumn]
+    var chords: [TabChord]
+
+    var start: Double { bars[0].start }
+    var end: Double { bars[bars.count - 1].end }
+}
+
+/// Where everything goes on the tab. Notes, chords, taps and the playhead all use the same mapping between song time and
+/// horizontal position, so the playhead reaches a note exactly when it sounds.
+struct TabLayout: Equatable, Sendable {
+    /// The share of each bar kept clear next to its bar lines, so fret numbers never sit on them.
+    static let barInset = 0.07
+    /// Notes starting this close together are one column: a strum is never perfectly simultaneous.
+    static let columnTolerance = 0.05
+    /// A bar with more columns than this gets a row to itself.
+    static let busyBarColumns = 8
+
+    let barsPerRow: Int
+    let rows: [TabRow]
+
+    init(data: TabData, instrument: Instrument) {
+        let notes = (instrument.tab(in: data)?.notes ?? [])
+            .filter { note in
+                guard let string = note.string, note.fret != nil else { return false }
+                return instrument.stringLabels.indices.contains(string - 1)
+            }
+            .sorted { ($0.startTime, $0.pitch) < ($1.startTime, $1.pitch) }
+        let bars = Self.bars(of: data, firstNote: notes.first?.startTime)
+        let columns = Self.columns(of: notes)
+
+        let busy = bars.map { bar in columns.count { $0.time >= bar.start && $0.time < bar.end } }.sorted()
+        // The ninth tenth, so one crowded bar doesn't change the whole song.
+        let typical = busy.isEmpty ? 0 : busy[(busy.count - 1) * 9 / 10]
+        let barsPerRow = typical > Self.busyBarColumns ? 1 : 2
+        self.barsPerRow = barsPerRow
+
+        var rows = stride(from: 0, to: bars.count, by: barsPerRow).enumerated().map { index, first in
+            TabRow(id: index, bars: Array(bars[first..<min(first + barsPerRow, bars.count)]), columns: [], chords: [])
+        }
+        for column in columns {
+            rows[Self.index(at: column.time, in: rows)].columns.append(column)
+        }
+        for chord in data.chords {
+            rows[Self.index(at: chord.startTime, in: rows)].chords.append(chord)
+        }
+        self.rows = rows
+    }
+
+    /// The row that holds a song time. Times before the first row or after the last belong to those rows.
+    func rowIndex(at time: Double) -> Int {
+        Self.index(at: time, in: rows)
+    }
+
+    /// Where a song time falls across its row: 0 is the row's left edge, 1 its right.
+    func x(of time: Double, in row: TabRow) -> Double {
+        let offset = row.bars.firstIndex { time < $0.end } ?? row.bars.count - 1
+        let bar = row.bars[offset]
+        let progress = min(max((time - bar.start) / (bar.end - bar.start), 0), 1)
+        return (Double(offset) + Self.barInset + progress * (1 - 2 * Self.barInset)) / Double(barsPerRow)
+    }
+
+    /// The song time at a position across a row; the reverse of `x(of:in:)`.
+    func time(atX x: Double, in row: TabRow) -> Double {
+        let scaled = min(max(x, 0), 1) * Double(barsPerRow)
+        let offset = min(Int(scaled), row.bars.count - 1)
+        let bar = row.bars[offset]
+        let progress = min(max((scaled - Double(offset) - Self.barInset) / (1 - 2 * Self.barInset), 0), 1)
+        return bar.start + progress * (bar.end - bar.start)
+    }
+
+    private static func index(at time: Double, in rows: [TabRow]) -> Int {
+        var low = 0
+        var high = rows.count - 1
+        while low < high {
+            let middle = (low + high) / 2
+            if time < rows[middle].end { high = middle } else { low = middle + 1 }
+        }
+        return low
+    }
+
+    /// Bars come from the downbeats. Whatever the analysis left out, before the first one or long after the last, is cut
+    /// into unnumbered stretches of about a bar, so no note is dropped and no row is overfull.
+    private static func bars(of data: TabData, firstNote: Double?) -> [TabBar] {
+        let duration = max(data.duration, 0.1)
+        let downbeats = data.downbeats.filter { $0 >= 0 && $0 < duration }.sorted()
+        let lengths = zip(downbeats.dropFirst(), downbeats).map { $0 - $1 }.filter { $0 > 0.2 }.sorted()
+        let typical = lengths.isEmpty ? 2.0 : lengths[lengths.count / 2]
+
+        func unnumbered(from start: Double, to end: Double) -> [TabBar] {
+            let count = max(Int(((end - start) / typical).rounded()), 1)
+            let length = (end - start) / Double(count)
+            return (0..<count).map {
+                TabBar(number: nil, start: start + Double($0) * length, end: start + Double($0 + 1) * length)
+            }
+        }
+
+        guard let first = downbeats.first, let last = downbeats.last else {
+            return unnumbered(from: 0, to: duration)
+        }
+        var bars: [TabBar] = []
+        if let firstNote, firstNote < first - columnTolerance {
+            bars += unnumbered(from: 0, to: first)
+        }
+        for (index, start) in downbeats.enumerated().dropLast() where downbeats[index + 1] > start {
+            bars.append(TabBar(number: index + 1, start: start, end: downbeats[index + 1]))
+        }
+        let end = min(last + typical, duration)
+        if duration - end > typical / 2 {
+            bars.append(TabBar(number: downbeats.count, start: last, end: end))
+            bars += unnumbered(from: end, to: duration)
+        } else {
+            bars.append(TabBar(number: downbeats.count, start: last, end: duration))
+        }
+        return bars
+    }
+
+    private static func columns(of notes: [TabNote]) -> [TabColumn] {
+        var columns: [TabColumn] = []
+        for note in notes {
+            if let last = columns.last, note.startTime - last.time <= columnTolerance,
+                !last.notes.contains(where: { $0.string == note.string })
+            {
+                columns[columns.count - 1].notes.append(note)
+            } else {
+                columns.append(TabColumn(time: note.startTime, notes: [note]))
+            }
+        }
+        return columns
+    }
+
+    /// What VoiceOver reads for one bar (RC-12), for example "Bar 3. Chord G. Beat 1: A string, fret 2."
+    func spokenText(for bar: TabBar, in row: TabRow, instrument: Instrument, beatsPerBar: Int?) -> String {
+        var parts = [bar.number.map { "Bar \($0)" } ?? "Between bars"]
+        let chords = row.chords.filter { $0.startTime >= bar.start && $0.startTime < bar.end }
+        parts += chords.map { "Chord \(Self.spoken(chord: $0.name))" }
+        let columns = row.columns.filter { $0.time >= bar.start && $0.time < bar.end }
+        for column in columns {
+            let notes = column.notes
+                .sorted { ($0.string ?? 0) > ($1.string ?? 0) }
+                .compactMap { note -> String? in
+                    guard let string = note.string, let fret = note.fret else { return nil }
+                    let position = fret == 0 ? "open" : "fret \(fret)"
+                    return "\(instrument.stringNames[string - 1]) string, \(position)"
+                }
+                .joined(separator: " and ")
+            if let beatsPerBar, bar.number != nil {
+                let beats = (column.time - bar.start) / (bar.end - bar.start) * Double(beatsPerBar)
+                // Rounded to the nearest eighth note, as a player would count it.
+                let halves = min(Int((beats * 2).rounded()), beatsPerBar * 2 - 1)
+                parts.append("Beat \(halves / 2 + 1)\(halves % 2 == 1 ? " and" : ""): \(notes)")
+            } else {
+                parts.append(notes)
+            }
+        }
+        if columns.isEmpty { parts.append("No notes") }
+        return parts.joined(separator: ". ") + "."
+    }
+
+    private static func spoken(chord name: String) -> String {
+        var spoken = name.hasSuffix("m") ? String(name.dropLast()) + " minor" : name
+        spoken = spoken.replacingOccurrences(of: "#", with: " sharp")
+        if spoken.dropFirst().first == "b" { spoken = String(spoken.prefix(1)) + " flat" + spoken.dropFirst(2) }
+        return spoken
+    }
+}

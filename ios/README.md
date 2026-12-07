@@ -50,3 +50,9 @@ optional artist, and hands a `SongDraft` to the upload step (P3-05).
 - iPhone only, iOS 17.0 or later (RC-14), portrait only (Elijah, 2026-11-29). `AmphionTests` checks these on the built
   app.
 - The bundle ID is `com.etabor3096.amphion`. It is registered with Firebase project `amphion-e368e` (P0-03; see "Cloud project" in `ARCHITECTURE.md`).
+
+## The Song screen and the sample song
+
+`Models/TabLayout.swift` turns the tab data (RC-20) into rows of bars; the playhead, taps and notes share its mapping.
+Until songs come from the cloud, Debug builds list one sample song: an original riff and its exact tab, made by
+`tools/make_sample_song.py` into `Services/Sample/` and left out of Release builds.
