@@ -34,6 +34,56 @@ final class TabLayoutTests: XCTestCase {
         XCTAssertEqual(layout.rows.flatMap(\.chords).count, tab.chords.count)
     }
 
+    private func fixtureLayout() throws -> (TabData, TabLayout) {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "cli-output", withExtension: "json"))
+        let tab = try TabData.decode(Data(contentsOf: url))
+        return (tab, TabLayout(data: tab, instrument: .guitar))
+    }
+
+    /// The pipeline hears some chord changes a few hundredths of a second before the bar line they belong to.
+    func testChordsSitInTheBarTheyStart() throws {
+        let (tab, layout) = try fixtureLayout()
+        let chordsByBar = layout.rows.flatMap { row in
+            row.bars.map { bar in
+                row.chords.filter { $0.startTime >= bar.start && $0.startTime < bar.end }.map(\.name)
+            }
+        }
+
+        XCTAssertEqual(chordsByBar.prefix(8), [["G"], ["Em"], ["C"], ["D"], ["G"], ["Em"], ["C"], ["D"]])
+        XCTAssertEqual(tab.chords[2].startTime, 5.2, "The stored time is not changed")
+    }
+
+    /// A snapshot of the whole layout of the real pipeline output: bar numbers, chords and string:fret by bar.
+    func testSnapshotOfTheFixtureSong() throws {
+        let (_, layout) = try fixtureLayout()
+        let drawn = layout.rows.flatMap { row in
+            row.bars.map { bar in
+                let inBar = { (time: Double) in time >= bar.start && time < bar.end }
+                let chords = row.chords.filter { inBar($0.startTime) }.map(\.name).joined(separator: " ")
+                let notes = row.columns.filter { inBar($0.time) }
+                    .map { column in
+                        column.notes.map { "\($0.string ?? 0):\($0.fret ?? -1)" }.joined(separator: "+")
+                    }
+                    .joined(separator: " ")
+                return "\(bar.number.map(String.init) ?? "-") [\(chords)] \(notes)"
+            }
+        }
+
+        XCTAssertEqual(drawn.joined(separator: "\n"), Self.fixtureSnapshot)
+    }
+
+    private static let fixtureSnapshot = [
+        "1 [G] 1:3 5:2+6:3",
+        "2 [Em] 5:2",
+        "3 [C] 4:2 5:3 6:3 5:3",
+        "4 [D] 5:0 1:5",
+        "5 [G] 6:3 2:0",
+        "6 [Em] ",
+        "7 [C] 4:2 6:3 5:3 4:2",
+        "8 [D] 5:0 3:2 5:0",
+        "9 [] 3:2",
+    ].joined(separator: "\n")
+
     func testRefusesAnotherSchemaVersion() {
         let json = Data(#"{"schemaVersion": 2}"#.utf8)
         XCTAssertThrowsError(try TabData.decode(json)) {
@@ -120,6 +170,26 @@ final class TabLayoutTests: XCTestCase {
     func testABusySongGetsOneBarARow() {
         let notes = (0..<64).map { note("n\($0)", at: Double($0) * 0.125) }
         XCTAssertEqual(TabLayout(data: data(notes: notes), instrument: .guitar).barsPerRow, 1)
+    }
+
+    func testANoteJustBeforeABarLineBelongsToThatBar() {
+        let layout = TabLayout(data: data(notes: [note("early", at: 3.98)]), instrument: .guitar)
+
+        XCTAssertTrue(layout.rows[0].columns.isEmpty)
+        XCTAssertEqual(layout.rows[1].columns.map(\.time), [4])
+        XCTAssertEqual(layout.rows[1].columns[0].notes[0].startTime, 3.98, "The note keeps its own time")
+    }
+
+    func testWhatIsDrawnBeforeTheFirstDownbeatIsAlsoRead() {
+        let chord = TabChord(id: "c", startTime: 0, endTime: 2, name: "G", confidence: nil, edited: false)
+        let layout = TabLayout(
+            data: data(downbeats: [0.25, 2.25, 4.25, 6.25], notes: [note("a", at: 0.22)], chords: [chord]),
+            instrument: .guitar)
+        let row = layout.rows[0]
+
+        XCTAssertEqual(
+            layout.spokenText(for: row.bars[0], in: row, instrument: .guitar, beatsPerBar: 4),
+            "Bar 1. Chord G. Beat 1: High E string, open.")
     }
 
     func testVoiceOverReadsABar() {

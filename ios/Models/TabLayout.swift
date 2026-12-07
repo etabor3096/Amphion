@@ -14,7 +14,7 @@ struct TabColumn: Equatable, Sendable {
     var notes: [TabNote]
 }
 
-/// One line of the tab: a few bars side by side.
+/// One line of the tab: a few bars side by side. Column and chord times are where they are drawn.
 struct TabRow: Equatable, Identifiable, Sendable {
     let id: Int
     let bars: [TabBar]
@@ -32,6 +32,8 @@ struct TabLayout: Equatable, Sendable {
     static let barInset = 0.07
     /// Notes starting this close together are one column: a strum is never perfectly simultaneous.
     static let columnTolerance = 0.05
+    /// A chord change heard this close to a beat is drawn on that beat.
+    static let chordTolerance = 0.2
     /// A bar with more columns than this gets a row to itself.
     static let busyBarColumns = 8
 
@@ -46,7 +48,23 @@ struct TabLayout: Equatable, Sendable {
             }
             .sorted { ($0.startTime, $0.pitch) < ($1.startTime, $1.pitch) }
         let bars = Self.bars(of: data, firstNote: notes.first?.startTime)
-        let columns = Self.columns(of: notes)
+        // Where each thing is drawn and read. The analysis hears a note or chord change a little early or late, and one
+        // heard a few hundredths of a second before a bar line belongs to the bar it starts, not the one before. Only
+        // the drawing moves: the notes keep their own times for playback.
+        let songStart = bars[0].start
+        let lastMoment = bars[bars.count - 1].end - 0.001
+        let barStarts = bars.map(\.start)
+        let beats = (data.beats + data.downbeats).sorted()
+        func shown(_ time: Double, snappingTo marks: [Double], within tolerance: Double) -> Double {
+            let nearest = marks.min { abs($0 - time) < abs($1 - time) }
+            let snapped = nearest.flatMap { abs($0 - time) <= tolerance ? $0 : nil } ?? time
+            return min(max(snapped, songStart), lastMoment)
+        }
+        let columns = Self.columns(of: notes).map { column in
+            // A note only moves forward, onto a bar line it just missed.
+            let line = barStarts.first { $0 > column.time && $0 - column.time <= Self.columnTolerance }
+            return TabColumn(time: min(max(line ?? column.time, songStart), lastMoment), notes: column.notes)
+        }
 
         let busy = bars.map { bar in columns.count { $0.time >= bar.start && $0.time < bar.end } }.sorted()
         // The ninth tenth, so one crowded bar doesn't change the whole song.
@@ -60,7 +78,8 @@ struct TabLayout: Equatable, Sendable {
         for column in columns {
             rows[Self.index(at: column.time, in: rows)].columns.append(column)
         }
-        for chord in data.chords {
+        for var chord in data.chords {
+            chord.startTime = shown(chord.startTime, snappingTo: beats, within: Self.chordTolerance)
             rows[Self.index(at: chord.startTime, in: rows)].chords.append(chord)
         }
         self.rows = rows
