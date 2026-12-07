@@ -56,3 +56,12 @@ optional artist, and hands a `SongDraft` to the upload step (P3-05).
 `Models/TabLayout.swift` turns the tab data (RC-20) into rows of bars; the playhead, taps and notes share its mapping.
 Until songs come from the cloud, Debug builds list one sample song: an original riff and its exact tab, made by
 `tools/make_sample_song.py` into `Services/Sample/` and left out of Release builds.
+
+## Playback and the song clock
+
+`Services/PlaybackEngine.swift` plays the local file and is the only source of song time (rule A1): it reads the
+player's render time, and synced views ask it once per screen refresh. At full speed the player goes straight to the
+output; below that it goes through `AVAudioUnitTimePitch`, which keeps the pitch and runs the player slightly ahead,
+which the clock takes off. `PlaybackEngineTests` renders the engine offline and checks song time against the samples
+that come out.
+
