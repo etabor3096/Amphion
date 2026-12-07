@@ -20,6 +20,7 @@ struct SongScreen: View {
             // Rows are made as they scroll into view, so a long song stays smooth.
             LazyVStack(alignment: .leading, spacing: 18) {
                 SongHeader(song: song)
+                SongDetailsView(details: SongDetail.all(for: data))
                 VStack(alignment: .leading, spacing: 10) {
                     Text("\(instrument.title) tab")
                         .amphionType(.subheading)
