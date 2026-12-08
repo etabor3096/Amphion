@@ -199,6 +199,33 @@ final class SongScreenUITests: XCTestCase {
         choice.tap()
     }
 
+    /// Press and hold on the tab opens the note editor; each change shows on the tab at once (US-11).
+    func testHoldingTheTabEditsANote() {
+        openSample()
+        let row = app.otherElements["tab-row-0"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let firstBar = bar(startingWith: "Bar 1.")
+        XCTAssertTrue(firstBar.waitForExistence(timeout: 5))
+        let before = firstBar.label
+
+        // On the G string, early in bar 1: an existing note opens, an empty spot gets a new open-string note.
+        row.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: row.frame.width * 0.14, dy: 38 + 24 * 2.5))
+            .press(forDuration: 0.8)
+        let summary = app.staticTexts["note-editor-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        let fret = app.staticTexts["fret-value"]
+        let start = Int(fret.label.replacingOccurrences(of: "Fret ", with: "")) ?? -1
+        XCTAssertGreaterThanOrEqual(start, 0)
+        snap("song-screen-note-editor")
+
+        app.buttons["fret-higher"].tap()
+        XCTAssertEqual(fret.label, "Fret \(start + 1)")
+        XCTAssertNotEqual(firstBar.label, before, "the tab shows the edit while the editor is open")
+
+        app.buttons["delete-note"].tap()
+        XCTAssertFalse(summary.waitForExistence(timeout: 2), "deleting closes the editor")
+    }
+
     private func openSample() {
         let card = app.buttons["song-sample-riff"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
