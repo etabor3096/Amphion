@@ -11,10 +11,13 @@ struct TabRowView: View {
     let geometry: TabRowGeometry
     /// Called with a song time when the user taps a note or bar.
     var onJump: (Double) -> Void = { _ in }
-    /// Called when the user presses and holds on a note, or on an empty spot of a string (US-11).
+    /// Called with a chord's ID when VoiceOver asks to change it (US-11).
+    var onChangeChord: (String) -> Void = { _ in }
+    /// Called when the user presses and holds on a chord name, a note, or an empty spot of a string (US-11).
     var onHold: (HoldTarget) -> Void = { _ in }
 
     enum HoldTarget: Equatable {
+        case chord(id: String)
         case note(id: String)
         case empty(string: Int, time: Double)
     }
@@ -55,14 +58,32 @@ struct TabRowView: View {
                         )
                         .accessibilityHint("Plays from this bar")
                         .accessibilityAction { onJump(row.bars[index].start) }
+                        .accessibilityActions {
+                            ForEach(chords(in: row.bars[index])) { chord in
+                                Button("Change chord \(TabLayout.spoken(chord: chord.name))") { onChangeChord(chord.id) }
+                            }
+                        }
                 }
             }
         }
         .accessibilityIdentifier("tab-row-\(row.id)")
     }
 
-    /// The note under the finger, or else the empty spot on the nearest string. `nil` above the strings.
+    private func chords(in bar: TabBar) -> [TabChord] {
+        row.chords.filter { $0.startTime >= bar.start && $0.startTime < bar.end }
+    }
+
+    /// The chord name under the finger; else the note under it, or the empty spot on the nearest string. `nil` above
+    /// the strings away from a chord name.
     func holdTarget(at point: CGPoint, width: CGFloat) -> HoldTarget? {
+        if point.y < geometry.stringY(1) - geometry.stringSpacing / 2 {
+            // A chord name is drawn centered on its time; a finger reaches about 22 points either side.
+            let nearest = row.chords
+                .map { chord in (chord, abs(geometry.x(of: chord.startTime, in: row, width: width) - point.x)) }
+                .min { $0.1 < $1.1 }
+            guard let nearest, nearest.1 <= 22 else { return nil }
+            return .chord(id: nearest.0.id)
+        }
         let count = instrument.stringLabels.count
         let half = geometry.stringSpacing / 2
         guard point.x > geometry.labelWidth, point.y > geometry.stringY(1) - half,

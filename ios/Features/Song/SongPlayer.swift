@@ -20,10 +20,13 @@ final class SongPlayer {
     private(set) var data: TabData
     /// The note whose editor is open.
     var editingNoteID: String?
+    /// The chord whose picker is open.
+    var editingChordID: String?
 
     var instrument: Instrument {
         didSet {
             editingNoteID = nil
+            editingChordID = nil
             layout = TabLayout(data: data, instrument: instrument)
             activeRow = layout.rowIndex(at: time)
         }
@@ -66,6 +69,17 @@ final class SongPlayer {
     func edit(_ change: (NoteEdits, inout TabData) -> Void) {
         var next = data
         change(NoteEdits(instrument: instrument), &next)
+        guard next != data else { return }
+        data = next
+        layout = TabLayout(data: data, instrument: instrument)
+    }
+
+    var editingChord: TabChord? { editingChordID.flatMap { id in data.chords.first { $0.id == id } } }
+
+    /// Gives a chord a new name. The chord line above the tab shows it at once.
+    func renameChord(_ id: String, to name: String) {
+        var next = data
+        ChordEdits.rename(id, to: name, in: &next)
         guard next != data else { return }
         data = next
         layout = TabLayout(data: data, instrument: instrument)

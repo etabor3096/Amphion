@@ -217,7 +217,8 @@ struct TabLayout: Equatable, Sendable {
         return parts.joined(separator: ". ") + "."
     }
 
-    private static func spoken(chord name: String) -> String {
+    /// A chord name as VoiceOver should say it, for example "C sharp minor".
+    static func spoken(chord name: String) -> String {
         var spoken = name.hasSuffix("m") ? String(name.dropLast()) + " minor" : name
         spoken = spoken.replacingOccurrences(of: "#", with: " sharp")
         if spoken.dropFirst().first == "b" { spoken = String(spoken.prefix(1)) + " flat" + spoken.dropFirst(2) }

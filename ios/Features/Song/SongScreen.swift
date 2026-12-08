@@ -38,6 +38,12 @@ struct SongScreen: View {
         )) {
             NoteEditorSheet(player: player)
         }
+        .sheet(isPresented: Binding(
+            get: { player.editingChordID != nil },
+            set: { if !$0 { player.editingChordID = nil } }
+        )) {
+            ChordPickerSheet(player: player)
+        }
         .task { await player.load() }
         .onDisappear { player.close() }
     }
@@ -69,9 +75,11 @@ struct SongScreen: View {
         return TabRowView(
             row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry,
             onJump: { player.jump(to: $0) },
+            onChangeChord: { player.editingChordID = $0 },
             onHold: { target in
                 switch target {
                 case .note(let id): player.editingNoteID = id
+                case .chord(let id): player.editingChordID = id
                 case .empty(let string, let time): player.addNote(string: string, near: time)
                 }
             }
