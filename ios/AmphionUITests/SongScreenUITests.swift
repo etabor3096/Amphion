@@ -138,6 +138,19 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-scrubbed")
     }
 
+    func testTheSongCanBeSlowedDown() throws {
+        openSample()
+        let speed = app.buttons["speed-menu"]
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: speed)], timeout: 10)
+        XCTAssertEqual(speed.value as? String, "100%")
+        speed.tap()
+        snap("song-screen-speed-menu")
+        app.buttons["50%"].tap()
+
+        XCTAssertEqual(speed.value as? String, "50%")
+        snap("song-screen-half-speed")
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]

@@ -40,6 +40,11 @@ final class SongPlayer {
     private(set) var jumps = 0
     private var resumeAfterScrub = false
 
+    /// The speeds offered, in percent (US-13).
+    static let speeds = [50, 60, 70, 75, 80, 90, 100]
+    /// Kept here so the choice survives the engine being reopened.
+    private(set) var speed = 100
+
     var isPlaying: Bool { engine?.isPlaying ?? false }
 
     private let makeStore: @Sendable () throws -> LocalAudioStore
@@ -72,6 +77,7 @@ final class SongPlayer {
             // The screen may have closed while the file was being checked.
             guard !Task.isCancelled else { return }
             let engine = try PlaybackEngine(url: stored.url)
+            engine.setRate(Double(speed) / 100)
             engine.seek(to: time)
             self.engine = engine
             audio = .ready
@@ -96,6 +102,13 @@ final class SongPlayer {
             // Pressing Play goes back to following the song.
             followPaused = false
         }
+        tick()
+    }
+
+    /// Slows the song or returns it to full speed. The pitch and the tab stay as they are.
+    func setSpeed(_ percent: Int) {
+        speed = percent
+        engine?.setRate(Double(percent) / 100)
         tick()
     }
 

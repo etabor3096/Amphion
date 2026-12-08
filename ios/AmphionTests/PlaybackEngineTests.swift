@@ -230,6 +230,31 @@ final class PlaybackEngineTests: XCTestCase {
         XCTAssertFalse(engine.isPlaying)
     }
 
+    /// US-13: slowing down must not change the pitch. A 440 Hz tone is played at each speed and its cycles are counted.
+    func testPitchIsUnchangedAtEverySpeed() throws {
+        let tone = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).caf")
+        defer { try? FileManager.default.removeItem(at: tone) }
+        let sampleRate = sampleRate
+        try write(to: tone) { frame, _ in Float(sin(2 * Double.pi * 440 * Double(frame) / sampleRate)) * 0.5 }
+
+        for percent in SongPlayer.speeds {
+            let engine = try PlaybackEngine(url: tone, offlineFrames: chunk)
+            engine.setRate(Double(percent) / 100)
+            engine.play()
+            // Skips the start, while the stretched sound builds up.
+            try play(engine, for: 0.5)
+            var samples: [Float] = []
+            while samples.count < Int(sampleRate) {
+                let buffer = try engine.render(chunk)
+                samples += UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))
+            }
+            let cycles = zip(samples, samples.dropFirst()).count { $0 < 0 && $1 >= 0 }
+            let heard = Double(cycles) * sampleRate / Double(samples.count)
+
+            XCTAssertEqual(heard, 440, accuracy: 440 * 0.02, "At \(percent)%")
+        }
+    }
+
     func testSpeedStaysBetweenHalfAndFull() throws {
         let engine = try engine()
         engine.setRate(0.1)
