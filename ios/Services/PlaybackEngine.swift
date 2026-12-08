@@ -159,7 +159,12 @@ final class PlaybackEngine {
 
     /// Repeats a part of the song until cleared with `nil`. The audio goes back to the start of the part with no gap.
     func setLoop(_ new: Range<TimeInterval>?) {
-        let new = new.map { max($0.lowerBound, 0)..<min($0.upperBound, duration) }
+        // Kept inside the audio. A part that lies wholly outside it is no loop.
+        let new = new.flatMap { part -> Range<TimeInterval>? in
+            let start = min(max(part.lowerBound, 0), duration)
+            let end = min(max(part.upperBound, 0), duration)
+            return start < end ? start..<end : nil
+        }
         guard new != loop else { return }
         let wasPlaying = isPlaying
         if wasPlaying { pause() }

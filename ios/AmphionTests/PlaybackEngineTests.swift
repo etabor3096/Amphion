@@ -277,6 +277,14 @@ final class PlaybackEngineTests: XCTestCase {
         XCTAssertEqual(engine.currentSongTime(), heard, accuracy: 0.01)
     }
 
+    func testALoopOutsideTheAudioIsIgnored() throws {
+        let engine = try engine()
+        engine.setLoop((length + 1)..<(length + 2))
+        XCTAssertNil(engine.loop)
+        engine.setLoop(9..<(length + 2))
+        XCTAssertEqual(try XCTUnwrap(engine.loop).upperBound, length, accuracy: 0.001)
+    }
+
     func testClearingTheLoopPlaysOn() throws {
         let engine = try engine()
         engine.setLoop(1..<2)
