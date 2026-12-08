@@ -176,6 +176,44 @@ final class PlaybackEngineTests: XCTestCase {
         XCTAssertEqual(second - first, 1, accuracy: 0.15)
     }
 
+    /// iOS stops the engine by itself when the audio hardware changes, before it says so.
+    func testThePlaceIsKeptWhenTheSystemStopsTheEngine() throws {
+        let engine = try engine()
+        engine.seek(to: 1)
+        engine.play()
+        try play(engine, for: 3)
+        let before = engine.currentSongTime()
+
+        engine.stopOutput()
+
+        XCTAssertEqual(engine.currentSongTime(), before, accuracy: 0.01)
+        engine.pause()
+        XCTAssertEqual(engine.currentSongTime(), before, accuracy: 0.01)
+        engine.play()
+        let heard = try play(engine, for: 1)
+        XCTAssertEqual(heard, before + 1, accuracy: 0.01)
+    }
+
+    func testSeekingToTheEndWhilePlayingStopsThere() throws {
+        let engine = try engine()
+        engine.play()
+        try play(engine, for: 1)
+
+        engine.seek(to: length)
+
+        XCTAssertFalse(engine.isPlaying)
+        XCTAssertEqual(engine.currentSongTime(), length, accuracy: 0.001)
+        engine.play()
+        XCTAssertEqual(engine.currentSongTime(), 0, accuracy: 0.01, "Play at the end starts the song again")
+    }
+
+    func testAClosedEngineStaysQuiet() throws {
+        let engine = try engine()
+        engine.close()
+        engine.play()
+        XCTAssertFalse(engine.isPlaying)
+    }
+
     func testSpeedStaysBetweenHalfAndFull() throws {
         let engine = try engine()
         engine.setRate(0.1)

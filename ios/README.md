@@ -60,7 +60,7 @@ Until songs come from the cloud, Debug builds list one sample song: an original 
 ## Playback and the song clock
 
 `Services/PlaybackEngine.swift` plays the local file and is the only source of song time (rule A1): it reads the
-player's render time, and synced views ask it once per screen refresh. At full speed the player goes straight to the
+player's render time, and synced views ask it once per screen refresh (`Features/Song/FrameReader.swift`). At full speed the player goes straight to the
 output; below that it goes through `AVAudioUnitTimePitch`, which keeps the pitch and runs the player slightly ahead,
 which the clock takes off. `PlaybackEngineTests` renders the engine offline and checks song time against the samples
 that come out.

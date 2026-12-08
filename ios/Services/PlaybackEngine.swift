@@ -17,6 +17,9 @@ final class PlaybackEngine {
     /// before it can stretch it. Measured by rendering clicks offline: 74 to 90 ms of the file at 22.05 to 96 kHz, and
     /// the same at 50% and 75%. `testHalfSpeedStaysInStepWithTheAudio` checks it.
     private static let stretchLead = 0.08
+    /// The most the clock reaches past the player's last render time. Renders come much closer together than this, so
+    /// reaching further would mean the audio has stalled, and song time must not move on without it.
+    private static let longestReach = 0.1
 
     private static let log = Logger(subsystem: "com.etabor3096.amphion", category: "playback")
 
@@ -34,6 +37,11 @@ final class PlaybackEngine {
     private var position: TimeInterval = 0
     /// The song time of the first frame of what is scheduled on the player.
     private var scheduledFrom: TimeInterval = 0
+    /// The last time read from the player. iOS stops the engine by itself when the audio hardware changes, and a
+    /// stopped player has no render time, so this is where the song was.
+    @ObservationIgnored private var lastHeard: TimeInterval = 0
+    private var usedAudioSession = false
+    private var isClosed = false
     /// Changes with every schedule, so the end of an old one is ignored.
     private var generation = 0
     private var observers: [NSObjectProtocol] = []
@@ -58,25 +66,37 @@ final class PlaybackEngine {
 
     /// Seconds into the audio file that are being heard now. This is the only clock synced views may use.
     func currentSongTime() -> TimeInterval {
-        guard isPlaying, let rendered = player.lastRenderTime, rendered.isSampleTimeValid,
+        guard isPlaying else { return position }
+        guard let rendered = player.lastRenderTime, rendered.isSampleTimeValid,
             let played = player.playerTime(forNodeTime: rendered)
-        else { return position }
+        else { return lastHeard }
 
         var seconds = Double(played.sampleTime) / played.sampleRate
         if rendered.isHostTimeValid {
             // The render time says when its first frame reaches the output, which is usually a moment from now and, a
             // screen refresh later, a moment ago.
             let since = CACurrentMediaTime() - AVAudioTime.seconds(forHostTime: rendered.hostTime)
-            seconds += since * rate
+            seconds += min(since, Self.longestReach) * rate
         }
         if rate != 1 { seconds -= Self.stretchLead }
-        return min(max(scheduledFrom + seconds, scheduledFrom), duration)
+        lastHeard = min(max(scheduledFrom + seconds, scheduledFrom), duration)
+        return lastHeard
     }
 
     func play() {
-        guard !isPlaying else { return }
+        guard !isPlaying, !isClosed else { return }
         // Play at the end starts the song again.
         if position >= duration - 0.05 { position = 0 }
+        resume()
+    }
+
+    /// Carries on from `position`, as after a seek or a speed change. At the very end there is nothing left to play.
+    private func resume() {
+        guard position < duration - 0.05 else {
+            position = duration
+            engine.pause()
+            return
+        }
         do {
             try start()
         } catch {
@@ -99,7 +119,7 @@ final class PlaybackEngine {
         let wasPlaying = isPlaying
         if wasPlaying { halt() }
         position = min(max(time, 0), duration)
-        if wasPlaying { play() }
+        if wasPlaying { resume() }
     }
 
     func setRate(_ new: Double) {
@@ -115,18 +135,25 @@ final class PlaybackEngine {
             engine.stop()
             connect(stretched: new != 1)
         }
-        if wasPlaying { play() }
+        if wasPlaying { resume() }
     }
 
     /// Stops and lets go of the audio hardware, when the Song screen closes.
     func close() {
         pause()
+        isClosed = true
         engine.stop()
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
-        if usesAudioSession {
+        // Only if this engine turned it on, so closing a song that never played leaves other audio alone.
+        if usedAudioSession {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
+    }
+
+    /// Stops the engine as iOS does when the audio hardware changes, for a test.
+    func stopOutput() {
+        engine.stop()
     }
 
     /// Renders the next frames in a test and returns them.
@@ -155,12 +182,14 @@ final class PlaybackEngine {
         if usesAudioSession {
             try AVAudioSession.sharedInstance().setCategory(.playback)
             try AVAudioSession.sharedInstance().setActive(true)
+            usedAudioSession = true
         }
         if !engine.isRunning { try engine.start() }
 
         generation += 1
         let current = generation
         scheduledFrom = Double(frame) / sampleRate
+        lastHeard = scheduledFrom
         player.scheduleSegment(
             file, startingFrame: frame, frameCount: AVAudioFrameCount(remaining), at: nil,
             completionCallbackType: .dataPlayedBack
