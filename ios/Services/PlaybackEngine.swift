@@ -47,6 +47,9 @@ final class PlaybackEngine {
     /// The part being repeated (US-14), or `nil`.
     private(set) var loop: Range<TimeInterval>?
 
+    /// The user's correction on top of the delay iOS reports for the headphones or speaker, in seconds of real time.
+    var extraDelay: TimeInterval = 0
+
     private let file: AVAudioFile
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
@@ -98,8 +101,13 @@ final class PlaybackEngine {
             seconds += min(since, Self.longestReach) * rate
         }
         if rate != 1 { seconds -= Self.stretchLead }
-        lastHeard = min(timeline.songTime(played: seconds), duration)
-        return lastHeard
+        // The sound reaches the ear this much later than it leaves the player, mostly on wireless headphones.
+        let outputDelay = usesAudioSession ? AVAudioSession.sharedInstance().outputLatency : 0
+        let delay = outputDelay + extraDelay
+        // Where to carry on from after a pause: never past what the player has sent, or audio would be skipped when the
+        // user's adjustment moves the highlight earlier.
+        lastHeard = min(timeline.songTime(played: seconds - max(delay, 0) * rate), duration)
+        return min(timeline.songTime(played: seconds - delay * rate), duration)
     }
 
     func play() {
@@ -125,7 +133,9 @@ final class PlaybackEngine {
 
     func pause() {
         guard isPlaying else { return }
-        position = currentSongTime()
+        // Reading the clock brings `lastHeard` up to now.
+        _ = currentSongTime()
+        position = lastHeard
         halt()
         engine.pause()
     }

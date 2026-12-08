@@ -4,6 +4,8 @@ struct SettingsScreen: View {
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @AppStorage(Instrument.defaultStorageKey) private var instrument = Instrument.guitar
 
+    @AppStorage(SoundDelay.storageKey) private var soundDelay = 0.0
+
     var body: some View {
         TabScreen(tab: .settings) {
             SettingsCard(title: "Appearance") {
@@ -23,6 +25,22 @@ struct SettingsScreen: View {
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("default-instrument")
                 Text("Songs open on this tab. You can switch on any song.")
+                    .amphionType(.caption)
+                    .foregroundStyle(ColorToken.muted.color)
+            }
+            SettingsCard(title: "Sound delay") {
+                HStack(spacing: 12) {
+                    Slider(value: $soundDelay, in: SoundDelay.range, step: SoundDelay.step)
+                        .tint(ColorToken.primary.color)
+                        .accessibilityLabel("Sound delay")
+                        .accessibilityValue(SoundDelay.label(soundDelay))
+                        .accessibilityIdentifier("sound-delay")
+                    Text(SoundDelay.label(soundDelay))
+                        .amphionType(.notation)
+                        .frame(minWidth: 70, alignment: .trailing)
+                        .accessibilityHidden(true)
+                }
+                Text("If the highlight runs ahead of what you hear, move this to the right. If it lags, move it left.")
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
             }

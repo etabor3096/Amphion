@@ -66,6 +66,9 @@ which the clock takes off. For an A-B loop the rest of the loop and then the loo
 repeats with no gap, and the clock wraps the same way (`PlaybackTimeline`). `PlaybackEngineTests` renders the engine
 offline and checks song time against the samples that come out.
 
+The clock also takes off the delay iOS reports for the current speaker or headphones, plus the user's own adjustment
+(Settings, Sound delay).
+
 A song plays only if this phone holds the very audio its tab was made from (`LocalAudioStore.matches`); otherwise the
 tab shows with a message and Play is off. The screen stays on only while a song is playing.
 

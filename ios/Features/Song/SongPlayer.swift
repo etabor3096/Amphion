@@ -82,6 +82,7 @@ final class SongPlayer {
             // The screen may have closed while the file was being checked.
             guard !Task.isCancelled else { return }
             let engine = try PlaybackEngine(url: stored.url)
+            engine.extraDelay = SoundDelay.seconds()
             engine.setRate(Double(speed) / 100)
             engine.setLoop(loop)
             engine.seek(to: time)
