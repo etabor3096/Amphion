@@ -83,6 +83,42 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-unknown-key")
     }
 
+    /// Skips on a machine with no audio output, where the player's clock does not move.
+    func testPlayingMovesTheSongAndFollowsIt() throws {
+        openSample()
+        let play = app.buttons["play-song"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: play)], timeout: 10)
+        play.tap()
+        let elapsed = app.staticTexts["elapsed-time"]
+        let moving = expectation(for: NSPredicate(format: "label != '0:00'"), evaluatedWith: elapsed)
+        guard XCTWaiter().wait(for: [moving], timeout: 8) == .completed else {
+            throw XCTSkip("This simulator has no audio output")
+        }
+        XCTAssertEqual(play.label, "Pause song")
+        snap("song-screen-playing")
+
+        app.swipeDown()
+        app.swipeUp()
+        let back = app.buttons["back-to-playhead"]
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "Scrolling by hand pauses following")
+        snap("song-screen-back-to-playhead")
+        back.tap()
+        XCTAssertFalse(back.waitForExistence(timeout: 1))
+
+        // By ten seconds the playhead is rows further down, and the tab has scrolled to keep it on screen.
+        let later = expectation(for: NSPredicate(format: "label >= '0:11'"), evaluatedWith: elapsed)
+        wait(for: [later], timeout: 20)
+        XCTAssertTrue(app.descendants(matching: .any)["tab-row-2"].firstMatch.isHittable, "Auto-follow")
+        snap("song-screen-following")
+
+        play.tap()
+        XCTAssertEqual(play.label, "Play song")
+        let paused = elapsed.label
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertEqual(elapsed.label, paused, "Nothing but the player moves song time")
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]

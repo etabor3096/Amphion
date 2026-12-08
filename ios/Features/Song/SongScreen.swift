@@ -1,70 +1,137 @@
 import SwiftUI
 
-/// A Ready song: its header and its tab (US-07).
+/// A Ready song: its header and details, and its tab with synced playback (US-07, US-12).
 struct SongScreen: View {
-    let song: Song
-    let data: TabData
-
-    @State private var instrument: Instrument
+    @State private var player: SongPlayer
+    @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
 
     init(song: Song, data: TabData) {
-        self.song = song
-        self.data = data
         let saved = UserDefaults.standard.string(forKey: Instrument.defaultStorageKey)
-        _instrument = State(initialValue: saved.flatMap(Instrument.init) ?? .guitar)
+        _player = State(
+            initialValue: SongPlayer(song: song, data: data, instrument: saved.flatMap(Instrument.init) ?? .guitar))
     }
 
     var body: some View {
-        let layout = TabLayout(data: data, instrument: instrument)
-        ScrollView {
+        ScrollViewReader { scroll in
+            tab
+                .onUserScroll { if player.isPlaying { player.followPaused = true } }
+                .onChange(of: player.activeRow) { follow(scroll) }
+                .onChange(of: player.followPaused) { follow(scroll) }
+                .onChange(of: player.isPlaying) {
+                    player.tick()
+                    follow(scroll)
+                }
+                .overlay(alignment: .bottom) { backToPlayhead }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { PracticeBar(player: player) }
+        .background { FrameReader(isRunning: player.isPlaying, onFrame: player.tick) }
+        .foregroundStyle(ColorToken.text.color)
+        .background(ColorToken.background.color.ignoresSafeArea())
+        .navigationTitle(player.song.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
+        .task { await player.load() }
+        .onDisappear { player.close() }
+    }
+
+    private var tab: some View {
+        let layout = player.layout
+        let geometry = TabRowGeometry(layout: layout, instrument: player.instrument, textScale: textScale)
+        return ScrollView {
             // Rows are made as they scroll into view, so a long song stays smooth.
             LazyVStack(alignment: .leading, spacing: 18) {
-                SongHeader(song: song)
-                SongDetailsView(details: SongDetail.all(for: data))
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("\(instrument.title) tab")
-                        .amphionType(.subheading)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("tab-heading")
-                    Picker("Instrument", selection: $instrument) {
-                        ForEach(Instrument.allCases) { instrument in
-                            Text(instrument.title).tag(instrument)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("instrument-picker")
-                    if instrument == .guitar {
-                        Text("Guitar means acoustic or electric.")
-                            .amphionType(.caption)
-                            .foregroundStyle(ColorToken.muted.color)
-                    }
-                    if layout.hasNotes {
-                        Text("Each line is a string. Each number is the fret to press (0\u{00A0}=\u{00A0}open\u{00A0}string).")
-                            .amphionType(.body)
-                            .foregroundStyle(ColorToken.muted.color)
-                    }
-                }
+                SongHeader(song: player.song)
+                SongDetailsView(details: SongDetail.all(for: player.data))
+                tabHeading(hasNotes: layout.hasNotes)
                 if layout.hasNotes {
                     ForEach(layout.rows) { row in
-                        TabRowView(row: row, layout: layout, instrument: instrument, beatsPerBar: data.beatsPerBar)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 14))
-                            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(ColorToken.border.color))
-                            // A row of one instrument is never reused for the other.
-                            .id("\(instrument.rawValue)-\(row.id)")
+                        card(for: row, geometry: geometry)
                     }
                 } else {
-                    MissingPart(instrument: instrument)
+                    MissingPart(instrument: player.instrument)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
         }
-        .foregroundStyle(ColorToken.text.color)
-        .background(ColorToken.background.color.ignoresSafeArea())
-        .navigationTitle(song.title)
-        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func card(for row: TabRow, geometry: TabRowGeometry) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14)
+        return TabRowView(row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry)
+            .overlay { PlayheadView(player: player, row: row, geometry: geometry) }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(ColorToken.surface.color, in: shape)
+            .overlay(shape.strokeBorder(ColorToken.border.color))
+            // A row of one instrument is never reused for the other.
+            .id(rowID(row.id))
+    }
+
+    @ViewBuilder
+    private var backToPlayhead: some View {
+        if player.followPaused, player.isPlaying {
+            Button("Back to playhead") { player.followPaused = false }
+                .amphionType(.label)
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 18)
+                .frame(minHeight: 44)
+                .background(ColorToken.primary.color, in: Capsule())
+                .padding(.bottom, 12)
+                .accessibilityIdentifier("back-to-playhead")
+        }
+    }
+
+    private func rowID(_ row: Int) -> String {
+        "\(player.instrument.rawValue)-\(row)"
+    }
+
+    /// Keeps the playhead's row in the upper part of the screen while the song plays.
+    private func follow(_ scroll: ScrollViewProxy) {
+        guard player.isPlaying, !player.followPaused, player.layout.hasNotes else { return }
+        withAnimation(.easeInOut(duration: 0.35)) {
+            scroll.scrollTo(rowID(player.activeRow), anchor: UnitPoint(x: 0.5, y: 0.22))
+        }
+    }
+
+    private func tabHeading(hasNotes: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("\(player.instrument.title) tab")
+                .amphionType(.subheading)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("tab-heading")
+            Picker("Instrument", selection: $player.instrument) {
+                ForEach(Instrument.allCases) { instrument in
+                    Text(instrument.title).tag(instrument)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("instrument-picker")
+            if player.instrument == .guitar {
+                Text("Guitar means acoustic or electric.")
+                    .amphionType(.caption)
+                    .foregroundStyle(ColorToken.muted.color)
+            }
+            if hasNotes {
+                Text("Each line is a string. Each number is the fret to press (0\u{00A0}=\u{00A0}open\u{00A0}string).")
+                    .amphionType(.body)
+                    .foregroundStyle(ColorToken.muted.color)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Calls `action` when the user, not the app, scrolls.
+    @ViewBuilder
+    fileprivate func onUserScroll(_ action: @escaping () -> Void) -> some View {
+        if #available(iOS 18.0, *) {
+            onScrollPhaseChange { _, phase in
+                if phase == .interacting { action() }
+            }
+        } else {
+            simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in action() })
+        }
     }
 }
 

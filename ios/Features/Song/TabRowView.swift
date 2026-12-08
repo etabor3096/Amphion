@@ -3,24 +3,18 @@ import SwiftUI
 /// One row of the tab: bar numbers and chord names on top, then one line per string with fret numbers at their times.
 struct TabRowView: View {
     let row: TabRow
-    let layout: TabLayout
-    let instrument: Instrument
     let beatsPerBar: Int?
 
-    @ScaledMetric(relativeTo: .subheadline) private var scale: CGFloat = 1
+    private var layout: TabLayout { geometry.layout }
+    private var instrument: Instrument { geometry.instrument }
 
-    /// Larger text makes the rows taller, but only so far: a row still has to fit its two bars across the screen.
-    private var factor: CGFloat { min(scale, 1.5) }
-    private var stringSpacing: CGFloat { 24 * factor }
-    private var header: CGFloat { 38 * factor }
-    private var labelWidth: CGFloat { 22 * factor }
-    private var height: CGFloat { header + stringSpacing * CGFloat(instrument.stringLabels.count) }
+    let geometry: TabRowGeometry
 
     var body: some View {
         Canvas { context, size in
             draw(in: context, size: size)
         }
-        .frame(height: height)
+        .frame(height: geometry.height)
         .accessibilityChildren {
             // VoiceOver reads the tab bar by bar (RC-12).
             HStack(spacing: 0) {
@@ -35,9 +29,10 @@ struct TabRowView: View {
     }
 
     private func draw(in context: GraphicsContext, size: CGSize) {
-        let width = size.width - labelWidth
-        func position(_ x: Double) -> CGFloat { labelWidth + width * x }
-        func stringY(_ string: Int) -> CGFloat { header + stringSpacing * (CGFloat(string) - 0.5) }
+        let factor = geometry.factor
+        let labelWidth = geometry.labelWidth
+        func position(_ x: Double) -> CGFloat { geometry.x(fraction: x, width: size.width) }
+        func stringY(_ string: Int) -> CGFloat { geometry.stringY(string) }
 
         let muted = ColorToken.muted.color
         let ink = ColorToken.text.color
@@ -90,8 +85,7 @@ struct TabRowView: View {
             for note in column.notes {
                 guard let string = note.string, let fret = note.fret else { continue }
                 let text = context.resolve(
-                    Text("\(fret)").font(.system(size: 14 * factor, weight: .medium, design: .monospaced))
-                        .foregroundStyle(ink)
+                    Text("\(fret)").font(geometry.noteFont).foregroundStyle(ink)
                 )
                 let textSize = text.measure(in: size)
                 let center = CGPoint(x: x, y: stringY(string))
