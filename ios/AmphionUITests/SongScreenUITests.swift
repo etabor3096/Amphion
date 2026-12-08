@@ -169,6 +169,18 @@ final class SongScreenUITests: XCTestCase {
         XCTAssertEqual(loop.label, "Set loop start (A) at the current bar")
     }
 
+    func testASongWhoseAudioIsNotOnThisPhone() throws {
+        app.terminate()
+        app.launchArguments += ["-uitest-missing-audio"]
+        app.launch()
+        openSample()
+
+        XCTAssertTrue(app.staticTexts["no-audio-message"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["play-song"].isEnabled)
+        XCTAssertEqual(app.staticTexts["tab-heading"].label, "Guitar tab", "The tab still shows")
+        snap("song-screen-no-audio")
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]

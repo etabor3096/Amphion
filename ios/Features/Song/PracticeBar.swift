@@ -6,29 +6,52 @@ struct PracticeBar: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Button {
-                player.togglePlayback()
-            } label: {
-                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 22))
-                    .foregroundStyle(.white)
-                    .frame(width: 56, height: 56)
-                    .background(ColorToken.primary.color, in: Circle())
+            playButton
+            if player.audio == .unavailable {
+                noAudio
+            } else {
+                PlaybackPosition(player: player)
+                    .frame(maxWidth: .infinity)
+                speedMenu
+                loopButton
             }
-            .buttonStyle(.plain)
-            .disabled(player.audio != .ready)
-            .opacity(player.audio == .ready ? 1 : 0.5)
-            .accessibilityLabel(player.isPlaying ? "Pause song" : "Play song")
-            .accessibilityIdentifier("play-song")
-            PlaybackPosition(player: player)
-                .frame(maxWidth: .infinity)
-            speedMenu
-            loopButton
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(ColorToken.surface.color.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { ColorToken.border.color.frame(height: 1) }
+    }
+
+    private var playButton: some View {
+        Button {
+            player.togglePlayback()
+        } label: {
+            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                .font(.system(size: 22))
+                .foregroundStyle(.white)
+                .frame(width: 56, height: 56)
+                .background(ColorToken.primary.color, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(player.audio != .ready)
+        .opacity(player.audio == .ready ? 1 : 0.5)
+        .accessibilityLabel(player.isPlaying ? "Pause song" : "Play song")
+        .accessibilityIdentifier("play-song")
+    }
+
+    /// The tab still shows, but this phone does not have the audio it was made from (RC-19), so nothing plays.
+    private var noAudio: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "iphone")
+                .font(.system(size: 22))
+                .accessibilityHidden(true)
+            Text("Synced playback is only available on the iPhone that recorded or uploaded this song.")
+                .amphionType(.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("no-audio-message")
+        }
+        .foregroundStyle(ColorToken.muted.color)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var loopButton: some View {
