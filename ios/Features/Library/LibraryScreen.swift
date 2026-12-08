@@ -22,6 +22,8 @@ struct LibraryScreen: View {
                         SongCard(song: song, upload: cloud.uploads[song.id], opens: false) {
                             Task { await cloud.retry(song.id) }
                         }
+                        // A container, so the card's identifier doesn't replace those of the status and Retry inside.
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("song-\(song.id)")
                     }
                     ForEach(songs, id: \.song.id) { ready in
