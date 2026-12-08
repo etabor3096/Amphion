@@ -147,7 +147,37 @@ final class RecordUITests: XCTestCase {
         snap("review-named")
 
         make.tap()
-        XCTAssertTrue(app.buttons["record-with-mic"].waitForExistence(timeout: 5), "Make Tab hands off and leaves Review")
+        // Make Tab goes to the Library, where the song is Processing while its audio uploads (P3-05).
+        XCTAssertTrue(app.tabBars.buttons["Library"].isSelected)
+        let status = app.staticTexts.matching(identifier: "song-status").firstMatch
+        XCTAssertTrue(status.waitForExistence(timeout: 5))
+        XCTAssertTrue(status.label.hasPrefix("Processing"))
+        XCTAssertTrue(app.staticTexts["Sunday morning idea"].exists)
+        snap("library-processing")
+    }
+
+    /// A dropped connection shows Retry, never a stuck upload, and Retry sends the kept copy (P3-05).
+    func testAFailedUploadOffersRetry() throws {
+        app.terminate()
+        app.launchArguments += ["-uitest-upload-fails"]
+        app.launch()
+        app.tabBars.buttons["Add Song"].tap()
+        try recordAndOpenReview()
+        let name = app.textFields["song-name"]
+        name.tap()
+        name.typeText("Riff")
+        app.buttons["make-tab"].tap()
+
+        let retry = app.buttons["retry-upload"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["upload-failed"].label.contains("safe on this iPhone"))
+        snap("library-upload-failed")
+        retry.tap()
+        XCTAssertFalse(retry.waitForExistence(timeout: 1))
+        let done = expectation(
+            for: NSPredicate(format: "exists == false"), evaluatedWith: app.descendants(matching: .any)["upload-progress"])
+        wait(for: [done], timeout: 10)
+        XCTAssertFalse(app.buttons["retry-upload"].exists)
     }
 
     func testCancelOnReviewDiscardsTheRecording() throws {

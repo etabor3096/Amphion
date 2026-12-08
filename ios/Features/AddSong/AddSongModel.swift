@@ -24,7 +24,7 @@ final class AddSongModel {
     /// The accepted file or kept recording that the review step is showing. Accepting another deletes it. One still here
     /// when the app quits stays on the phone.
     private(set) var imported: ImportedSong?
-    /// The last draft the user submitted from the review step. The upload step (P3-05) takes it from here.
+    /// The last draft the user submitted from the review step. `SongsModel` uploads it (P3-05).
     private(set) var submitted: SongDraft?
 
     private let makeStore: @Sendable () throws -> LocalAudioStore

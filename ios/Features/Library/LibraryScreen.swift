@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The user's songs. The real list, with live Processing, Ready and Failed states, comes with the cloud work (P7-01);
-/// until then Debug builds list the sample song.
+/// The user's songs, newest first, with their live state (US-06). Opening a Ready song's tab from the cloud comes with
+/// P7-01; Debug builds also list the sample song, which opens.
 struct LibraryScreen: View {
+    @Environment(SongsModel.self) private var cloud
     private let songs: [ReadySong]
 
     init() {
@@ -17,6 +18,12 @@ struct LibraryScreen: View {
         NavigationStack {
             TabScreen(tab: .library) {
                 VStack(spacing: 12) {
+                    ForEach(cloud.songs) { song in
+                        SongCard(song: song, upload: cloud.uploads[song.id], opens: false) {
+                            Task { await cloud.retry(song.id) }
+                        }
+                        .accessibilityIdentifier("song-\(song.id)")
+                    }
                     ForEach(songs, id: \.song.id) { ready in
                         NavigationLink(value: ready) {
                             SongCard(song: ready.song)
@@ -36,6 +43,9 @@ struct LibraryScreen: View {
 
 private struct SongCard: View {
     let song: Song
+    var upload: SongsModel.Upload? = nil
+    var opens = true
+    var onRetry: () -> Void = {}
 
     var body: some View {
         HStack(spacing: 14) {
@@ -48,11 +58,15 @@ private struct SongCard: View {
                 Text("\(song.status.title) · \(SongLength.text(song.duration))")
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
+                    .accessibilityIdentifier("song-status")
+                uploadState
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .foregroundStyle(ColorToken.muted.color)
-                .accessibilityHidden(true)
+            if opens {
+                Image(systemName: "chevron.right")
+                    .foregroundStyle(ColorToken.muted.color)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(14)
         .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 16))
@@ -60,3 +74,34 @@ private struct SongCard: View {
         .contentShape(Rectangle())
     }
 }
+
+extension SongCard {
+    @ViewBuilder
+    fileprivate var uploadState: some View {
+        switch upload {
+        case .sending(let fraction):
+            ProgressView(value: fraction) {
+                Text("Uploading \(Int((fraction * 100).rounded()))%")
+                    .amphionType(.caption)
+                    .foregroundStyle(ColorToken.muted.color)
+            }
+            .tint(ColorToken.primary.color)
+            .accessibilityIdentifier("upload-progress")
+        case .failed(let failure):
+            VStack(alignment: .leading, spacing: 6) {
+                Text(failure.message)
+                    .amphionType(.caption)
+                    .foregroundStyle(ColorToken.error.color)
+                    .accessibilityIdentifier("upload-failed")
+                Button("Retry upload", action: onRetry)
+                    .amphionType(.label)
+                    .foregroundStyle(ColorToken.primary.color)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("retry-upload")
+            }
+        case nil:
+            EmptyView()
+        }
+    }
+}
+

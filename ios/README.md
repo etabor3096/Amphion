@@ -29,21 +29,28 @@ TEST_RUNNER_SCREENSHOT_DIR=/absolute/path/to/folder \
 
 The files are named `<tab>-<look>-after.png`. Move each into its view's folder in `../docs/screenshots/`.
 
-### Sign-in and the Auth emulator
+### Sign-in, songs and the Firebase emulators
 
-Sign-in uses Firebase Auth (Swift package `firebase-ios-sdk`, product `FirebaseAuth`; P2-02). With
-`GoogleService-Info.plist` in `App/` (from Elijah, never committed), the app signs in to the real project. A Debug build
-without it, or launched with `-use-auth-emulator`, signs in to the Firebase Auth emulator on this Mac instead
-(`Services/FirebaseAuthBackend.swift`). Start the emulator before the tests, from `../firebase/` (Node 22, no Java needed):
+Sign-in uses Firebase Auth; song records and uploads use Cloud Firestore and Cloud Storage (Swift package
+`firebase-ios-sdk`, products `FirebaseAuth`, `FirebaseFirestore`, `FirebaseStorage`; P2-02, P3-05). With
+`GoogleService-Info.plist` in `App/` (from Elijah, never committed), the app uses the real project. A Debug build without
+it, or launched with `-use-auth-emulator`, uses the emulators on this Mac instead (`Services/FirebaseSetup.swift`). Start
+them before the tests, from `../firebase/` (Node 22; Firestore and Storage need Java 21 or later):
 
 ```sh
 npm ci
-npx firebase emulators:start --only auth --project demo-amphion
+npx firebase emulators:start --only auth,firestore,storage --project demo-amphion
 ```
 
-`AmphionTests/FirebaseAuthEmulatorTests` and `AmphionUITests/SignInUITests` skip when it is not running, unless
+The emulators enforce the real security rules from `../firebase/`. `AmphionTests/FirebaseAuthEmulatorTests`,
+`AmphionTests/FirebaseSongCloudEmulatorTests` and `AmphionUITests/SignInUITests` skip when they are not running, unless
 `TEST_RUNNER_AMPHION_REQUIRE_AUTH_EMULATOR=1` is set, as CI does. Every other UI test launches with `-uitest-signed-in`
-(Debug builds only, `Services/StandInAuthBackend.swift`), a stand-in signed-in account, so it doesn't need the emulator.
+(Debug builds only, `Services/StandInAuthBackend.swift` and `Services/StandInSongCloud.swift`): a stand-in account and an
+in-memory song list, so it doesn't need the emulators. `-uitest-upload-fails` makes the stand-in's first upload fail.
+
+Make Tab writes the song's record (status Processing) and then uploads the exact local file to `uploads/{uid}/{songId}`
+(`Models/SongsModel.swift`). The Library shows it as Processing with the upload's progress. A failed upload keeps the
+local copy and shows Retry; unfinished uploads are remembered and sent again when the app next opens.
 
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.

@@ -1,0 +1,169 @@
+import XCTest
+
+@testable import Amphion
+
+@MainActor
+final class SongsModelTests: XCTestCase {
+    private var scratch: URL!
+    private var store: LocalAudioStore!
+    private var defaults: UserDefaults!
+    private let suite = "songs-model-tests"
+
+    override func setUp() async throws {
+        scratch = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        store = LocalAudioStore(directory: scratch.appending(path: "store"))
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: scratch)
+    }
+
+    private func model(_ cloud: FakeCloud) -> SongsModel {
+        let store = store!
+        return SongsModel(owner: "ana", cloud: cloud, defaults: defaults, makeStore: { store })
+    }
+
+    private func draft(_ songID: String = "song-1") async throws -> SongDraft {
+        let file = scratch.appending(path: "\(songID).wav")
+        try TestAudio.writeWAV(to: file, seconds: 1, rate: 8_000)
+        let audio = try await store.store(fileAt: file, songID: songID)
+        return try XCTUnwrap(SongDraft(audio: audio, name: "Riff", artist: "", folderID: nil))
+    }
+
+    func testSubmitWritesTheRecordBeforeSendingTheAudio() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        let draft = try await draft()
+
+        await songs.submit(draft)
+
+        XCTAssertEqual(cloud.calls, ["create song-1 Riff", "upload song-1"])
+        XCTAssertNil(songs.uploads["song-1"])
+        XCTAssertTrue(songs.pending.isEmpty)
+    }
+
+    func testAFailedUploadKeepsTheSongForRetry() async throws {
+        let cloud = FakeCloud()
+        cloud.failures = [.offline]
+        let songs = model(cloud)
+
+        await songs.submit(try await draft())
+
+        XCTAssertEqual(songs.uploads["song-1"], .failed(.offline))
+        XCTAssertEqual(songs.pending, ["song-1"])
+
+        await songs.retry("song-1")
+
+        XCTAssertNil(songs.uploads["song-1"])
+        XCTAssertTrue(songs.pending.isEmpty)
+        XCTAssertEqual(cloud.calls, ["create song-1 Riff", "upload song-1", "upload song-1"])
+        XCTAssertEqual(cloud.uploaded.last?.sha256, LocalAudioStore.fingerprintOrNil(cloud.uploaded.last?.url))
+    }
+
+    func testProgressIsShownWhileSending() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        cloud.onProgress = { XCTAssertEqual(songs.uploads["song-1"], .sending(0.5)) }
+        await songs.submit(try await draft())
+        XCTAssertEqual(cloud.progressChecks, 1)
+    }
+
+    func testUnfinishedUploadsAreSentAgainAfterRelaunch() async throws {
+        let cloud = FakeCloud()
+        cloud.failures = [.other]
+        let first = model(cloud)
+        await first.submit(try await draft())
+        XCTAssertEqual(first.pending, ["song-1"])
+
+        let reopened = model(cloud)
+        reopened.start()
+        try await waitUntil { reopened.pending.isEmpty }
+
+        XCTAssertEqual(cloud.calls.filter { $0 == "upload song-1" }.count, 2)
+        XCTAssertTrue(cloud.watching)
+        reopened.stop()
+        XCTAssertFalse(cloud.watching)
+    }
+
+    func testRetryWithoutTheLocalCopyGivesUp() async throws {
+        let cloud = FakeCloud()
+        cloud.failures = [.offline]
+        let songs = model(cloud)
+        await songs.submit(try await draft())
+        try await store.delete(songID: "song-1")
+
+        await songs.retry("song-1")
+
+        XCTAssertNil(songs.uploads["song-1"])
+        XCTAssertTrue(songs.pending.isEmpty)
+    }
+
+    func testTheLiveListComesFromTheCloud() {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        let song = Song(
+            id: "s", title: "Riff", artist: nil, status: .processing, duration: 1, audioSha256: "", createdAt: Date())
+        cloud.send([song])
+        XCTAssertEqual(songs.songs, [song])
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<100 where !condition() {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertTrue(condition())
+    }
+}
+
+extension LocalAudioStore {
+    fileprivate static func fingerprintOrNil(_ url: URL?) -> String? {
+        url.flatMap { try? fingerprint(ofFileAt: $0) }
+    }
+}
+
+@MainActor
+private final class FakeCloud: SongCloud {
+    var calls: [String] = []
+    var failures: [UploadFailure] = []
+    var uploaded: [StoredAudio] = []
+    var onProgress: (() -> Void)?
+    var progressChecks = 0
+    var watching = false
+    private var onChange: (@MainActor ([Song]) -> Void)?
+
+    func createSong(_ draft: SongDraft, owner: String) {
+        calls.append("create \(draft.audio.songID) \(draft.name)")
+    }
+
+    func upload(_ audio: StoredAudio, owner: String, progress: @escaping @MainActor (Double) -> Void)
+        async throws(UploadFailure)
+    {
+        calls.append("upload \(audio.songID)")
+        uploaded.append(audio)
+        progress(0.5)
+        if let onProgress {
+            onProgress()
+            progressChecks += 1
+        }
+        if !failures.isEmpty { throw failures.removeFirst() }
+    }
+
+    func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {
+        watching = true
+        self.onChange = onChange
+        return Watch { [weak self] in self?.watching = false }
+    }
+
+    func send(_ songs: [Song]) { onChange?(songs) }
+
+    private final class Watch: SongWatch {
+        let onStop: () -> Void
+        init(onStop: @escaping () -> Void) { self.onStop = onStop }
+        func stop() { onStop() }
+    }
+}

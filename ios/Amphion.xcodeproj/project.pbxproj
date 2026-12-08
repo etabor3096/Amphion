@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		A00000000000000000000202 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000201 /* FirebaseAuth */; };
+		A00000000000000000000204 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000203 /* FirebaseFirestore */; };
+		A00000000000000000000206 /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000205 /* FirebaseStorage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -49,6 +51,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A00000000000000000000202 /* FirebaseAuth in Frameworks */,
+				A00000000000000000000204 /* FirebaseFirestore in Frameworks */,
+				A00000000000000000000206 /* FirebaseStorage in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -118,6 +122,8 @@
 			name = Amphion;
 			packageProductDependencies = (
 				A00000000000000000000201 /* FirebaseAuth */,
+				A00000000000000000000203 /* FirebaseFirestore */,
+				A00000000000000000000205 /* FirebaseStorage */,
 			);
 			productName = Amphion;
 			productReference = A00000000000000000000001 /* Amphion.app */;
@@ -506,6 +512,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A00000000000000000000200 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAuth;
+		};
+		A00000000000000000000203 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000000000000000000200 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
+		};
+		A00000000000000000000205 /* FirebaseStorage */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A00000000000000000000200 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseStorage;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

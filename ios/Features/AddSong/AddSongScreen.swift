@@ -2,6 +2,10 @@ import SwiftUI
 
 /// Recording with the microphone (US-04) or importing an audio file (US-05).
 struct AddSongScreen: View {
+    /// Called once a song is submitted, to show it in the Library.
+    var onSubmitted: () -> Void = {}
+
+    @Environment(SongsModel.self) private var songs
     @State private var model = AddSongModel()
     @State private var isPicking = false
     /// The Record screen's state while it is open.
@@ -15,7 +19,11 @@ struct AddSongScreen: View {
                 suggestedName: imported.isRecording ? "" : imported.name,
                 isRecording: imported.isRecording,
                 folders: [],
-                onSubmit: { draft in model.submit(draft) },
+                onSubmit: { draft in
+                    model.submit(draft)
+                    Task { await songs.submit(draft) }
+                    onSubmitted()
+                },
                 onCancel: { Task { await model.discardImported() } }
             )
             .id(imported.audio.songID)

@@ -1,5 +1,4 @@
 import FirebaseAuth
-import FirebaseCore
 import Foundation
 
 /// Email and password sign-in through Firebase Auth (US-01, RC-01). Firebase keeps the password; the app never stores it
@@ -75,49 +74,5 @@ final class FirebaseAuthBackend: AuthBackend {
         case .networkError: return .offline
         default: return .other
         }
-    }
-}
-
-/// Starts Firebase once, when the app launches.
-enum FirebaseSetup {
-    /// The project the local Auth emulator serves. A `demo-` project never reaches a real Firebase project.
-    static let emulatorProjectID = "demo-amphion"
-    static let emulatorPort = 9099
-    /// The emulator listens on IPv4 only, so this avoids trying `localhost`'s IPv6 address first.
-    static let emulatorHost = "127.0.0.1"
-
-    /// True when sign-in goes to the Auth emulator on this Mac instead of the real project.
-    static var usesEmulator: Bool {
-        #if DEBUG
-        // `GoogleService-Info.plist` is kept out of git (RC-06, OD-03), so a debug build without it, such as in CI,
-        // uses the emulator.
-        ProcessInfo.processInfo.arguments.contains("-use-auth-emulator")
-            || Bundle.main.url(forResource: "GoogleService-Info", withExtension: "plist") == nil
-        #else
-        false
-        #endif
-    }
-
-    @MainActor private static var configured: Auth?
-
-    /// Firebase Auth, set up on first use: the real project from `GoogleService-Info.plist`, or the emulator.
-    @MainActor
-    static func configure() -> Auth {
-        if let configured { return configured }
-        if FirebaseApp.app() == nil {
-            if usesEmulator {
-                // Placeholder client settings: the emulator checks none of them.
-                let options = FirebaseOptions(googleAppID: "1:000000000000:ios:0000000000000000", gcmSenderID: "000000000000")
-                options.apiKey = "emulator-only"
-                options.projectID = emulatorProjectID
-                FirebaseApp.configure(options: options)
-            } else {
-                FirebaseApp.configure()
-            }
-        }
-        let auth = Auth.auth()
-        if usesEmulator { auth.useEmulator(withHost: emulatorHost, port: emulatorPort) }
-        configured = auth
-        return auth
     }
 }
