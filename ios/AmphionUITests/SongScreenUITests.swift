@@ -119,6 +119,25 @@ final class SongScreenUITests: XCTestCase {
         XCTAssertEqual(elapsed.label, paused, "Nothing but the player moves song time")
     }
 
+    func testTappingABarPlaysFromThereAndTheSliderMovesTheSong() throws {
+        openSample()
+        let play = app.buttons["play-song"]
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: play)], timeout: 10)
+        let elapsed = app.staticTexts["elapsed-time"]
+
+        // The right-hand bar of the first row starts at 2.75 s.
+        app.descendants(matching: .any)["tab-row-0"].firstMatch
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.6)).tap()
+        XCTAssertEqual(play.label, "Pause song", "A tap starts playing")
+        XCTAssertGreaterThanOrEqual(elapsed.label, "0:02")
+        play.tap()
+
+        app.sliders["song-position"].adjust(toNormalizedSliderPosition: 0.8)
+        XCTAssertGreaterThanOrEqual(elapsed.label, "0:14")
+        XCTAssertEqual(play.label, "Play song", "A paused song stays paused after scrubbing")
+        snap("song-screen-scrubbed")
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]

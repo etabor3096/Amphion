@@ -37,10 +37,21 @@ private struct PlaybackPosition: View {
     var body: some View {
         let elapsed = SongLength.clock(player.time)
         let total = SongLength.clock(player.data.duration)
-        VStack(spacing: 6) {
-            ProgressView(value: min(player.time / max(player.data.duration, 0.1), 1))
-                .tint(ColorToken.primary.color)
-                .accessibilityHidden(true)
+        VStack(spacing: 2) {
+            Slider(
+                value: Binding(
+                    get: { min(player.time, player.data.duration) },
+                    set: { player.scrub(to: $0) }
+                ),
+                in: 0...max(player.data.duration, 0.1)
+            ) { editing in
+                editing ? player.beginScrub() : player.endScrub()
+            }
+            .tint(ColorToken.primary.color)
+            .disabled(player.audio != .ready)
+            .accessibilityLabel("Song position")
+            .accessibilityValue("\(elapsed) of \(total)")
+            .accessibilityIdentifier("song-position")
             HStack {
                 Text(elapsed).accessibilityIdentifier("elapsed-time")
                 Spacer()

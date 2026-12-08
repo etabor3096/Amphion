@@ -17,6 +17,7 @@ struct SongScreen: View {
                 .onUserScroll { if player.isPlaying { player.followPaused = true } }
                 .onChange(of: player.activeRow) { follow(scroll) }
                 .onChange(of: player.followPaused) { follow(scroll) }
+                .onChange(of: player.jumps) { scrollToPlayhead(scroll) }
                 .onChange(of: player.isPlaying) {
                     player.tick()
                     follow(scroll)
@@ -58,7 +59,10 @@ struct SongScreen: View {
 
     private func card(for row: TabRow, geometry: TabRowGeometry) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14)
-        return TabRowView(row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry)
+        return TabRowView(
+            row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry,
+            onJump: { player.jump(to: $0) }
+        )
             .overlay { PlayheadView(player: player, row: row, geometry: geometry) }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -88,7 +92,12 @@ struct SongScreen: View {
 
     /// Keeps the playhead's row in the upper part of the screen while the song plays.
     private func follow(_ scroll: ScrollViewProxy) {
-        guard player.isPlaying, !player.followPaused, player.layout.hasNotes else { return }
+        guard player.isPlaying, !player.followPaused else { return }
+        scrollToPlayhead(scroll)
+    }
+
+    private func scrollToPlayhead(_ scroll: ScrollViewProxy) {
+        guard player.layout.hasNotes else { return }
         withAnimation(.easeInOut(duration: 0.35)) {
             scroll.scrollTo(rowID(player.activeRow), anchor: UnitPoint(x: 0.5, y: 0.22))
         }
