@@ -22,11 +22,48 @@ struct PracticeBar: View {
             .accessibilityIdentifier("play-song")
             PlaybackPosition(player: player)
                 .frame(maxWidth: .infinity)
+            speedMenu
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(ColorToken.surface.color.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { ColorToken.border.color.frame(height: 1) }
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            Picker("Speed", selection: Binding(get: { player.speed }, set: { player.setSpeed($0) })) {
+                ForEach(SongPlayer.speeds, id: \.self) { percent in
+                    Text("\(percent)%").tag(percent)
+                }
+            }
+        } label: {
+            ToolLabel(text: "\(player.speed)%", isOn: player.speed != 100)
+        }
+        .disabled(player.audio != .ready)
+        .accessibilityLabel("Speed")
+        .accessibilityValue("\(player.speed)%")
+        .accessibilityIdentifier("speed-menu")
+    }
+}
+
+/// A small square button in the practice bar.
+struct ToolLabel: View {
+    let text: String
+    let isOn: Bool
+
+    var body: some View {
+        Text(text)
+            .amphionType(.notation)
+            .foregroundStyle(isOn ? Color.white : ColorToken.primary.color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(width: 50, height: 48)
+            .background(
+                isOn ? ColorToken.primary.color : ColorToken.primary.color.opacity(0.1),
+                in: RoundedRectangle(cornerRadius: 12)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ColorToken.primary.color.opacity(0.35)))
     }
 }
 
