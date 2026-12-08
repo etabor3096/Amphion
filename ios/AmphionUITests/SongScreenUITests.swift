@@ -151,6 +151,24 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-half-speed")
     }
 
+    func testSettingAndClearingALoop() throws {
+        openSample()
+        let loop = app.buttons["ab-loop"]
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: loop)], timeout: 10)
+        XCTAssertEqual(loop.label, "Set loop start (A) at the current bar")
+        loop.tap()
+        XCTAssertEqual(loop.label, "Set loop end (B) at the current bar")
+        Thread.sleep(forTimeInterval: 1)
+        snap("song-screen-loop-start")
+        loop.tap()
+        XCTAssertEqual(loop.label, "Clear loop")
+        // Let the button finish changing before the picture.
+        Thread.sleep(forTimeInterval: 1)
+        snap("song-screen-loop")
+        loop.tap()
+        XCTAssertEqual(loop.label, "Set loop start (A) at the current bar")
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]

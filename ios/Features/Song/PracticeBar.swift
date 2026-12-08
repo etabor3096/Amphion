@@ -5,7 +5,7 @@ struct PracticeBar: View {
     let player: SongPlayer
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 10) {
             Button {
                 player.togglePlayback()
             } label: {
@@ -23,11 +23,29 @@ struct PracticeBar: View {
             PlaybackPosition(player: player)
                 .frame(maxWidth: .infinity)
             speedMenu
+            loopButton
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(ColorToken.surface.color.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { ColorToken.border.color.frame(height: 1) }
+    }
+
+    private var loopButton: some View {
+        Button {
+            player.toggleLoop()
+        } label: {
+            ToolLabel(text: player.loopStart == nil ? "A-B" : "Set B", isOn: player.loop != nil)
+        }
+        .buttonStyle(.plain)
+        .disabled(player.audio != .ready)
+        .accessibilityLabel(
+            player.loop != nil
+                ? "Clear loop"
+                : player.loopStart == nil
+                    ? "Set loop start (A) at the current bar" : "Set loop end (B) at the current bar"
+        )
+        .accessibilityIdentifier("ab-loop")
     }
 
     private var speedMenu: some View {

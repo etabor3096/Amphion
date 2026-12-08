@@ -95,6 +95,12 @@ struct TabLayout: Equatable, Sendable {
         Self.index(at: time, in: rows)
     }
 
+    /// The bar that holds a song time.
+    func bar(at time: Double) -> TabBar {
+        let bars = rows[rowIndex(at: time)].bars
+        return bars.first { time < $0.end } ?? bars[bars.count - 1]
+    }
+
     /// Where a song time falls across its row: 0 is the row's left edge, 1 its right.
     func x(of time: Double, in row: TabRow) -> Double {
         let offset = row.bars.firstIndex { time < $0.end } ?? row.bars.count - 1
