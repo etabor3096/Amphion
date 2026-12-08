@@ -108,16 +108,6 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
 }
 
 extension Emulator {
-    static func requireRunning(port: Int) async throws {
-        var request = URLRequest(url: URL(string: "http://\(FirebaseSetup.emulatorHost):\(port)")!)
-        request.timeoutInterval = 15
-        if (try? await URLSession.shared.data(for: request)) != nil { return }
-        if ProcessInfo.processInfo.environment["AMPHION_REQUIRE_AUTH_EMULATOR"] != nil {
-            XCTFail("No emulator is running on port \(port).")
-        }
-        throw XCTSkip("No emulator is running on port \(port).")
-    }
-
     /// A Firestore document's fields, read past the security rules as the emulator's admin. The app queues its writes,
     /// so this waits up to 10 s for the document to reach the server.
     static func firestoreDocument(_ path: String) async throws -> [String: [String: Any]] {
