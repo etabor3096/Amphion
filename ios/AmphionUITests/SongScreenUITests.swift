@@ -113,7 +113,8 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-following")
 
         play.tap()
-        XCTAssertEqual(play.label, "Play song")
+        // A slow runner can take a moment to redraw the button.
+        wait(for: [expectation(for: NSPredicate(format: "label == 'Play song'"), evaluatedWith: play)], timeout: 5)
         let paused = elapsed.label
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(elapsed.label, paused, "Nothing but the player moves song time")

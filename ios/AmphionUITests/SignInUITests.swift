@@ -9,8 +9,8 @@ final class SignInUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
-        var request = URLRequest(url: URL(string: "http://localhost:9099")!)
-        request.timeoutInterval = 2
+        var request = URLRequest(url: URL(string: "http://127.0.0.1:9099")!)
+        request.timeoutInterval = 15
         if (try? await URLSession.shared.data(for: request)) == nil {
             if ProcessInfo.processInfo.environment["AMPHION_REQUIRE_AUTH_EMULATOR"] != nil {
                 XCTFail("The Auth emulator is not running on port 9099.")
