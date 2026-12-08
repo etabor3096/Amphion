@@ -31,6 +31,7 @@ struct SongScreen: View {
         .navigationTitle(player.song.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .keepsScreenAwake(player.isPlaying)
         .task { await player.load() }
         .onDisappear { player.close() }
     }
@@ -63,6 +64,7 @@ struct SongScreen: View {
             row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry,
             onJump: { player.jump(to: $0) }
         )
+            .overlay { LoopMarksView(player: player, row: row, geometry: geometry) }
             .overlay { PlayheadView(player: player, row: row, geometry: geometry) }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)

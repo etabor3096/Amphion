@@ -3,6 +3,22 @@ import Observation
 import QuartzCore
 import os
 
+/// How the player's own count of what it has played maps onto song time, with or without a loop.
+struct PlaybackTimeline: Equatable, Sendable {
+    /// The song time of the first thing scheduled.
+    var start: TimeInterval = 0
+    /// Playback that starts before the end of the loop goes back to its start each time it gets there.
+    var loop: Range<TimeInterval>?
+
+    func songTime(played: TimeInterval) -> TimeInterval {
+        let played = max(played, 0)
+        guard let loop, start < loop.upperBound else { return start + played }
+        let first = loop.upperBound - start
+        if played < first { return start + played }
+        return loop.lowerBound + (played - first).truncatingRemainder(dividingBy: loop.upperBound - loop.lowerBound)
+    }
+}
+
 /// Plays a song's local file and is the app's one source of song time (RC-18, DD-14, rule A1).
 ///
 /// Song time comes from the player's own render time: how many of the file's frames it has handed to the output, and the
@@ -28,6 +44,12 @@ final class PlaybackEngine {
     /// 1 is the song's own speed.
     private(set) var rate = 1.0
 
+    /// The part being repeated (US-14), or `nil`.
+    private(set) var loop: Range<TimeInterval>?
+
+    /// The user's correction on top of the delay iOS reports for the headphones or speaker, in seconds of real time.
+    var extraDelay: TimeInterval = 0
+
     private let file: AVAudioFile
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
@@ -35,8 +57,8 @@ final class PlaybackEngine {
     private let usesAudioSession: Bool
     /// Where playback is when it is not playing.
     private var position: TimeInterval = 0
-    /// The song time of the first frame of what is scheduled on the player.
-    private var scheduledFrom: TimeInterval = 0
+    /// What is scheduled on the player.
+    private var timeline = PlaybackTimeline()
     /// The last time read from the player. iOS stops the engine by itself when the audio hardware changes, and a
     /// stopped player has no render time, so this is where the song was.
     @ObservationIgnored private var lastHeard: TimeInterval = 0
@@ -79,14 +101,19 @@ final class PlaybackEngine {
             seconds += min(since, Self.longestReach) * rate
         }
         if rate != 1 { seconds -= Self.stretchLead }
-        lastHeard = min(max(scheduledFrom + seconds, scheduledFrom), duration)
-        return lastHeard
+        // The sound reaches the ear this much later than it leaves the player, mostly on wireless headphones.
+        let outputDelay = usesAudioSession ? AVAudioSession.sharedInstance().outputLatency : 0
+        let delay = outputDelay + extraDelay
+        // Where to carry on from after a pause: never past what the player has sent, or audio would be skipped when the
+        // user's adjustment moves the highlight earlier.
+        lastHeard = min(timeline.songTime(played: seconds - max(delay, 0) * rate), duration)
+        return min(timeline.songTime(played: seconds - delay * rate), duration)
     }
 
     func play() {
         guard !isPlaying, !isClosed else { return }
-        // Play at the end starts the song again.
-        if position >= duration - 0.05 { position = 0 }
+        // Play at the end starts the song, or the loop, again.
+        if position >= duration - 0.05 { position = loop?.lowerBound ?? 0 }
         resume()
     }
 
@@ -106,7 +133,9 @@ final class PlaybackEngine {
 
     func pause() {
         guard isPlaying else { return }
-        position = currentSongTime()
+        // Reading the clock brings `lastHeard` up to now.
+        _ = currentSongTime()
+        position = lastHeard
         halt()
         engine.pause()
     }
@@ -135,6 +164,21 @@ final class PlaybackEngine {
             engine.stop()
             connect(stretched: new != 1)
         }
+        if wasPlaying { resume() }
+    }
+
+    /// Repeats a part of the song until cleared with `nil`. The audio goes back to the start of the part with no gap.
+    func setLoop(_ new: Range<TimeInterval>?) {
+        // Kept inside the audio. A part that lies wholly outside it is no loop.
+        let new = new.flatMap { part -> Range<TimeInterval>? in
+            let start = min(max(part.lowerBound, 0), duration)
+            let end = min(max(part.upperBound, 0), duration)
+            return start < end ? start..<end : nil
+        }
+        guard new != loop else { return }
+        let wasPlaying = isPlaying
+        if wasPlaying { pause() }
+        loop = new
         if wasPlaying { resume() }
     }
 
@@ -177,8 +221,7 @@ final class PlaybackEngine {
 
     private func start() throws {
         let frame = AVAudioFramePosition((position * sampleRate).rounded())
-        let remaining = file.length - frame
-        guard remaining > 0 else { return }
+        guard file.length - frame > 0 else { return }
         if usesAudioSession {
             try AVAudioSession.sharedInstance().setCategory(.playback)
             try AVAudioSession.sharedInstance().setActive(true)
@@ -187,17 +230,51 @@ final class PlaybackEngine {
         if !engine.isRunning { try engine.start() }
 
         generation += 1
+        timeline = PlaybackTimeline(start: Double(frame) / sampleRate, loop: nil)
+        if let loop, case let end = self.frame(at: loop.upperBound), frame < end {
+            try schedule(loop, from: frame, to: end)
+        } else {
+            schedule(from: frame)
+        }
+        lastHeard = timeline.start
+        player.play()
+        isPlaying = true
+    }
+
+    private func frame(at time: TimeInterval) -> AVAudioFramePosition {
+        min(AVAudioFramePosition((time * sampleRate).rounded()), file.length)
+    }
+
+    /// The rest of the song, once.
+    private func schedule(from frame: AVAudioFramePosition) {
         let current = generation
-        scheduledFrom = Double(frame) / sampleRate
-        lastHeard = scheduledFrom
         player.scheduleSegment(
-            file, startingFrame: frame, frameCount: AVAudioFrameCount(remaining), at: nil,
+            file, startingFrame: frame, frameCount: AVAudioFrameCount(file.length - frame), at: nil,
             completionCallbackType: .dataPlayedBack
         ) { [weak self] _ in
             Task { @MainActor in self?.reachedEnd(of: current) }
         }
-        player.play()
-        isPlaying = true
+    }
+
+    /// From `frame` to the end of the loop, then the loop over and over. Both are queued up front, so the player runs
+    /// from one into the next without a gap.
+    private func schedule(
+        _ loop: Range<TimeInterval>, from frame: AVAudioFramePosition, to end: AVAudioFramePosition
+    ) throws {
+        let first = self.frame(at: loop.lowerBound)
+        let length = AVAudioFrameCount(max(end - first, 1))
+        // Read through a file of its own, so it doesn't move the position of the one being played.
+        let source = try AVAudioFile(forReading: file.url)
+        source.framePosition = first
+        guard let repeated = AVAudioPCMBuffer(pcmFormat: source.processingFormat, frameCapacity: length) else {
+            return schedule(from: frame)
+        }
+        try source.read(into: repeated, frameCount: length)
+
+        timeline.loop = Double(first) / sampleRate..<Double(end) / sampleRate
+        player.scheduleSegment(
+            file, startingFrame: frame, frameCount: AVAudioFrameCount(end - frame), at: nil, completionHandler: nil)
+        player.scheduleBuffer(repeated, at: nil, options: .loops, completionHandler: nil)
     }
 
     private func halt() {

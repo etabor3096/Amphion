@@ -45,6 +45,11 @@ final class SongPlayer {
     /// Kept here so the choice survives the engine being reopened.
     private(set) var speed = 100
 
+    /// The part being repeated.
+    private(set) var loop: Range<TimeInterval>?
+    /// The bar chosen as A, while the user has not yet chosen B.
+    private(set) var loopStart: TabBar?
+
     var isPlaying: Bool { engine?.isPlaying ?? false }
 
     private let makeStore: @Sendable () throws -> LocalAudioStore
@@ -77,7 +82,9 @@ final class SongPlayer {
             // The screen may have closed while the file was being checked.
             guard !Task.isCancelled else { return }
             let engine = try PlaybackEngine(url: stored.url)
+            engine.extraDelay = SoundDelay.seconds()
             engine.setRate(Double(speed) / 100)
+            engine.setLoop(loop)
             engine.seek(to: time)
             self.engine = engine
             audio = .ready
@@ -109,6 +116,26 @@ final class SongPlayer {
     func setSpeed(_ percent: Int) {
         speed = percent
         engine?.setRate(Double(percent) / 100)
+        tick()
+    }
+
+    /// The A-B button: the first press marks the current bar as A, the second marks it as B and starts repeating from
+    /// A to B, and the third clears the loop.
+    func toggleLoop() {
+        guard let engine else { return }
+        tick()
+        let bar = layout.bar(at: time)
+        if loop != nil {
+            loop = nil
+        } else if let first = loopStart {
+            // B may be chosen earlier in the song than A.
+            loop = min(first.start, bar.start)..<max(first.end, bar.end)
+            loopStart = nil
+        } else {
+            loopStart = bar
+            return
+        }
+        engine.setLoop(loop)
         tick()
     }
 

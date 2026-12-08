@@ -1,10 +1,28 @@
 rules_version = '2';
 
-// Deny by default (RC-01, RC-02, ARCHITECTURE.md rule A6). Nothing is allowed until P2-04 adds the owner-only rules.
+// Owner only (RC-01, RC-02, ARCHITECTURE.md rule A6). Anything not matched here is denied.
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{allPaths=**} {
-      allow read, write: if false;
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // A song's audio, kept only while it is processed (RC-03). The app sends it and never reads it back; the processing
+    // service reads and deletes it. 150 MB holds the longest accepted song as a 96 kHz, 24-bit stereo WAV (RC-07).
+    match /uploads/{uid}/{songId} {
+      allow create, update: if isOwner(uid)
+        && request.resource.size > 0
+        && request.resource.size <= 150 * 1024 * 1024
+        && request.resource.contentType.matches('audio/(mpeg|mp4|x-m4a|wav|x-wav)');
+      allow delete: if isOwner(uid);
+    }
+
+    // A song's own picture, at most 1 MB (RC-17).
+    match /artwork/{uid}/{songId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.size <= 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|heic)');
     }
   }
 }

@@ -151,6 +151,46 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-half-speed")
     }
 
+    func testSettingAndClearingALoop() throws {
+        openSample()
+        let loop = app.buttons["ab-loop"]
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: loop)], timeout: 10)
+        XCTAssertEqual(loop.label, "Set loop start (A) at the current bar")
+        loop.tap()
+        XCTAssertEqual(loop.label, "Set loop end (B) at the current bar")
+        Thread.sleep(forTimeInterval: 1)
+        snap("song-screen-loop-start")
+        loop.tap()
+        XCTAssertEqual(loop.label, "Clear loop")
+        // Let the button finish changing before the picture.
+        Thread.sleep(forTimeInterval: 1)
+        snap("song-screen-loop")
+        loop.tap()
+        XCTAssertEqual(loop.label, "Set loop start (A) at the current bar")
+    }
+
+    func testASongWhoseAudioIsNotOnThisPhone() throws {
+        app.terminate()
+        app.launchArguments += ["-uitest-missing-audio"]
+        app.launch()
+        openSample()
+
+        XCTAssertTrue(app.staticTexts["no-audio-message"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["play-song"].isEnabled)
+        XCTAssertEqual(app.staticTexts["tab-heading"].label, "Guitar tab", "The tab still shows")
+        snap("song-screen-no-audio")
+    }
+
+    func testTheSoundDelaySetting() {
+        app.tabBars.buttons["Settings"].tap()
+        let slider = app.sliders["sound-delay"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.adjust(toNormalizedSliderPosition: 0.75)
+        XCTAssertNotEqual(slider.value as? String, "0 ms")
+        snap("settings-sound-delay")
+        slider.adjust(toNormalizedSliderPosition: 0.5)
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]
