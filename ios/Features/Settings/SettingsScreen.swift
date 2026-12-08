@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsScreen: View {
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @AppStorage(Instrument.defaultStorageKey) private var instrument = Instrument.guitar
+    @Environment(AuthSession.self) private var session
+    @State private var signOutFailure: AuthFailure?
 
     @AppStorage(SoundDelay.storageKey) private var soundDelay = 0.0
 
@@ -43,6 +45,33 @@ struct SettingsScreen: View {
                 Text("If the highlight runs ahead of what you hear, move this to the right. If it lags, move it left.")
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
+            }
+            SettingsCard(title: "Account") {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let name = session.account?.displayName, !name.isEmpty {
+                        Text(name).amphionType(.bodyLarge)
+                    }
+                    if let email = session.account?.email {
+                        Text(email)
+                            .amphionType(.body)
+                            .foregroundStyle(ColorToken.muted.color)
+                            .accessibilityIdentifier("account-email")
+                    }
+                }
+                if let signOutFailure {
+                    Text(signOutFailure.message)
+                        .amphionType(.body)
+                        .foregroundStyle(ColorToken.error.color)
+                }
+                Button("Sign out") {
+                    do throws(AuthFailure) {
+                        try session.signOut()
+                    } catch {
+                        signOutFailure = error
+                    }
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityIdentifier("sign-out")
             }
         }
     }

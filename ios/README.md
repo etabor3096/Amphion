@@ -29,6 +29,22 @@ TEST_RUNNER_SCREENSHOT_DIR=/absolute/path/to/folder \
 
 The files are named `<tab>-<look>-after.png`. Move each into its view's folder in `../docs/screenshots/`.
 
+### Sign-in and the Auth emulator
+
+Sign-in uses Firebase Auth (Swift package `firebase-ios-sdk`, product `FirebaseAuth`; P2-02). With
+`GoogleService-Info.plist` in `App/` (from Elijah, never committed), the app signs in to the real project. A Debug build
+without it, or launched with `-use-auth-emulator`, signs in to the Firebase Auth emulator on this Mac instead
+(`Services/FirebaseAuthBackend.swift`). Start the emulator before the tests, from `../firebase/` (Node 22, no Java needed):
+
+```sh
+npm ci
+npx firebase emulators:start --only auth --project demo-amphion
+```
+
+`AmphionTests/FirebaseAuthEmulatorTests` and `AmphionUITests/SignInUITests` skip when it is not running, unless
+`TEST_RUNNER_AMPHION_REQUIRE_AUTH_EMULATOR=1` is set, as CI does. Every other UI test launches with `-uitest-signed-in`
+(Debug builds only, `Services/StandInAuthBackend.swift`), a stand-in signed-in account, so it doesn't need the emulator.
+
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
 It replaces the microphone only: the permission prompt, the screens and the local audio store are real. The same tests save

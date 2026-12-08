@@ -5,7 +5,7 @@ final class SongScreenUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication()
+        app = XCUIApplication.signedIn()
         app.launch()
     }
 
@@ -37,7 +37,7 @@ final class SongScreenUITests: XCTestCase {
 
     func testASongWithNoBassSaysSo() {
         app.terminate()
-        app.launchArguments = ["-uitest-no-bass"]
+        app.launchArguments += ["-uitest-no-bass"]
         app.launch()
         openSample()
         app.segmentedControls["instrument-picker"].buttons["Bass"].tap()
@@ -75,7 +75,7 @@ final class SongScreenUITests: XCTestCase {
 
     func testAMissingKeyIsUnknown() {
         app.terminate()
-        app.launchArguments = ["-uitest-no-key"]
+        app.launchArguments += ["-uitest-no-key"]
         app.launch()
         openSample()
         XCTAssertEqual(app.buttons["detail-key"].label, "Key: Unknown")
@@ -113,7 +113,8 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-following")
 
         play.tap()
-        XCTAssertEqual(play.label, "Play song")
+        // A slow runner can take a moment to redraw the button.
+        wait(for: [expectation(for: NSPredicate(format: "label == 'Play song'"), evaluatedWith: play)], timeout: 5)
         let paused = elapsed.label
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertEqual(elapsed.label, paused, "Nothing but the player moves song time")
