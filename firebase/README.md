@@ -22,8 +22,8 @@ That starts the Firestore and Storage emulators with the offline project ID `dem
 off any real Firebase project), runs `vitest` against them and shuts them down. No account, login or key is needed.
 `npm test` alone runs the same tests but needs emulators already running on the ports in `firebase.json`.
 
-- `firestore.rules` and `storage.rules` deny every read and write. P2-04 adds the owner-only rules and their tests.
-- `test/rules.test.js` checks that an unauthenticated user and a signed-in user are both denied, for reads and writes.
-  Change a rule to `if true` and all of them fail.
+- `firestore.rules` and `storage.rules` allow a signed-in user their own data only, within the limits in `SCHEMA.md`.
+- `test/rules.test.js` checks what the owner may do, and that a second user and a signed-out visitor are refused
+  everything.
 - The Auth and Functions emulators have ports in `firebase.json`; no test uses them yet, and there is no Functions source.
 - Nothing here deploys. CI runs this as job `firebase-tests` (`.github/workflows/firebase-tests.yml`) on PRs into `dev`.
