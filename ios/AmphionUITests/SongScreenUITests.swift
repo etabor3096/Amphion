@@ -5,7 +5,7 @@ final class SongScreenUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication()
+        app = XCUIApplication.signedIn()
         app.launch()
     }
 
@@ -37,7 +37,7 @@ final class SongScreenUITests: XCTestCase {
 
     func testASongWithNoBassSaysSo() {
         app.terminate()
-        app.launchArguments = ["-uitest-no-bass"]
+        app.launchArguments += ["-uitest-no-bass"]
         app.launch()
         openSample()
         app.segmentedControls["instrument-picker"].buttons["Bass"].tap()
@@ -75,7 +75,7 @@ final class SongScreenUITests: XCTestCase {
 
     func testAMissingKeyIsUnknown() {
         app.terminate()
-        app.launchArguments = ["-uitest-no-key"]
+        app.launchArguments += ["-uitest-no-key"]
         app.launch()
         openSample()
         XCTAssertEqual(app.buttons["detail-key"].label, "Key: Unknown")

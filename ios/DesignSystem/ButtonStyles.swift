@@ -31,3 +31,21 @@ struct QuietButtonStyle: ButtonStyle {
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
+
+/// The demo's second-level button: raised surface, border, text color (`.button-secondary` in `demo/src/index.css`).
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .amphionType(.label)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(ColorToken.text.color)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(ColorToken.surfaceRaised.color, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder((configuration.isPressed ? ColorToken.secondary : ColorToken.border).color)
+            )
+    }
+}

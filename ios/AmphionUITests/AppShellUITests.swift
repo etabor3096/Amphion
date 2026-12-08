@@ -3,7 +3,7 @@ import XCTest
 /// Drives the running app: tab switching and the Appearance setting (P2-01).
 @MainActor
 final class AppShellUITests: XCTestCase {
-    private let app = XCUIApplication()
+    private let app = XCUIApplication.signedIn()
     private let tabs = ["Library", "Add Song", "Settings"]
     /// The demo's background colors, as drawn on screen.
     private let lightBackground = [0xF7, 0xF4, 0xEE]

@@ -3,6 +3,8 @@ import SwiftUI
 struct SettingsScreen: View {
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @AppStorage(Instrument.defaultStorageKey) private var instrument = Instrument.guitar
+    @Environment(AuthSession.self) private var session
+    @State private var signOutFailure: AuthFailure?
 
     var body: some View {
         TabScreen(tab: .settings) {
@@ -25,6 +27,33 @@ struct SettingsScreen: View {
                 Text("Songs open on this tab. You can switch on any song.")
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
+            }
+            SettingsCard(title: "Account") {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let name = session.account?.displayName, !name.isEmpty {
+                        Text(name).amphionType(.bodyLarge)
+                    }
+                    if let email = session.account?.email {
+                        Text(email)
+                            .amphionType(.body)
+                            .foregroundStyle(ColorToken.muted.color)
+                            .accessibilityIdentifier("account-email")
+                    }
+                }
+                if let signOutFailure {
+                    Text(signOutFailure.message)
+                        .amphionType(.body)
+                        .foregroundStyle(ColorToken.error.color)
+                }
+                Button("Sign out") {
+                    do throws(AuthFailure) {
+                        try session.signOut()
+                    } catch {
+                        signOutFailure = error
+                    }
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityIdentifier("sign-out")
             }
         }
     }

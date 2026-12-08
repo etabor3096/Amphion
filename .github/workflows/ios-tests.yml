@@ -6,8 +6,9 @@
 # There is deliberately no `paths:` filter. A required check that never starts stays pending and blocks the PR, so the job
 # always runs and skips its build and test steps when nothing it covers has changed.
 #
-# SwiftPM caching is left out on purpose: the app has no package dependencies yet (the Firebase SDK arrives in P2).
-# Add a cache for the resolved packages in the same change that adds the first dependency.
+# The resolved Swift packages (the Firebase SDK, P2-02) are cached by `ios/Amphion.xcodeproj`'s Package.resolved. The sign-in
+# tests run against the Firebase Auth emulator (no Java needed, no real project, demo project ID), started here from
+# `firebase/`; AMPHION_REQUIRE_AUTH_EMULATOR makes them fail instead of skip if it is not running.
 name: iOS tests
 
 on:
@@ -48,9 +49,38 @@ jobs:
             *) echo "git diff failed with exit code $status"; exit "$status" ;;
           esac
 
+      - uses: actions/setup-node@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: firebase/package-lock.json
+
+      - name: Start the Auth emulator
+        if: steps.changed.outputs.run == 'true'
+        working-directory: firebase
+        run: |
+          npm ci
+          npx firebase emulators:start --only auth --project demo-amphion > "$RUNNER_TEMP/auth-emulator.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -fs http://127.0.0.1:9099/ > /dev/null && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/auth-emulator.log"
+          exit 1
+
+      - name: Cache Swift packages
+        if: steps.changed.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/Amphion.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
       - name: Build and test
         if: steps.changed.outputs.run == 'true'
         working-directory: ios
+        env:
+          TEST_RUNNER_AMPHION_REQUIRE_AUTH_EMULATOR: "1"
         run: |
           # iPhone 17 exists on every iOS runtime the runner image installs. OS=latest picks the newest one, so the
           # destination is not ambiguous. The step fails when the build or any unit or UI test fails.
@@ -58,6 +88,7 @@ jobs:
             -scheme Amphion \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
             -resultBundlePath "$RUNNER_TEMP/Amphion.xcresult" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             build test
 
       - name: Keep the test results when something failed

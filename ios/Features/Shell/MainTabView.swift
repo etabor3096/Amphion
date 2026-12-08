@@ -3,7 +3,6 @@ import SwiftUI
 /// The app shell. It uses the standard tab bar, which insets scrolling content so the bar doesn't cover the end of it
 /// (SDD 6.3). At the largest text size on iOS 27.2, the tab labels did not grow (nor did the Appearance control's).
 struct MainTabView: View {
-    @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @State private var selection = AppTab.library
 
     var body: some View {
@@ -16,9 +15,6 @@ struct MainTabView: View {
             }
         }
         .tint(ColorToken.primary.color)
-        .onChange(of: appearance, initial: true) { _, newValue in
-            newValue.apply()
-        }
     }
 
     @ViewBuilder

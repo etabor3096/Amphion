@@ -8,7 +8,7 @@ import XCTest
 /// microphone is checked by hand on an iPhone.
 @MainActor
 final class RecordUITests: XCTestCase {
-    private let app = XCUIApplication()
+    private let app = XCUIApplication.signedIn()
     private let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     override func setUp() async throws {
