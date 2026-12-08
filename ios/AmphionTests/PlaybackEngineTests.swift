@@ -311,6 +311,33 @@ final class PlaybackEngineTests: XCTestCase {
         XCTAssertEqual(engine.currentSongTime(), 2.5, accuracy: 0.05)
     }
 
+    /// Wireless headphones play late, so the clock says what is being heard, not what has left the player.
+    func testTheDelayHoldsTheClockBack() throws {
+        let engine = try engine()
+        engine.extraDelay = 0.2
+        engine.seek(to: 1)
+        engine.play()
+        XCTAssertEqual(engine.currentSongTime(), 1, accuracy: 0.001, "Never earlier than where it started")
+
+        let sent = try play(engine, for: 2)
+
+        XCTAssertEqual(engine.currentSongTime(), sent - 0.2, accuracy: 0.01)
+        engine.extraDelay = -0.1
+        XCTAssertEqual(engine.currentSongTime(), sent + 0.1, accuracy: 0.01)
+    }
+
+    func testTheSavedDelayIsKeptInRange() throws {
+        let suite = "sound-delay-tests"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(SoundDelay.seconds(in: defaults), 0)
+        defaults.set(120.0, forKey: SoundDelay.storageKey)
+        XCTAssertEqual(SoundDelay.seconds(in: defaults), 0.12, accuracy: 1e-9)
+        defaults.set(900.0, forKey: SoundDelay.storageKey)
+        XCTAssertEqual(SoundDelay.seconds(in: defaults), 0.3, accuracy: 1e-9)
+        XCTAssertEqual([0, 120, -40].map { SoundDelay.label($0) }, ["0 ms", "+120 ms", "-40 ms"])
+    }
+
     func testSpeedStaysBetweenHalfAndFull() throws {
         let engine = try engine()
         engine.setRate(0.1)

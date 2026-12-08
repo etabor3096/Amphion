@@ -181,6 +181,16 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-no-audio")
     }
 
+    func testTheSoundDelaySetting() {
+        app.tabBars.buttons["Settings"].tap()
+        let slider = app.sliders["sound-delay"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 5))
+        slider.adjust(toNormalizedSliderPosition: 0.75)
+        XCTAssertNotEqual(slider.value as? String, "0 ms")
+        snap("settings-sound-delay")
+        slider.adjust(toNormalizedSliderPosition: 0.5)
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]
