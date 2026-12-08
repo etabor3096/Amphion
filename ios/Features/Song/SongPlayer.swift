@@ -16,10 +16,14 @@ final class SongPlayer {
     }
 
     let song: Song
-    let data: TabData
+    /// The tab, with the user's edits of this session (US-11). Saving them comes with P6-05.
+    private(set) var data: TabData
+    /// The note whose editor is open.
+    var editingNoteID: String?
 
     var instrument: Instrument {
         didSet {
+            editingNoteID = nil
             layout = TabLayout(data: data, instrument: instrument)
             activeRow = layout.rowIndex(at: time)
         }
@@ -51,6 +55,34 @@ final class SongPlayer {
     private(set) var loopStart: TabBar?
 
     var isPlaying: Bool { engine?.isPlaying ?? false }
+
+    // MARK: - Editing notes (US-11)
+
+    var notes: [TabNote] { instrument.tab(in: data)?.notes ?? [] }
+
+    var editingNote: TabNote? { editingNoteID.flatMap { id in notes.first { $0.id == id } } }
+
+    /// Applies one edit to the shown instrument's notes. The tab redraws at once.
+    func edit(_ change: (NoteEdits, inout TabData) -> Void) {
+        var next = data
+        change(NoteEdits(instrument: instrument), &next)
+        guard next != data else { return }
+        data = next
+        layout = TabLayout(data: data, instrument: instrument)
+    }
+
+    /// Adds an open-string note on the beat nearest `time` and opens its editor. A bass note gets two beats, a guitar
+    /// note one, never running into the next note on that string.
+    func addNote(string: Int, near time: Double) {
+        let beats = data.beats.sorted()
+        let start = beats.min { abs($0 - time) < abs($1 - time) }.flatMap { abs($0 - time) < 1 ? $0 : nil } ?? time
+        let beat = beats.first { $0 > start + 0.01 }.map { $0 - start } ?? 0.5
+        var added: String?
+        edit { edits, data in
+            added = edits.add(string: string, at: start, length: beat * (instrument == .bass ? 2 : 1), in: &data)
+        }
+        editingNoteID = added
+    }
 
     private let makeStore: @Sendable () throws -> LocalAudioStore
 

@@ -11,6 +11,13 @@ struct TabRowView: View {
     let geometry: TabRowGeometry
     /// Called with a song time when the user taps a note or bar.
     var onJump: (Double) -> Void = { _ in }
+    /// Called when the user presses and holds on a note, or on an empty spot of a string (US-11).
+    var onHold: (HoldTarget) -> Void = { _ in }
+
+    enum HoldTarget: Equatable {
+        case note(id: String)
+        case empty(string: Int, time: Double)
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -23,6 +30,18 @@ struct TabRowView: View {
                 Color.clear
                     .contentShape(Rectangle())
                     .onTapGesture { point in tapped(at: point.x, width: proxy.size.width) }
+                    .gesture(
+                        // A hold that ends where it started. Moving first lets the tab scroll instead.
+                        LongPressGesture(minimumDuration: 0.45)
+                            .sequenced(before: DragGesture(minimumDistance: 0))
+                            .onEnded { value in
+                                guard case .second(true, let drag?) = value,
+                                    hypot(drag.translation.width, drag.translation.height) < 12,
+                                    let target = holdTarget(at: drag.startLocation, width: proxy.size.width)
+                                else { return }
+                                onHold(target)
+                            }
+                    )
             }
         }
         .accessibilityChildren {
@@ -40,6 +59,25 @@ struct TabRowView: View {
             }
         }
         .accessibilityIdentifier("tab-row-\(row.id)")
+    }
+
+    /// The note under the finger, or else the empty spot on the nearest string. `nil` above the strings.
+    func holdTarget(at point: CGPoint, width: CGFloat) -> HoldTarget? {
+        let count = instrument.stringLabels.count
+        let half = geometry.stringSpacing / 2
+        guard point.x > geometry.labelWidth, point.y > geometry.stringY(1) - half,
+            point.y < geometry.stringY(count) + half
+        else { return nil }
+        let string = min(max(Int(((point.y - geometry.header) / geometry.stringSpacing).rounded(.down)) + 1, 1), count)
+        let near = row.columns
+            .map { column in (column, abs(geometry.x(of: column.time, in: row, width: width) - point.x)) }
+            .filter { $0.1 <= 16 }
+            .sorted { $0.1 < $1.1 }
+        for (column, _) in near {
+            if let note = column.notes.first(where: { $0.string == string }) { return .note(id: note.id) }
+        }
+        let bars = width - geometry.labelWidth
+        return .empty(string: string, time: layout.time(atX: Double((point.x - geometry.labelWidth) / bars), in: row))
     }
 
     private func tapped(at x: CGFloat, width: CGFloat) {

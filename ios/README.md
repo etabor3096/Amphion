@@ -95,3 +95,11 @@ The clock also takes off the delay iOS reports for the current speaker or headph
 A song plays only if this phone holds the very audio its tab was made from (`LocalAudioStore.matches`); otherwise the
 tab shows with a message and Play is off. The screen stays on only while a song is playing.
 
+## Editing notes
+
+Press and hold a note on the Song screen to open the note editor (`Features/Song/NoteEditorSheet.swift`, US-11): change
+the fret, move the note to another string at the same pitch (only strings that can play it, and are not already sounding,
+are offered), or delete it. Press and hold an empty spot on a string to add an open-string note on the nearest beat. The
+edit functions are in `Models/NoteEdits.swift`; every edit marks the note user-edited (RC-20), so it never shows a "?".
+Edits last for the session; saving them is P6-05.
+
