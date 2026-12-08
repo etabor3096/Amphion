@@ -124,7 +124,8 @@ final class SongPlayer {
     }
 
     func endScrub() {
-        if resumeAfterScrub { engine?.play() }
+        // Dragged to the very end, the song stays there. Playing from there would start it over.
+        if resumeAfterScrub, let engine, engine.currentSongTime() < engine.duration - 0.05 { engine.play() }
         resumeAfterScrub = false
         followPaused = false
         tick()

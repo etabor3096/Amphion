@@ -34,6 +34,22 @@ final class SongPlayerTests: XCTestCase {
     }
 
     /// Rule A4: audio that is not the file the tab was made from is never played.
+    func testDraggingToTheEndWhilePlayingStaysAtTheEnd() async throws {
+        let sample = try XCTUnwrap(SampleSong.load())
+        let player = player(for: sample.song, sample.data)
+        await player.load()
+        defer { player.close() }
+        player.togglePlayback()
+        try XCTSkipUnless(player.isPlaying, "This machine has no audio output")
+
+        player.beginScrub()
+        player.scrub(to: sample.data.duration)
+        player.endScrub()
+
+        XCTAssertFalse(player.isPlaying)
+        XCTAssertEqual(player.time, sample.data.duration, accuracy: 0.1)
+    }
+
     func testDifferentAudioIsNotOpened() async throws {
         var song = sample.song
         song = Song(
