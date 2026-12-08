@@ -13,6 +13,8 @@
             else { return nil }
             // For UI tests of a song with no bass part.
             if ProcessInfo.processInfo.arguments.contains("-uitest-no-bass") { data.bass = nil }
+            // For UI tests of a value that could not be found.
+            if ProcessInfo.processInfo.arguments.contains("-uitest-no-key") { data.key = nil }
             let song = Song(
                 id: songID, title: "Sample riff", artist: "Debug builds only", status: .ready,
                 duration: data.duration, audioSha256: data.audioSha256, createdAt: .distantPast

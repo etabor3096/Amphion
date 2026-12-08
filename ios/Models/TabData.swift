@@ -9,9 +9,9 @@ struct TabData: Codable, Equatable, Sendable {
     let audioSha256: String
     let duration: Double
     /// `nil` means Unknown (RC-11). So do `bpm` and `tuningOffsetCents`.
-    let key: String?
-    let bpm: Double?
-    let tuningOffsetCents: Double?
+    var key: String?
+    var bpm: Double?
+    var tuningOffsetCents: Double?
     /// `nil` when no full bar was found.
     let beatsPerBar: Int?
     let beats: [Double]

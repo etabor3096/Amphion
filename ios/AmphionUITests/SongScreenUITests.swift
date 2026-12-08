@@ -59,6 +59,30 @@ final class SongScreenUITests: XCTestCase {
         chooseDefault("Guitar")
     }
 
+    func testKeyTempoAndTuningAreShownAndExplained() {
+        openSample()
+        XCTAssertEqual(app.buttons["detail-key"].label, "Key: G major")
+        XCTAssertEqual(app.buttons["detail-tempo"].label, "Tempo: 96 BPM")
+        XCTAssertEqual(app.buttons["detail-tuning"].label, "Tuning: Standard")
+
+        app.buttons["detail-tempo"].tap()
+        XCTAssertEqual(
+            app.staticTexts["detail-explanation"].label, "BPM means beats per minute, or how fast the song is.")
+        snap("song-screen-details")
+        app.buttons["close-explanation"].tap()
+        XCTAssertFalse(app.staticTexts["detail-explanation"].exists)
+    }
+
+    func testAMissingKeyIsUnknown() {
+        app.terminate()
+        app.launchArguments = ["-uitest-no-key"]
+        app.launch()
+        openSample()
+        XCTAssertEqual(app.buttons["detail-key"].label, "Key: Unknown")
+        app.buttons["detail-key"].tap()
+        snap("song-screen-unknown-key")
+    }
+
     private func chooseDefault(_ instrument: String) {
         app.tabBars.buttons["Settings"].tap()
         let choice = app.segmentedControls["default-instrument"].buttons[instrument]
