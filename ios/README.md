@@ -103,3 +103,7 @@ are offered), or delete it. Press and hold an empty spot on a string to add an o
 edit functions are in `Models/NoteEdits.swift`; every edit marks the note user-edited (RC-20), so it never shows a "?".
 Edits last for the session; saving them is P6-05.
 
+Press and hold a chord name above the tab to pick the right chord (`Features/Song/ChordPickerSheet.swift`, US-11). VoiceOver
+offers the same as a "Change chord" action on each bar. The list is every major and minor chord, the only names the tab
+format allows (`pipeline/rc20.schema.json`); `Models/ChordEdits.swift` renames the chord and marks it user-edited.
+
