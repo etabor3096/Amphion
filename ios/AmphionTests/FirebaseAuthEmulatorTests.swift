@@ -94,13 +94,14 @@ final class FirebaseAuthEmulatorTests: XCTestCase {
 
 /// The Auth emulator's own endpoints, for what a test would otherwise do in a mailbox.
 enum Emulator {
-    static let base = URL(string: "http://localhost:\(FirebaseSetup.emulatorPort)")!
+    static let base = URL(string: "http://\(FirebaseSetup.emulatorHost):\(FirebaseSetup.emulatorPort)")!
 
     static func newEmail() -> String { "player-\(UUID().uuidString.prefix(8).lowercased())@example.com" }
 
     static func requireRunning() async throws {
         var request = URLRequest(url: base)
-        request.timeoutInterval = 2
+        // A busy CI runner can be slow to answer the first time.
+        request.timeoutInterval = 15
         if (try? await URLSession.shared.data(for: request)) != nil { return }
         if ProcessInfo.processInfo.environment["AMPHION_REQUIRE_AUTH_EMULATOR"] != nil {
             XCTFail("The Auth emulator is not running on port \(FirebaseSetup.emulatorPort).")

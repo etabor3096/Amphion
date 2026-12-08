@@ -83,6 +83,8 @@ enum FirebaseSetup {
     /// The project the local Auth emulator serves. A `demo-` project never reaches a real Firebase project.
     static let emulatorProjectID = "demo-amphion"
     static let emulatorPort = 9099
+    /// The emulator listens on IPv4 only, so this avoids trying `localhost`'s IPv6 address first.
+    static let emulatorHost = "127.0.0.1"
 
     /// True when sign-in goes to the Auth emulator on this Mac instead of the real project.
     static var usesEmulator: Bool {
@@ -114,7 +116,7 @@ enum FirebaseSetup {
             }
         }
         let auth = Auth.auth()
-        if usesEmulator { auth.useEmulator(withHost: "localhost", port: emulatorPort) }
+        if usesEmulator { auth.useEmulator(withHost: emulatorHost, port: emulatorPort) }
         configured = auth
         return auth
     }
