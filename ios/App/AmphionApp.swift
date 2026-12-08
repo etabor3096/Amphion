@@ -23,6 +23,15 @@ struct AmphionApp: App {
         #endif
         return FirebaseAuthBackend(auth: FirebaseSetup.configure())
     }
+
+    /// Where songs are stored: the stand-in for UI tests that use the stand-in account, otherwise Firebase.
+    @MainActor
+    static func makeSongCloud() -> SongCloud {
+        #if DEBUG
+        if StandInAuthBackend.isRequested { return StandInSongCloud() }
+        #endif
+        return FirebaseSongCloud(firestore: FirebaseSetup.firestore(), storage: FirebaseSetup.storage())
+    }
 }
 
 /// Signed-out users see only sign-in; signed-in users land on the Library (RC-01).
@@ -32,10 +41,10 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if session.isSignedIn {
-                MainTabView()
-                    // A new MainTabView, on the Library tab, for every account.
-                    .id(session.account?.id)
+            if let account = session.account {
+                // A new MainTabView, on the Library tab, for every account.
+                MainTabView(songs: SongsModel(owner: account.id, cloud: AmphionApp.makeSongCloud()))
+                    .id(account.id)
             } else {
                 SignInScreen()
             }

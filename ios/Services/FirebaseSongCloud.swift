@@ -1,0 +1,101 @@
+import FirebaseFirestore
+import FirebaseStorage
+import Foundation
+
+/// `SongCloud` on Cloud Firestore and Cloud Storage for Firebase.
+@MainActor
+final class FirebaseSongCloud: SongCloud {
+    private let firestore: Firestore
+    private let storage: Storage
+
+    init(firestore: Firestore, storage: Storage) {
+        self.firestore = firestore
+        self.storage = storage
+    }
+
+    private func songs(of owner: String) -> CollectionReference {
+        firestore.collection("users").document(owner).collection("songs")
+    }
+
+    func createSong(_ draft: SongDraft, owner: String) {
+        let record: [String: Any] = [
+            "title": draft.name,
+            "artist": draft.artist as Any? ?? NSNull(),
+            "folderId": draft.folderID as Any? ?? NSNull(),
+            "duration": draft.audio.duration,
+            "audioSha256": draft.audio.sha256,
+            "createdAt": FieldValue.serverTimestamp(),
+            "status": SongStatus.processing.rawValue,
+        ]
+        // No completion: Firestore applies the write on the phone at once and sends it when it can.
+        songs(of: owner).document(draft.audio.songID).setData(record)
+    }
+
+    func upload(_ audio: StoredAudio, owner: String, progress: @escaping @MainActor (Double) -> Void)
+        async throws(UploadFailure)
+    {
+        let reference = storage.reference(withPath: "uploads/\(owner)/\(audio.songID)")
+        let metadata = StorageMetadata()
+        metadata.contentType = audio.contentType
+        let result: Result<Void, UploadFailure> = await withCheckedContinuation { continuation in
+            let task = reference.putFile(from: audio.url, metadata: metadata)
+            task.observe(.progress) { snapshot in
+                let fraction = snapshot.progress?.fractionCompleted ?? 0
+                MainActor.assumeIsolated { progress(fraction) }
+            }
+            task.observe(.success) { _ in
+                task.removeAllObservers()
+                continuation.resume(returning: .success(()))
+            }
+            task.observe(.failure) { snapshot in
+                task.removeAllObservers()
+                continuation.resume(returning: .failure(Self.failure(snapshot.error)))
+            }
+        }
+        try result.get()
+    }
+
+    func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {
+        let registration = songs(of: owner).order(by: "createdAt", descending: true)
+            .addSnapshotListener(includeMetadataChanges: false) { snapshot, _ in
+                guard let snapshot else { return }
+                let songs = snapshot.documents.compactMap { Self.song(id: $0.documentID, $0.data(with: .estimate)) }
+                MainActor.assumeIsolated { onChange(songs) }
+            }
+        return FirestoreWatch(registration: registration)
+    }
+
+    /// A record the app can't read, such as one from a newer format, is left out rather than shown wrong.
+    static func song(id: String, _ data: [String: Any]) -> Song? {
+        guard let title = data["title"] as? String,
+            let status = (data["status"] as? String).flatMap(SongStatus.init(rawValue:)),
+            let duration = (data["duration"] as? NSNumber)?.doubleValue,
+            let sha256 = data["audioSha256"] as? String
+        else { return nil }
+        return Song(
+            id: id, title: title, artist: data["artist"] as? String, status: status, duration: duration,
+            audioSha256: sha256, createdAt: (data["createdAt"] as? Timestamp)?.dateValue() ?? Date())
+    }
+
+    private static func failure(_ error: Error?) -> UploadFailure {
+        guard let error = error as NSError? else { return .other }
+        if error.domain == NSURLErrorDomain { return .offline }
+        if error.domain == StorageErrorDomain, StorageErrorCode(rawValue: error.code) == .retryLimitExceeded {
+            return .offline
+        }
+        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError, underlying.domain == NSURLErrorDomain {
+            return .offline
+        }
+        return .other
+    }
+}
+
+private final class FirestoreWatch: SongWatch {
+    private let registration: ListenerRegistration
+
+    init(registration: ListenerRegistration) {
+        self.registration = registration
+    }
+
+    func stop() { registration.remove() }
+}

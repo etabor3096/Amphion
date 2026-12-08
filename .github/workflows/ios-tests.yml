@@ -7,8 +7,9 @@
 # always runs and skips its build and test steps when nothing it covers has changed.
 #
 # The resolved Swift packages (the Firebase SDK, P2-02) are cached by `ios/Amphion.xcodeproj`'s Package.resolved. The sign-in
-# tests run against the Firebase Auth emulator (no Java needed, no real project, demo project ID), started here from
-# `firebase/`; AMPHION_REQUIRE_AUTH_EMULATOR makes them fail instead of skip if it is not running.
+# and upload tests run against the Firebase Auth, Firestore and Storage emulators with the real security rules (demo
+# project ID, never a real project), started here from `firebase/`. Firestore and Storage need Java.
+# AMPHION_REQUIRE_AUTH_EMULATOR makes those tests fail instead of skip if the emulators are not running.
 name: iOS tests
 
 on:
@@ -56,17 +57,26 @@ jobs:
           cache: npm
           cache-dependency-path: firebase/package-lock.json
 
-      - name: Start the Auth emulator
+      - uses: actions/setup-java@v4
+        if: steps.changed.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Start the Firebase emulators
         if: steps.changed.outputs.run == 'true'
         working-directory: firebase
         run: |
           npm ci
-          npx firebase emulators:start --only auth --project demo-amphion > "$RUNNER_TEMP/auth-emulator.log" 2>&1 &
-          for _ in $(seq 1 60); do
-            curl -fs http://127.0.0.1:9099/ > /dev/null && exit 0
+          npx firebase emulators:start --only auth,firestore,storage --project demo-amphion \
+            > "$RUNNER_TEMP/emulators.log" 2>&1 &
+          # Ready when Auth, Firestore and Storage all answer (Storage answers its root with 501, which is fine).
+          up() { [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$1/")" != "000" ]; }
+          for _ in $(seq 1 90); do
+            up 9099 && up 8080 && up 9199 && exit 0
             sleep 2
           done
-          cat "$RUNNER_TEMP/auth-emulator.log"
+          cat "$RUNNER_TEMP/emulators.log"
           exit 1
 
       - name: Cache Swift packages
@@ -82,11 +92,19 @@ jobs:
         env:
           TEST_RUNNER_AMPHION_REQUIRE_AUTH_EMULATOR: "1"
         run: |
-          # iPhone 17 exists on every iOS runtime the runner image installs. OS=latest picks the newest one, so the
-          # destination is not ambiguous. The step fails when the build or any unit or UI test fails.
+          # An iPhone 17 simulator, by its ID. Some runner images have been missing it (two PRs on 2026-12-07 failed with
+          # "Unable to find a device"), so any available iPhone is used then. The step fails when the build or any unit
+          # or UI test fails.
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          phones = [d for runtime, devices in sorted(json.load(sys.stdin)["devices"].items()) if "iOS" in runtime
+                    for d in devices if d["name"].startswith("iPhone")]
+          best = [d for d in phones if d["name"] == "iPhone 17"] or phones
+          print(best[-1]["udid"] if best else "")')
+          if [ -z "$device" ]; then echo "No iPhone simulator is available on this runner."; exit 1; fi
           xcodebuild \
             -scheme Amphion \
-            -destination 'platform=iOS Simulator,name=iPhone 17,OS=latest' \
+            -destination "platform=iOS Simulator,id=$device" \
             -resultBundlePath "$RUNNER_TEMP/Amphion.xcresult" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
             build test

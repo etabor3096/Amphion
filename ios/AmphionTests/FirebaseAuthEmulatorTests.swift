@@ -99,14 +99,28 @@ enum Emulator {
     static func newEmail() -> String { "player-\(UUID().uuidString.prefix(8).lowercased())@example.com" }
 
     static func requireRunning() async throws {
-        var request = URLRequest(url: base)
-        // A busy CI runner can be slow to answer the first time.
+        try await requireRunning(port: FirebaseSetup.emulatorPort)
+    }
+
+    /// Ports that have answered once in this test run.
+    @MainActor private static var answered: Set<Int> = []
+
+    /// Skips the test when no emulator answers on `port`, or fails it when CI requires the emulators. A busy CI runner
+    /// can leave the simulator's first requests unanswered for a while, so it asks up to three times, 15 s each.
+    @MainActor static func requireRunning(port: Int) async throws {
+        if answered.contains(port) { return }
+        var request = URLRequest(url: URL(string: "http://\(FirebaseSetup.emulatorHost):\(port)")!)
         request.timeoutInterval = 15
-        if (try? await URLSession.shared.data(for: request)) != nil { return }
-        if ProcessInfo.processInfo.environment["AMPHION_REQUIRE_AUTH_EMULATOR"] != nil {
-            XCTFail("The Auth emulator is not running on port \(FirebaseSetup.emulatorPort).")
+        for _ in 0..<3 {
+            if (try? await URLSession.shared.data(for: request)) != nil {
+                answered.insert(port)
+                return
+            }
         }
-        throw XCTSkip("The Auth emulator is not running on port \(FirebaseSetup.emulatorPort).")
+        if ProcessInfo.processInfo.environment["AMPHION_REQUIRE_AUTH_EMULATOR"] != nil {
+            XCTFail("No emulator is running on port \(port).")
+        }
+        throw XCTSkip("No emulator is running on port \(port).")
     }
 
     /// The code in the newest reset email sent to this address.
