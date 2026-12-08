@@ -66,3 +66,6 @@ which the clock takes off. For an A-B loop the rest of the loop and then the loo
 repeats with no gap, and the clock wraps the same way (`PlaybackTimeline`). `PlaybackEngineTests` renders the engine
 offline and checks song time against the samples that come out.
 
+A song plays only if this phone holds the very audio its tab was made from (`LocalAudioStore.matches`); otherwise the
+tab shows with a message and Play is off. The screen stays on only while a song is playing.
+

@@ -8,6 +8,11 @@
 
         /// Puts the sample's audio into the local store, as if it had been recorded or imported.
         static func installAudio(for id: String, into store: LocalAudioStore, from bundle: Bundle = .main) async {
+            // For UI tests of a song whose audio is on another phone.
+            if id == songID, ProcessInfo.processInfo.arguments.contains("-uitest-missing-audio") {
+                try? await store.delete(songID: id)
+                return
+            }
             guard id == songID, let audio = bundle.url(forResource: "sample-song", withExtension: "m4a"),
                 let expected = load(from: bundle)?.data.audioSha256,
                 await !store.matches(songID: id, sha256: expected)

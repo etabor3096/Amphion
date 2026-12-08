@@ -31,6 +31,7 @@ struct SongScreen: View {
         .navigationTitle(player.song.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
+        .keepsScreenAwake(player.isPlaying)
         .task { await player.load() }
         .onDisappear { player.close() }
     }
