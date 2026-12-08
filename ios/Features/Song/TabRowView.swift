@@ -9,23 +9,44 @@ struct TabRowView: View {
     private var instrument: Instrument { geometry.instrument }
 
     let geometry: TabRowGeometry
+    /// Called with a song time when the user taps a note or bar.
+    var onJump: (Double) -> Void = { _ in }
 
     var body: some View {
         Canvas { context, size in
             draw(in: context, size: size)
         }
         .frame(height: geometry.height)
+        .contentShape(Rectangle())
+        .overlay {
+            GeometryReader { proxy in
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { point in tapped(at: point.x, width: proxy.size.width) }
+            }
+        }
         .accessibilityChildren {
             // VoiceOver reads the tab bar by bar (RC-12).
             HStack(spacing: 0) {
                 ForEach(row.bars.indices, id: \.self) { index in
-                    Rectangle().accessibilityLabel(
-                        layout.spokenText(for: row.bars[index], in: row, instrument: instrument, beatsPerBar: beatsPerBar)
-                    )
+                    Rectangle()
+                        .accessibilityLabel(
+                            layout.spokenText(
+                                for: row.bars[index], in: row, instrument: instrument, beatsPerBar: beatsPerBar)
+                        )
+                        .accessibilityHint("Plays from this bar")
+                        .accessibilityAction { onJump(row.bars[index].start) }
                 }
             }
         }
         .accessibilityIdentifier("tab-row-\(row.id)")
+    }
+
+    private func tapped(at x: CGFloat, width: CGFloat) {
+        let bars = width - geometry.labelWidth
+        guard bars > 0 else { return }
+        // A finger is about 14 points either side.
+        onJump(layout.jumpTime(atX: Double((x - geometry.labelWidth) / bars), reach: Double(14 / bars), in: row))
     }
 
     private func draw(in context: GraphicsContext, size: CGSize) {

@@ -105,6 +105,22 @@ final class PlaybackEngineTests: XCTestCase {
         XCTAssertEqual(heard, 5, accuracy: 0.01)
     }
 
+    func testNoDriftAfterTwentyJumps() throws {
+        let engine = try engine()
+        engine.play()
+        var target = 0.0
+        for jump in 0..<20 {
+            target = Double((jump * 7) % 8) + 0.25
+            engine.seek(to: target)
+            try play(engine, for: 0.2)
+        }
+
+        let heard = try play(engine, for: 0.5)
+
+        XCTAssertEqual(heard, target + 0.7, accuracy: 0.01)
+        XCTAssertEqual(engine.currentSongTime(), heard, accuracy: 0.01)
+    }
+
     func testSeekStaysInsideTheSong() throws {
         let engine = try engine()
         engine.seek(to: -3)

@@ -172,6 +172,17 @@ struct TabLayout: Equatable, Sendable {
         return columns
     }
 
+    /// Where a tap should take the song: to the note tapped, or else to the start of the bar tapped. `x` is the position
+    /// across the row, and `reach` how far from a note still counts as tapping it, both in the same units as `x(of:in:)`.
+    func jumpTime(atX x: Double, reach: Double, in row: TabRow) -> Double {
+        let nearest = row.columns.min { abs(self.x(of: $0.time, in: row) - x) < abs(self.x(of: $1.time, in: row) - x) }
+        if let nearest, abs(self.x(of: nearest.time, in: row) - x) <= reach {
+            return nearest.notes.map(\.startTime).min() ?? nearest.time
+        }
+        let offset = min(max(Int(x * Double(barsPerRow)), 0), row.bars.count - 1)
+        return row.bars[offset].start
+    }
+
     /// What VoiceOver reads for one bar (RC-12), for example "Bar 3. Chord G. Beat 1: A string, fret 2."
     func spokenText(for bar: TabBar, in row: TabRow, instrument: Instrument, beatsPerBar: Int?) -> String {
         var parts = [bar.number.map { "Bar \($0)" } ?? "Between bars"]

@@ -192,6 +192,17 @@ final class TabLayoutTests: XCTestCase {
             "Bar 1. Chord G. Beat 1: High E string, open.")
     }
 
+    func testATapOnANoteJumpsToItAndElsewhereToTheBar() {
+        let layout = TabLayout(data: data(notes: [note("a", at: 2.5)]), instrument: .guitar)
+        let row = layout.rows[0]
+        let onNote = layout.x(of: 2.5, in: row)
+
+        XCTAssertEqual(layout.jumpTime(atX: onNote + 0.01, reach: 0.03, in: row), 2.5)
+        XCTAssertEqual(layout.jumpTime(atX: 0.9, reach: 0.03, in: row), 2, "The second bar")
+        XCTAssertEqual(layout.jumpTime(atX: 0.2, reach: 0.03, in: row), 0, "The first bar")
+        XCTAssertEqual(layout.jumpTime(atX: -0.1, reach: 0.03, in: row), 0, "The string labels")
+    }
+
     func testVoiceOverReadsABar() {
         let chord = TabChord(id: "c", startTime: 0, endTime: 2, name: "F#m", confidence: nil, edited: false)
         let notes = [note("a", at: 0, string: 6, fret: 2), note("b", at: 0.75, string: 1, fret: 0)]

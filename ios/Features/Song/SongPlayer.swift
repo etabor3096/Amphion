@@ -36,6 +36,10 @@ final class SongPlayer {
     /// True while the user has scrolled away and the tab is not following.
     var followPaused = false
 
+    /// Counts jumps made with the slider, so the tab can scroll to where it landed.
+    private(set) var jumps = 0
+    private var resumeAfterScrub = false
+
     var isPlaying: Bool { engine?.isPlaying ?? false }
 
     private let makeStore: @Sendable () throws -> LocalAudioStore
@@ -92,6 +96,38 @@ final class SongPlayer {
             // Pressing Play goes back to following the song.
             followPaused = false
         }
+        tick()
+    }
+
+    /// A tap on a note or bar: play from there.
+    func jump(to songTime: TimeInterval) {
+        guard let engine else { return }
+        engine.seek(to: songTime)
+        engine.play()
+        hasStarted = true
+        followPaused = false
+        tick()
+    }
+
+    /// The slider is being dragged: the sound waits while the playhead moves with the finger.
+    func beginScrub() {
+        resumeAfterScrub = isPlaying
+        engine?.pause()
+    }
+
+    func scrub(to songTime: TimeInterval) {
+        guard let engine else { return }
+        engine.seek(to: songTime)
+        hasStarted = true
+        tick()
+        if !engine.isPlaying { jumps += 1 }
+    }
+
+    func endScrub() {
+        // Dragged to the very end, the song stays there. Playing from there would start it over.
+        if resumeAfterScrub, let engine, engine.currentSongTime() < engine.duration - 0.05 { engine.play() }
+        resumeAfterScrub = false
+        followPaused = false
         tick()
     }
 
