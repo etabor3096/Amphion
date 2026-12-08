@@ -326,6 +326,19 @@ final class PlaybackEngineTests: XCTestCase {
         XCTAssertEqual(engine.currentSongTime(), sent + 0.1, accuracy: 0.01)
     }
 
+    func testAnEarlierHighlightNeverSkipsAudioOnPause() throws {
+        let engine = try engine()
+        engine.extraDelay = -0.3
+        engine.play()
+        let sent = try play(engine, for: 2)
+
+        engine.pause()
+
+        XCTAssertEqual(engine.currentSongTime(), sent, accuracy: 0.01)
+        engine.play()
+        XCTAssertEqual(try play(engine, for: 1), sent + 1, accuracy: 0.01)
+    }
+
     func testTheSavedDelayIsKeptInRange() throws {
         let suite = "sound-delay-tests"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

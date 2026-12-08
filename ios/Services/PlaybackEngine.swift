@@ -103,9 +103,11 @@ final class PlaybackEngine {
         if rate != 1 { seconds -= Self.stretchLead }
         // The sound reaches the ear this much later than it leaves the player, mostly on wireless headphones.
         let outputDelay = usesAudioSession ? AVAudioSession.sharedInstance().outputLatency : 0
-        seconds -= (outputDelay + extraDelay) * rate
-        lastHeard = min(timeline.songTime(played: seconds), duration)
-        return lastHeard
+        let delay = outputDelay + extraDelay
+        // Where to carry on from after a pause: never past what the player has sent, or audio would be skipped when the
+        // user's adjustment moves the highlight earlier.
+        lastHeard = min(timeline.songTime(played: seconds - max(delay, 0) * rate), duration)
+        return min(timeline.songTime(played: seconds - delay * rate), duration)
     }
 
     func play() {
@@ -131,7 +133,9 @@ final class PlaybackEngine {
 
     func pause() {
         guard isPlaying else { return }
-        position = currentSongTime()
+        // Reading the clock brings `lastHeard` up to now.
+        _ = currentSongTime()
+        position = lastHeard
         halt()
         engine.pause()
     }
