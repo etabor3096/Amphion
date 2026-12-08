@@ -255,6 +255,54 @@ final class PlaybackEngineTests: XCTestCase {
         }
     }
 
+    func testTheTimelineWrapsAtTheEndOfTheLoop() {
+        let timeline = PlaybackTimeline(start: 1.5, loop: 2..<3)
+        for (played, expected) in [(0.0, 1.5), (1.0, 2.5), (1.5, 2.0), (2.0, 2.5), (2.5, 2.0), (12.75, 2.25)] {
+            XCTAssertEqual(timeline.songTime(played: played), expected, accuracy: 1e-9, "after \(played) s")
+        }
+        XCTAssertEqual(PlaybackTimeline(start: 5, loop: 2..<3).songTime(played: 1), 6, "Past the loop, it plays on")
+        XCTAssertEqual(PlaybackTimeline(start: 5, loop: nil).songTime(played: -0.2), 5)
+    }
+
+    func testALoopRepeatsWithNoGapAndTheClockFollows() throws {
+        let engine = try engine()
+        engine.setLoop(2..<3)
+        engine.seek(to: 1.5)
+        engine.play()
+
+        // 1.5 s to reach the end of the loop, then two whole turns and a quarter.
+        let heard = try play(engine, for: 1.5 + 2.25)
+
+        XCTAssertEqual(heard, 2.25, accuracy: 0.01)
+        XCTAssertEqual(engine.currentSongTime(), heard, accuracy: 0.01)
+    }
+
+    func testClearingTheLoopPlaysOn() throws {
+        let engine = try engine()
+        engine.setLoop(1..<2)
+        engine.seek(to: 1)
+        engine.play()
+        try play(engine, for: 1.5)
+        engine.setLoop(nil)
+
+        let heard = try play(engine, for: 1)
+
+        XCTAssertEqual(heard, 2.5, accuracy: 0.01)
+    }
+
+    func testTheLoopWorksSlowedDown() throws {
+        let engine = try engine()
+        engine.setRate(0.5)
+        engine.setLoop(2..<3)
+        engine.seek(to: 2)
+        engine.play()
+
+        // Five seconds at half speed is 2.5 s of the song: two turns and a half.
+        try play(engine, for: 5)
+
+        XCTAssertEqual(engine.currentSongTime(), 2.5, accuracy: 0.05)
+    }
+
     func testSpeedStaysBetweenHalfAndFull() throws {
         let engine = try engine()
         engine.setRate(0.1)
