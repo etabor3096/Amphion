@@ -226,6 +226,35 @@ final class SongScreenUITests: XCTestCase {
         XCTAssertFalse(summary.waitForExistence(timeout: 2), "deleting closes the editor")
     }
 
+    func testHoldingAChordNamePicksANewChord() {
+        openSample()
+        let row = app.otherElements["tab-row-0"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let secondBar = bar(startingWith: "Bar 2.")
+        XCTAssertTrue(secondBar.waitForExistence(timeout: 5))
+        XCTAssertTrue(secondBar.label.hasPrefix("Bar 2. Chord E minor."), secondBar.label)
+        let play = app.buttons["play-song"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: play)], timeout: 10)
+        snap("song-screen-chord-changed", "before")
+
+        // Bar 2 starts halfway across the row, with its chord name (Em) above the strings.
+        row.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 22 + (row.frame.width - 22) / 2, dy: 24))
+            .press(forDuration: 0.8)
+        let summary = app.staticTexts["chord-picker-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5))
+        XCTAssertEqual(summary.label, "Now: E minor")
+        XCTAssertEqual(play.label, "Play song", "holding a chord doesn't start the song")
+        XCTAssertTrue(app.buttons["chord-option-Em"].isSelected)
+        snap("song-screen-chord-picker")
+
+        app.buttons["chord-option-Am"].tap()
+        XCTAssertFalse(summary.waitForExistence(timeout: 2), "picking a chord closes the picker")
+        XCTAssertTrue(secondBar.label.hasPrefix("Bar 2. Chord A minor."), secondBar.label)
+        snap("song-screen-chord-changed")
+    }
+
     private func openSample() {
         let card = app.buttons["song-sample-riff"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
@@ -237,9 +266,9 @@ final class SongScreenUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
     }
 
-    private func snap(_ name: String) {
+    private func snap(_ name: String, _ moment: String = "after") {
         guard let folder = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }
-        let url = URL(fileURLWithPath: folder).appending(path: "\(name)-after.png")
+        let url = URL(fileURLWithPath: folder).appending(path: "\(name)-\(moment).png")
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: url)
     }
 }
