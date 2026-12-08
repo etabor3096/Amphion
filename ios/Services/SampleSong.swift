@@ -1,0 +1,21 @@
+#if DEBUG
+    import Foundation
+
+    /// An original riff with its exact tab, so the Song screen can be built and checked without the cloud. Debug builds
+    /// only; the files in `Sample/` are left out of Release builds. Made by `ios/tools/make_sample_song.py`.
+    enum SampleSong {
+        static let songID = "sample-riff"
+
+        static func load(from bundle: Bundle = .main) -> ReadySong? {
+            guard let url = bundle.url(forResource: "sample-song", withExtension: "json"),
+                let json = try? Data(contentsOf: url),
+                let data = try? TabData.decode(json)
+            else { return nil }
+            let song = Song(
+                id: songID, title: "Sample riff", artist: "Debug builds only", status: .ready,
+                duration: data.duration, audioSha256: data.audioSha256, createdAt: .distantPast
+            )
+            return ReadySong(song: song, data: data)
+        }
+    }
+#endif

@@ -323,6 +323,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				EXCLUDED_SOURCE_FILE_NAMES = "sample-song.*";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Amphion uses the microphone only while you tap Record, to turn the song you record into a tab.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
