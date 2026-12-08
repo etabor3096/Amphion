@@ -32,6 +32,12 @@ struct SongScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .keepsScreenAwake(player.isPlaying)
+        .sheet(isPresented: Binding(
+            get: { player.editingNoteID != nil },
+            set: { if !$0 { player.editingNoteID = nil } }
+        )) {
+            NoteEditorSheet(player: player)
+        }
         .task { await player.load() }
         .onDisappear { player.close() }
     }
@@ -62,7 +68,13 @@ struct SongScreen: View {
         let shape = RoundedRectangle(cornerRadius: 14)
         return TabRowView(
             row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry,
-            onJump: { player.jump(to: $0) }
+            onJump: { player.jump(to: $0) },
+            onHold: { target in
+                switch target {
+                case .note(let id): player.editingNoteID = id
+                case .empty(let string, let time): player.addNote(string: string, near: time)
+                }
+            }
         )
             .overlay { LoopMarksView(player: player, row: row, geometry: geometry) }
             .overlay { PlayheadView(player: player, row: row, geometry: geometry) }
