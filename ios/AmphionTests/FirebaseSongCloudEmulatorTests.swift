@@ -99,6 +99,32 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 30)
     }
 
+    /// P4-04: the rules let the owner set a Failed song back to Processing, and the call returns only once the server has
+    /// it. A Ready song can't be sent back. Deleting removes the record.
+    func testRetryAndDeleteOfAFailedSong() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        let draft = try await storedDraft()
+        let path = "users/\(owner)/songs/\(draft.audio.songID)"
+        cloud.createSong(draft, owner: owner)
+        _ = try await Emulator.firestoreDocument(path)
+
+        try await Emulator.setStatus("failed", of: path)
+        try await cloud.retryProcessing(songID: draft.audio.songID, owner: owner)
+        let retried = try await Emulator.firestoreDocument(path)
+        XCTAssertEqual(retried["status"]?["stringValue"] as? String, "processing")
+
+        try await Emulator.setStatus("ready", of: path)
+        do {
+            try await cloud.retryProcessing(songID: draft.audio.songID, owner: owner)
+            XCTFail("The rules let a Ready song go back to Processing")
+        } catch {
+            XCTAssertEqual(error, .other)
+        }
+
+        cloud.deleteSong(songID: draft.audio.songID, owner: owner)
+        try await Emulator.waitUntilGone(path)
+    }
+
     private func waitUntil(_ condition: () -> Bool) async throws {
         for _ in 0..<150 where !condition() {
             try await Task.sleep(for: .milliseconds(20))
@@ -119,11 +145,34 @@ extension Emulator {
         return try XCTUnwrap(last, "\(path) never reached the server")
     }
 
-    private static func firestoreFields(_ path: String) async throws -> [String: [String: Any]]? {
-        let url = URL(
+    /// Sets a song's status as the processing service would, past the security rules.
+    static func setStatus(_ status: String, of path: String) async throws {
+        var request = URLRequest(url: firestoreURL(path, query: "?updateMask.fieldPaths=status"))
+        request.httpMethod = "PATCH"
+        request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["fields": ["status": ["stringValue": status]]])
+        let (_, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+    }
+
+    /// Waits up to 10 s for a document to be gone from the server.
+    static func waitUntilGone(_ path: String) async throws {
+        for _ in 0..<50 {
+            if try await firestoreFields(path) == nil { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("\(path) is still on the server")
+    }
+
+    private static func firestoreURL(_ path: String, query: String = "") -> URL {
+        URL(
             string: "http://\(FirebaseSetup.emulatorHost):\(FirebaseSetup.firestorePort)/v1/projects/"
-                + "\(FirebaseSetup.emulatorProjectID)/databases/(default)/documents/\(path)")!
-        var request = URLRequest(url: url)
+                + "\(FirebaseSetup.emulatorProjectID)/databases/(default)/documents/\(path)\(query)")!
+    }
+
+    private static func firestoreFields(_ path: String) async throws -> [String: [String: Any]]? {
+        var request = URLRequest(url: firestoreURL(path))
         request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
         let (data, _) = try await URLSession.shared.data(for: request)
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]

@@ -55,6 +55,20 @@ final class FirebaseSongCloud: SongCloud {
         try result.get()
     }
 
+    func retryProcessing(songID: String, owner: String) async throws(UploadFailure) {
+        let document = songs(of: owner).document(songID)
+        let error: Error? = await withCheckedContinuation { continuation in
+            document.updateData(["status": SongStatus.processing.rawValue]) { error in
+                continuation.resume(returning: error)
+            }
+        }
+        if let error { throw Self.failure(error) }
+    }
+
+    func deleteSong(songID: String, owner: String) {
+        songs(of: owner).document(songID).delete()
+    }
+
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {
         let registration = songs(of: owner).order(by: "createdAt", descending: true)
             .addSnapshotListener(includeMetadataChanges: false) { snapshot, _ in

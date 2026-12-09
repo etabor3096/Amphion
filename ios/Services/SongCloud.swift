@@ -29,6 +29,11 @@ protocol SongCloud: AnyObject {
     /// Sends the stored file, unchanged, to `uploads/{owner}/{songID}`. Storing it starts processing.
     func upload(_ audio: StoredAudio, owner: String, progress: @escaping @MainActor (Double) -> Void)
         async throws(UploadFailure)
+    /// Retry for a Failed song: sets it back to Processing (the only status change the rules allow the app). Returns
+    /// once the server has the change, so the audio sent next never arrives while the song still reads Failed (P4-04).
+    func retryProcessing(songID: String, owner: String) async throws(UploadFailure)
+    /// Deletes the song's record. Queued on the phone like `createSong`.
+    func deleteSong(songID: String, owner: String)
     /// The owner's songs, newest first, now and after every change.
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch
 }

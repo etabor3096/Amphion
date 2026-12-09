@@ -1,11 +1,12 @@
 import Foundation
 import Observation
 
-/// The signed-in user's songs and the uploads still on their way (P3-05).
+/// The signed-in user's songs and the uploads still on their way (P3-05, P4-04).
 ///
 /// Submitting writes the song's record (status Processing) and then uploads the exact local file. An upload that fails
 /// keeps the local copy and offers Retry. Uploads not yet finished are remembered on the phone, so they are tried again
-/// after the app is closed and reopened.
+/// after the app is closed and reopened. A song the service failed can be retried from the copy on this phone, or deleted
+/// when that copy is gone.
 @MainActor
 @Observable
 final class SongsModel {
@@ -18,12 +19,15 @@ final class SongsModel {
     private(set) var songs: [Song] = []
     /// Only songs whose audio hasn't reached the cloud yet.
     private(set) var uploads: [String: Upload] = [:]
+    /// Failed songs whose audio is no longer on this phone, so they can't be retried, only deleted.
+    private(set) var withoutAudio: Set<String> = []
 
     let owner: String
     @ObservationIgnored private let cloud: SongCloud
     @ObservationIgnored private let makeStore: @Sendable () throws -> LocalAudioStore
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var watch: SongWatch?
+    @ObservationIgnored private var resumed = false
 
     init(
         owner: String, cloud: SongCloud, defaults: UserDefaults = .standard,
@@ -43,18 +47,46 @@ final class SongsModel {
         set { defaults.set(newValue, forKey: pendingKey) }
     }
 
-    /// Starts the live list and resumes uploads left unfinished last time.
+    /// Starts the live list. Uploads left unfinished last time are resumed once the list first arrives.
     func start() {
         guard watch == nil else { return }
-        watch = cloud.watchSongs(owner: owner) { [weak self] songs in self?.songs = songs }
-        for songID in pending where uploads[songID] == nil {
-            Task { await retry(songID) }
-        }
+        watch = cloud.watchSongs(owner: owner) { [weak self] songs in self?.received(songs) }
     }
 
     func stop() {
         watch?.stop()
         watch = nil
+    }
+
+    private func received(_ songs: [Song]) {
+        self.songs = songs
+        let status = Dictionary(songs.map { ($0.id, $0.status) }, uniquingKeysWith: { first, _ in first })
+        // A song that is Ready or Failed no longer waits for its audio: an upload now would only be thrown away. A failed
+        // song is offered Retry instead (P4-04).
+        for songID in pending where status[songID].map({ $0 != .processing }) ?? false {
+            if case .sending = uploads[songID] { continue }
+            pending.removeAll { $0 == songID }
+            uploads[songID] = nil
+        }
+        if !resumed {
+            resumed = true
+            // A song not in the list yet may be one whose record write is still queued on this phone: send it too.
+            for songID in pending where uploads[songID] == nil {
+                Task { await retry(songID) }
+            }
+        }
+        let failed = songs.filter { $0.status == .failed }.map(\.id)
+        Task { await checkLocalAudio(of: failed) }
+    }
+
+    private func checkLocalAudio(of songIDs: [String]) async {
+        let store = try? makeStore()
+        var missing: Set<String> = []
+        for songID in songIDs {
+            let audio = try? await store?.lookup(songID: songID)
+            if audio == nil { missing.insert(songID) }
+        }
+        withoutAudio = missing
     }
 
     /// The user chose Make Tab: the record is written, then the file is sent.
@@ -69,12 +101,43 @@ final class SongsModel {
         if case .sending = uploads[songID] { return }
         uploads[songID] = .sending(0)
         guard let audio = try? await makeStore().lookup(songID: songID) else {
-            // The local copy is gone, so there is nothing to send. Processing will time out and show Failed (P4-04).
+            // The local copy is gone, so there is nothing to send. The watchdog fails the song, which then offers
+            // Delete (P4-04).
             pending.removeAll { $0 == songID }
             uploads[songID] = nil
             return
         }
         await send(audio)
+    }
+
+    /// Retry for a song the service failed (US-06, P4-04): the song goes back to Processing, then the copy on this phone
+    /// is sent again. Without that copy the song can only be deleted.
+    func retryProcessing(_ songID: String) async {
+        if case .sending = uploads[songID] { return }
+        uploads[songID] = .sending(0)
+        guard let audio = try? await makeStore().lookup(songID: songID) else {
+            uploads[songID] = nil
+            withoutAudio.insert(songID)
+            return
+        }
+        if !pending.contains(songID) { pending.append(songID) }
+        do throws(UploadFailure) {
+            try await cloud.retryProcessing(songID: songID, owner: owner)
+        } catch {
+            uploads[songID] = .failed(error)
+            return
+        }
+        await send(audio)
+    }
+
+    /// Deletes the song from the cloud and its audio from this phone.
+    func delete(_ songID: String) async {
+        cloud.deleteSong(songID: songID, owner: owner)
+        pending.removeAll { $0 == songID }
+        uploads[songID] = nil
+        withoutAudio.remove(songID)
+        songs.removeAll { $0.id == songID }
+        try? await makeStore().delete(songID: songID)
     }
 
     private func send(_ audio: StoredAudio) async {

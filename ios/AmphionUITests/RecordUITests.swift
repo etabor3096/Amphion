@@ -180,6 +180,57 @@ final class RecordUITests: XCTestCase {
         XCTAssertFalse(app.buttons["retry-upload"].exists)
     }
 
+    /// P4-04: a song the service fails shows Failed with Retry, and Retry sends it again from the phone.
+    func testASongThatFailsProcessingOffersRetry() throws {
+        app.terminate()
+        app.launchArguments += ["-uitest-processing-fails"]
+        app.launch()
+        app.tabBars.buttons["Add Song"].tap()
+        try recordAndOpenReview()
+        let name = app.textFields["song-name"]
+        name.tap()
+        name.typeText("Riff")
+        app.buttons["make-tab"].tap()
+
+        let failed = app.staticTexts["processing-failed"]
+        XCTAssertTrue(failed.waitForExistence(timeout: 10))
+        XCTAssertEqual(failed.label, "Couldn't process this song")
+        // The new song is listed first; the debug sample song has a status line too.
+        let status = app.staticTexts.matching(identifier: "song-status").firstMatch
+        XCTAssertTrue(status.label.hasPrefix("Failed"), status.label)
+        snap("library-processing-failed")
+
+        app.buttons["retry-processing"].tap()
+        let processing = expectation(
+            for: NSPredicate(format: "label BEGINSWITH 'Processing'"), evaluatedWith: status)
+        wait(for: [processing], timeout: 10)
+        XCTAssertFalse(app.staticTexts["processing-failed"].exists)
+        let sent = expectation(
+            for: NSPredicate(format: "exists == false"), evaluatedWith: app.descendants(matching: .any)["upload-progress"])
+        wait(for: [sent], timeout: 10)
+        snap("library-processing-retried")
+    }
+
+    /// P4-04: a failed song whose audio is no longer on the phone can't be retried; it can be deleted, after asking.
+    func testAFailedSongWithoutItsAudioOffersDelete() throws {
+        app.terminate()
+        app.launchArguments += ["-uitest-failed-song-without-audio"]
+        app.launch()
+        let card = app.descendants(matching: .any)["song-failed-without-audio"]
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let delete = app.buttons["delete-failed-song"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["retry-processing"].exists)
+        snap("library-failed-without-audio")
+
+        delete.tap()
+        let confirm = app.buttons.matching(identifier: "confirm-delete-song").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "A song is not deleted without asking")
+        confirm.tap()
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: card)
+        wait(for: [gone], timeout: 5)
+    }
+
     func testCancelOnReviewDiscardsTheRecording() throws {
         try recordAndOpenReview()
         app.buttons["cancel-review"].tap()
