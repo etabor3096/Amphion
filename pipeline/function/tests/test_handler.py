@@ -5,7 +5,7 @@ import pytest
 
 from handler import Outcome, UploadEvent, handle_upload
 
-from fakes import FakeAudio, FakeSongs, m4a_bytes, wav_bytes
+from fakes import FakeAudio, FakeSongs, audio, m4a_bytes, songs, wav_bytes  # noqa: F401  (audio and songs are fixtures)
 
 NAME = "uploads/alice/song1"
 

@@ -5,6 +5,8 @@ import io
 import struct
 import wave
 
+import pytest
+
 from handler import ObjectNotFound
 
 
@@ -75,3 +77,13 @@ class FakeAudio:
             raise RuntimeError("storage unavailable")
         self.deleted.append((name, generation))
         self.objects.pop(name, None)
+
+
+@pytest.fixture
+def songs():
+    return FakeSongs({("alice", "song1"): "processing"})
+
+
+@pytest.fixture
+def audio():
+    return FakeAudio()
