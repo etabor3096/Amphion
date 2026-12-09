@@ -1,16 +1,20 @@
 """Cloud Run functions entry point: runs when an object is finalized in the Cloud Storage bucket (DD-05).
 
-Deploy with `deploy.sh`. The trigger is the Eventarc event `google.cloud.storage.object.v1.finalized` on the bucket; the
-app never calls this function (A2). All behavior is in `handler.py`.
+Deploy with `deploy.sh`. `on_upload`'s trigger is the Eventarc event `google.cloud.storage.object.v1.finalized` on the bucket; the
+app never calls this function (A2). All behavior is in `handler.py`. `on_watchdog` is called by Cloud Scheduler only
+(P4-04); its behavior is in `stuck_songs.py`.
 """
 from __future__ import annotations
 
 import functools
 import logging
+import os
+from datetime import datetime, timezone
 
 import functions_framework
 
 from handler import UploadEvent, handle_upload
+from stuck_songs import sweep
 
 logging.basicConfig(level=logging.INFO)
 
@@ -35,3 +39,22 @@ def on_upload(cloud_event) -> None:
         audio,
     )
     logging.info("upload handled: %s", outcome.value)
+
+
+@functools.lru_cache(maxsize=1)
+def _watchdog_clients():
+    from google.cloud import firestore, storage
+
+    from adapters import CloudStorageAudio, FirestoreStuckSongs
+
+    return FirestoreStuckSongs(firestore.Client()), CloudStorageAudio(storage.Client())
+
+
+@functions_framework.http
+def on_watchdog(request):
+    """Cloud Scheduler calls this every few minutes. It is deployed without public access, so only callers with the
+    invoker role (the scheduler's service account) reach it."""
+    songs, audio = _watchdog_clients()
+    failed = sweep(songs, audio, os.environ["UPLOAD_BUCKET"], datetime.now(timezone.utc))
+    logging.info("watchdog failed %d stuck songs", failed)
+    return {"failed": failed}

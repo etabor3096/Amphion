@@ -124,3 +124,23 @@ def test_artwork_is_left_alone(clients, fn, ids):
     generation = upload(clients, name, b"\xff\xd8\xff" + b"\x00" * 100, "image/jpeg")
     fn(event(name, generation))
     assert exists(clients, name)
+
+
+def test_a_forced_exception_ends_failed_and_the_audio_is_gone(clients, ids):
+    """P4-04: whatever goes wrong inside the job, the song shows Failed and no audio stays in the cloud."""
+    from handler import Outcome, UploadEvent, handle_upload
+
+    _db, gcs, songs, audio = clients
+    uid, _other, song = ids
+    make_song(clients, uid, song)
+    name = f"uploads/{uid}/{song}"
+    generation = upload(clients, name, wav(5))
+
+    def crash(path, owner, song_id):
+        raise RuntimeError("forced failure")
+
+    outcome = handle_upload(UploadEvent(BUCKET, name, generation), songs, audio, analyze=crash)
+
+    assert outcome is Outcome.FAILED
+    assert status_of(clients, uid, song) == "failed"
+    assert gcs.bucket(BUCKET).get_blob(name) is None

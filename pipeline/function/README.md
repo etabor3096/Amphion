@@ -1,4 +1,4 @@
-# pipeline/function/: the upload-triggered function (P4-01)
+# pipeline/function/: the upload-triggered function (P4-01) and the watchdog (P4-04)
 
 The Cloud Run function that starts when an audio file lands in Cloud Storage (DD-05). In P4-01 it only checks the upload and
 deletes it; the analysis comes in P4-02 and the Ready state in P4-03. The app never calls it (ARCHITECTURE.md A2).
@@ -29,13 +29,31 @@ Storage).
 - **Credentials (A7):** none. The function uses its own service account through Application Default Credentials.
 - **Logs (A3):** song ids, kinds, durations and errors only. No audio data.
 
+## The watchdog (P4-04)
+
+A run killed at its timeout never reaches the `finally` block, and a phone that never finished its upload never starts a run.
+Either way the song would stay Processing. `stuck_songs.py` (entry point `on_watchdog` in `main.py`, called every 10 minutes
+by Cloud Scheduler) finds every song still `processing` whose record has not changed for 30 minutes (`STUCK_AFTER`, longer
+than the 540 s run timeout plus a slow upload). It sets the song `failed` and deletes any upload left under
+`uploads/{uid}/{songId}` (RC-03). The app then shows Failed with Retry.
+
+- "Not changed" is the record's own update time, kept by Firestore. The app's Retry (Failed back to Processing) updates it, so
+  a retried song gets the full 30 minutes again. No field is added to the record (A8).
+- The update is a transaction that checks the record is still `processing` and unchanged since the watchdog read it, so a song
+  retried meanwhile is never failed.
+- The query covers all users' `songs` by `status`, which needs the collection-group index in `firebase/firestore.indexes.json`
+  on the real project. The emulator needs none.
+- The status stays exactly `failed`: the app shows "Couldn't process this song" for every cause (the demo's wording). Storing
+  a reason would need a new field (A8).
+
 ## Tests
 
-From `pipeline/` with the pipeline virtualenv: `python -m pytest` includes `function/tests/` (45 tests, in-memory fakes, no
+From `pipeline/` with the pipeline virtualenv: `python -m pytest` includes `function/tests/` (52 tests, in-memory fakes, no
 Google libraries needed). `ffmpeg`, if installed, adds a check against real MP3 and M4A encoder output.
 
 Emulator tests (`emulator_tests/`) run the whole function, through `main.on_upload` with a real CloudEvent, against the Firestore
-and Cloud Storage emulators, for each path above:
+and Cloud Storage emulators, for each path above, plus a forced exception in the job and the watchdog (the emulator cannot
+backdate a record, so those tests run the sweep as if 31 minutes had passed):
 
 ```bash
 pip install -r requirements-test.txt            # in a Python 3.10 environment
@@ -62,6 +80,12 @@ cloud resources, IAM and billing are Elijah's (CLAUDE.md). It reads no key file.
 
 Then: `BUCKET=<bucket from the Firebase console> SERVICE_ACCOUNT=<email> ./deploy.sh`.
 
+**The watchdog** (`deploy_watchdog.sh`), after the function above. Once, before the first run: enable the Cloud Scheduler API,
+create a service account for the scheduler (for example `amphion-scheduler`), and deploy the index with
+`npx firebase deploy --only firestore:indexes --project amphion-e368e` from `firebase/`. Then:
+`BUCKET=<bucket> SERVICE_ACCOUNT=<function account> SCHEDULER_ACCOUNT=<scheduler account> ./deploy_watchdog.sh`. It deploys
+`amphion-watchdog` without public access, lets only the scheduler account invoke it, and creates the 10-minute schedule.
+
 **The one test on the real project** (the Issue's last verification step, only after a deploy):
 
 1. Create a song record in the app, or by hand in the console, as status `processing`, and upload a short WAV to
@@ -70,8 +94,8 @@ Then: `BUCKET=<bucket from the Firebase console> SERVICE_ACCOUNT=<email> ./deplo
 
 ## Not yet (later Issues)
 
-- The analysis (P4-02), writing results and setting Ready (P4-03), the Failed state for a timeout and Retry (P4-04) and the push
-  notification (P4-05). Until P4-02 lands, a deployed function leaves every accepted song at `processing`.
-- A Retry while a job is running is handled by the generation rule above; the run's own timeout is P4-04.
+- The analysis (P4-02), writing results and setting Ready (P4-03) and the push notification (P4-05). Until P4-02 lands, a
+  deployed function leaves every accepted song at `processing`, and the watchdog then marks it `failed` after 30 minutes.
+- A Retry while a job is running is handled by the generation rule above.
 - A bucket lifecycle rule that deletes anything left under `uploads/` after a day would back up the `finally` block if a run is
   killed. That is a Storage setting, so it is Elijah's call; it is not added here.
