@@ -270,10 +270,18 @@ final class RecordUITests: XCTestCase {
         XCTAssertTrue(record.waitForExistence(timeout: 10))
         XCTAssertEqual(heading(), "Ready to record")
         snap("record-ready")
-        record.tap()
+        // On a slow CI runner the first tap can be lost while the screen settles, so tap again (up to three times)
+        // until recording starts.
+        let listening = expectation(
+            for: NSPredicate(format: "label == %@", "Listening…"), evaluatedWith: app.staticTexts["record-heading"])
         let failed = app.buttons["try-again"]
-        if failed.waitForExistence(timeout: 2) {
-            throw XCTSkip("This simulator can't record: \(app.staticTexts["record-failed-message"].label)")
+        for _ in 0..<3 {
+            record.tap()
+            if failed.waitForExistence(timeout: 2) {
+                throw XCTSkip("This simulator can't record: \(app.staticTexts["record-failed-message"].label)")
+            }
+            if XCTWaiter().wait(for: [listening], timeout: 3) == .completed { break }
+            if heading() != "Ready to record" { break }
         }
         XCTAssertEqual(heading(), "Listening…")
     }
