@@ -25,5 +25,8 @@ off any real Firebase project), runs `vitest` against them and shuts them down. 
 - `firestore.rules` and `storage.rules` allow a signed-in user their own data only, within the limits in `SCHEMA.md`.
 - `test/rules.test.js` checks what the owner may do, and that a second user and a signed-out visitor are refused
   everything.
+- `firestore.indexes.json` adds a collection-group index on `songs.status`, for the watchdog that fails songs stuck in
+  Processing (`pipeline/function/README.md`). Elijah deploys it with `npx firebase deploy --only firestore:indexes`; the
+  emulator needs no indexes.
 - The Auth and Functions emulators have ports in `firebase.json`; no test uses them yet, and there is no Functions source.
 - Nothing here deploys. CI runs this as job `firebase-tests` (`.github/workflows/firebase-tests.yml`) on PRs into `dev`.

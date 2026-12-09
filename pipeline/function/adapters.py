@@ -6,10 +6,13 @@ variables (`FIRESTORE_EMULATOR_HOST`, `STORAGE_EMULATOR_HOST`), which the client
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from google.api_core import exceptions as gexc
 from google.cloud import firestore, storage
 
 from handler import ObjectNotFound
+from stuck_songs import ProcessingSong
 
 
 def _generation(value: str | None) -> int | None:
@@ -36,6 +39,47 @@ class FirestoreSongs:
         def update(transaction: firestore.Transaction) -> bool:
             snapshot = ref.get(transaction=transaction)
             if not snapshot.exists or snapshot.get("status") != "processing":
+                return False
+            transaction.update(ref, {"status": "failed"})
+            return True
+
+        return update(self._db.transaction())
+
+
+def _updated_at(snapshot) -> datetime:
+    """The record's last update time as an aware datetime. The client returns a protobuf Timestamp or a datetime,
+    depending on the call; both are compared in this one form."""
+    value = snapshot.update_time
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    return value.ToDatetime(tzinfo=timezone.utc)
+
+
+class FirestoreStuckSongs:
+    """Finds songs in Processing across all users, for the watchdog. It writes `status` and nothing else (SCHEMA.md).
+
+    The query is on the `songs` collection group by `status`, which needs the collection-group index in
+    `firebase/firestore.indexes.json` on the real project (the emulator needs none).
+    """
+
+    def __init__(self, client: firestore.Client) -> None:
+        self._db = client
+
+    def processing(self):
+        query = self._db.collection_group("songs").where(filter=firestore.FieldFilter("status", "==", "processing"))
+        for snapshot in query.stream():
+            user = snapshot.reference.parent.parent
+            if user is None:
+                continue
+            yield ProcessingSong(uid=user.id, song_id=snapshot.id, updated_at=_updated_at(snapshot))
+
+    def mark_failed_if_unchanged(self, song: ProcessingSong) -> bool:
+        ref = self._db.collection("users").document(song.uid).collection("songs").document(song.song_id)
+
+        @firestore.transactional
+        def update(transaction: firestore.Transaction) -> bool:
+            snapshot = ref.get(transaction=transaction)
+            if not snapshot.exists or snapshot.get("status") != "processing" or _updated_at(snapshot) != song.updated_at:
                 return False
             transaction.update(ref, {"status": "failed"})
             return True

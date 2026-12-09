@@ -81,6 +81,8 @@ final class SongsModelTests: XCTestCase {
 
         let reopened = model(cloud)
         reopened.start()
+        XCTAssertEqual(cloud.calls.filter { $0 == "upload song-1" }.count, 1, "nothing is sent before the list arrives")
+        cloud.send([song("song-1", .processing)])
         try await waitUntil { reopened.pending.isEmpty }
 
         XCTAssertEqual(cloud.calls.filter { $0 == "upload song-1" }.count, 2)
@@ -112,6 +114,85 @@ final class SongsModelTests: XCTestCase {
         XCTAssertEqual(songs.songs, [song])
     }
 
+    func testAnUnfinishedUploadOfASongAlreadyFailedIsNotSent() async throws {
+        let cloud = FakeCloud()
+        cloud.failures = [.other]
+        let first = model(cloud)
+        await first.submit(try await draft())
+
+        let reopened = model(cloud)
+        reopened.start()
+        cloud.send([song("song-1", .failed)])
+        try await Task.sleep(for: .milliseconds(100))
+
+        XCTAssertEqual(cloud.calls.filter { $0 == "upload song-1" }.count, 1)
+        XCTAssertTrue(reopened.pending.isEmpty)
+        XCTAssertNil(reopened.uploads["song-1"])
+    }
+
+    func testRetryingAFailedSongSetsItProcessingBeforeSendingTheSameFile() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        let draft = try await draft()
+        await songs.submit(draft)
+        cloud.calls = []
+
+        await songs.retryProcessing("song-1")
+
+        XCTAssertEqual(cloud.calls, ["processing song-1", "upload song-1"])
+        XCTAssertEqual(cloud.uploaded.last?.sha256, draft.audio.sha256)
+        XCTAssertNil(songs.uploads["song-1"])
+        XCTAssertTrue(songs.pending.isEmpty)
+    }
+
+    func testARetryTheServerDidNotTakeSendsNothing() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        await songs.submit(try await draft())
+        cloud.calls = []
+        cloud.retryFailure = .offline
+
+        await songs.retryProcessing("song-1")
+
+        XCTAssertEqual(cloud.calls, ["processing song-1"])
+        XCTAssertEqual(songs.uploads["song-1"], .failed(.offline))
+    }
+
+    func testAFailedSongWithoutItsAudioCanOnlyBeDeleted() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        await songs.submit(try await draft())
+        try await store.delete(songID: "song-1")
+        cloud.send([song("song-1", .failed), song("other", .ready)])
+        try await waitUntil { songs.withoutAudio == ["song-1"] }
+
+        cloud.calls = []
+        await songs.retryProcessing("song-1")
+        XCTAssertEqual(cloud.calls, [], "nothing to send, so the song is not set back to Processing")
+
+        await songs.delete("song-1")
+        XCTAssertEqual(cloud.calls, ["delete song-1"])
+        XCTAssertTrue(songs.withoutAudio.isEmpty)
+        XCTAssertFalse(songs.songs.contains { $0.id == "song-1" })
+    }
+
+    func testDeletingAFailedSongAlsoRemovesItsAudioFromThePhone() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        await songs.submit(try await draft())
+
+        await songs.delete("song-1")
+
+        let left = try await store.lookup(songID: "song-1")
+        XCTAssertNil(left)
+        XCTAssertTrue(songs.pending.isEmpty)
+    }
+
+    private func song(_ id: String, _ status: SongStatus) -> Song {
+        Song(id: id, title: "Riff", artist: nil, status: status, duration: 1, audioSha256: "", createdAt: Date())
+    }
+
     private func waitUntil(_ condition: () -> Bool) async throws {
         for _ in 0..<100 where !condition() {
             try await Task.sleep(for: .milliseconds(20))
@@ -134,6 +215,7 @@ private final class FakeCloud: SongCloud {
     var onProgress: (() -> Void)?
     var progressChecks = 0
     var watching = false
+    var retryFailure: UploadFailure?
     private var onChange: (@MainActor ([Song]) -> Void)?
 
     func createSong(_ draft: SongDraft, owner: String) {
@@ -151,6 +233,15 @@ private final class FakeCloud: SongCloud {
             progressChecks += 1
         }
         if !failures.isEmpty { throw failures.removeFirst() }
+    }
+
+    func retryProcessing(songID: String, owner: String) async throws(UploadFailure) {
+        calls.append("processing \(songID)")
+        if let retryFailure { throw retryFailure }
+    }
+
+    func deleteSong(songID: String, owner: String) {
+        calls.append("delete \(songID)")
     }
 
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {

@@ -46,11 +46,15 @@ The emulators enforce the real security rules from `../firebase/`. `AmphionTests
 `AmphionTests/FirebaseSongCloudEmulatorTests` and `AmphionUITests/SignInUITests` skip when they are not running, unless
 `TEST_RUNNER_AMPHION_REQUIRE_AUTH_EMULATOR=1` is set, as CI does. Every other UI test launches with `-uitest-signed-in`
 (Debug builds only, `Services/StandInAuthBackend.swift` and `Services/StandInSongCloud.swift`): a stand-in account and an
-in-memory song list, so it doesn't need the emulators. `-uitest-upload-fails` makes the stand-in's first upload fail.
+in-memory song list, so it doesn't need the emulators. `-uitest-upload-fails` makes the stand-in's first upload fail; `-uitest-processing-fails` makes the first song sent end
+Failed; `-uitest-failed-song-without-audio` starts the list with a Failed song whose audio isn't on the phone.
 
 Make Tab writes the song's record (status Processing) and then uploads the exact local file to `uploads/{uid}/{songId}`
 (`Models/SongsModel.swift`). The Library shows it as Processing with the upload's progress. A failed upload keeps the
-local copy and shows Retry; unfinished uploads are remembered and sent again when the app next opens.
+local copy and shows Retry; unfinished uploads are remembered and sent again when the app next opens, unless the song is
+no longer Processing. A song the service failed (or the watchdog failed after 30 minutes, `pipeline/function/README.md`)
+shows "Couldn't process this song" with Retry, which sets it back to Processing and, once the server has that, sends the
+copy on this phone again. Without that copy the card offers Delete instead (P4-04).
 
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.

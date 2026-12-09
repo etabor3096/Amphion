@@ -2,19 +2,28 @@
 import Foundation
 
 /// The cloud for UI tests that use the stand-in account (`-uitest-signed-in`): songs live in memory for the run, and an
-/// upload takes about a second. With `-uitest-upload-fails`, the first upload fails as if the connection dropped.
+/// upload takes about a second. With `-uitest-upload-fails`, the first upload fails as if the connection dropped. With
+/// `-uitest-processing-fails`, the first song sent ends Failed a moment later, as if the service had failed it (P4-04).
+/// With `-uitest-failed-song-without-audio`, the list starts with one Failed song whose audio isn't on the phone.
 @MainActor
 final class StandInSongCloud: SongCloud {
-    private var songs: [Song] = []
+    private var songs: [Song] =
+        ProcessInfo.processInfo.arguments.contains("-uitest-failed-song-without-audio")
+        ? [
+            Song(
+                id: "failed-without-audio", title: "Old voice memo", artist: nil, status: .failed, duration: 95,
+                audioSha256: String(repeating: "0", count: 64), createdAt: Date())
+        ] : []
     private var watchers: [UUID: @MainActor ([Song]) -> Void] = [:]
     private var failNextUpload = ProcessInfo.processInfo.arguments.contains("-uitest-upload-fails")
+    private var failNextProcessing = ProcessInfo.processInfo.arguments.contains("-uitest-processing-fails")
 
     func createSong(_ draft: SongDraft, owner: String) {
         let song = Song(
             id: draft.audio.songID, title: draft.name, artist: draft.artist, status: .processing,
             duration: draft.audio.duration, audioSha256: draft.audio.sha256, createdAt: Date())
         songs.insert(song, at: 0)
-        for watcher in watchers.values { watcher(songs) }
+        publish()
     }
 
     func upload(_ audio: StoredAudio, owner: String, progress: @escaping @MainActor (Double) -> Void)
@@ -28,6 +37,32 @@ final class StandInSongCloud: SongCloud {
                 throw .offline
             }
         }
+        if failNextProcessing {
+            failNextProcessing = false
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                self.setStatus(.failed, of: audio.songID)
+            }
+        }
+    }
+
+    func retryProcessing(songID: String, owner: String) async throws(UploadFailure) {
+        setStatus(.processing, of: songID)
+    }
+
+    func deleteSong(songID: String, owner: String) {
+        songs.removeAll { $0.id == songID }
+        publish()
+    }
+
+    private func setStatus(_ status: SongStatus, of songID: String) {
+        guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
+        songs[index].status = status
+        publish()
+    }
+
+    private func publish() {
+        for watcher in watchers.values { watcher(songs) }
     }
 
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {
