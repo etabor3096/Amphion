@@ -47,6 +47,7 @@ flowchart LR
 | Cloud Firestore | Firestore with per-user security rules | `firebase/` (rules, schema) | Song records, status, tab data in bar-range chunks, chord names, song details, edits, folders | RC-02, RC-20 |
 | Cloud Storage | Cloud Storage for Firebase | `firebase/` (rules) | Uploaded audio until its job ends; song artwork, kept | RC-03, DD-13 |
 | Processing function | Python on Cloud Run functions: Demucs, Basic Pitch, the tab-assignment module, madmom, librosa | `pipeline/` | Separating guitar and bass, finding notes, choosing string and fret, beats, chords, key, tempo, tuning; writing results; deleting the audio | DD-02, DD-03, DD-15, DD-16 |
+| Watchdog | Python on Cloud Run functions, called every 10 minutes by Cloud Scheduler (approved by Elijah in #66) | `pipeline/function/` | Marks songs stuck in Processing for 30 minutes as Failed and deletes their leftover upload | RC-09, RC-03 |
 | Cloud Messaging | Firebase Cloud Messaging through APNs | Firebase console; sent from `pipeline/` | "Your song is ready" and failure notifications | US-06 |
 | Benchmark | Python, mir_eval | `benchmark/` | The 10-song reference set and accuracy scoring. Runs offline and is never deployed. | RC-10, RISK-01 |
 | React demo | React, Vite, Tailwind | `demo/` | A click-through design reference for every screen. It is never shipped and never ported line for line. | SDD 6.3 |
@@ -63,10 +64,13 @@ Submitting a song (US-04 to US-06, DD-05):
    Processing. It checks file type and length again (RC-07).
 4. The function analyzes the audio. It writes every tab chunk first and sets the song to Ready, with key, tempo and tuning, last.
    Any error or timeout sets Failed instead (RC-09).
-5. The function deletes the uploaded audio on every path: success, failure, rejection and timeout (RC-03).
+5. The function deletes the uploaded audio on every path: success, failure and rejection (RC-03). A run killed at its timeout
+   never finishes, so the watchdog fails any song still Processing 30 minutes after its record last changed and deletes the
+   upload left behind (P4-04).
 6. The function sends a push notification. The Library already shows the new status, because the app listens to Firestore.
 
-Retry after Failed uploads the phone's copy again, because the cloud copy is already gone (P4-04).
+Retry after Failed sets the song back to Processing and, once the server has that, uploads the phone's copy again, because
+the cloud copy is already gone (P4-04). Without the phone's copy, the song can only be deleted.
 
 Practicing a song (US-07 to US-14) needs nothing from the cloud beyond the saved results. The app plays its local file and
 draws the tab from the stored data (RC-18, RC-19). If the local file is missing or its fingerprint does not match, the
@@ -84,6 +88,9 @@ Song screen shows the tab without synced playback (OQ-03).
 | Processing function | Storage | Read and delete the upload that triggered it. Never write separated parts or any other audio. |
 | Processing function | Firestore | Write tab chunks, song details and status for the song it is processing |
 | Processing function | Cloud Messaging | Send that song's owner a notification |
+| Cloud Scheduler | Watchdog | Call it every 10 minutes, as its own service account. Nobody else may invoke it |
+| Watchdog | Firestore | Read every user's songs that are Processing, and set Failed on one that has not changed for 30 minutes. Nothing else |
+| Watchdog | Storage | Delete the leftover upload of a song it failed. Never read audio |
 | Anyone | Another user's data | Never (RC-02). Rules deny by default (P0-04). |
 
 ## Data layout

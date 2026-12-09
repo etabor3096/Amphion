@@ -226,6 +226,7 @@ final class RecordUITests: XCTestCase {
         delete.tap()
         let confirm = app.buttons.matching(identifier: "confirm-delete-song").firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "A song is not deleted without asking")
+        snap("delete-song-dialog")
         confirm.tap()
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: card)
         wait(for: [gone], timeout: 5)
