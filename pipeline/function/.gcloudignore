@@ -1,0 +1,8 @@
+# Kept out of the deployed source (P4-01): tests, scripts and local files.
+tests/
+emulator_tests/
+*.sh
+requirements-test.txt
+__pycache__/
+.pytest_cache/
+.venv/

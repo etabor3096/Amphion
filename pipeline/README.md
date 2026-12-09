@@ -5,8 +5,9 @@ Demucs separates the guitar and bass parts, Basic Pitch finds the guitar notes, 
 notes, the tab-assignment module picks strings and frets (DD-15), madmom finds beats, chords and key, and librosa finds
 tempo and tuning.
 
-Belongs here: the `amphion_pipeline` package, its tests, the RC-20 JSON Schema, pinned requirements, and later the
-Cloud Run function that wraps the package.
+Belongs here: the `amphion_pipeline` package, its tests, the RC-20 JSON Schema, pinned requirements, and the
+Cloud Run function that wraps the package (`function/`, P4-01: upload trigger, ownership and type checks, guaranteed audio deletion;
+see `function/README.md`).
 
 Does not belong here: audio files, separated parts, or secrets (RC-03, RC-06, ARCHITECTURE.md rule A3). Audio is
 never committed or stored. The test clip is generated in memory by `tests/conftest.py`.
