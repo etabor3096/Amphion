@@ -1,0 +1,5 @@
+# What the upload-triggered function needs at runtime (P4-01). P4-02 adds the analysis stack from ../requirements.txt.
+functions-framework==3.10.3
+google-cloud-firestore==2.34.2
+google-cloud-storage==3.18.0
+soundfile==0.14.0   # WAV and MP3 length (same pin as ../requirements.txt)
