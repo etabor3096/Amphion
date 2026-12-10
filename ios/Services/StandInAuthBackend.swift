@@ -23,6 +23,12 @@ final class StandInAuthBackend: AuthBackend {
 
     func sendPasswordReset(email: String) async throws(AuthFailure) {}
 
+    func signInWithGoogle() async throws(AuthFailure) -> Account? {
+        let account = Account(id: "stand-in", email: "player@gmail.com", displayName: "Player")
+        currentAccount = account
+        return account
+    }
+
     func signOut() throws(AuthFailure) { currentAccount = nil }
 }
 #endif

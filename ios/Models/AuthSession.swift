@@ -49,6 +49,13 @@ final class AuthSession {
         }
     }
 
+    /// Closing Google's sheet leaves the person on sign-in with no error (P2-03).
+    func signInWithGoogle() async throws(AuthFailure) {
+        try await work { () throws(AuthFailure) in
+            if let signedIn = try await backend.signInWithGoogle() { account = signedIn }
+        }
+    }
+
     func signOut() throws(AuthFailure) {
         try backend.signOut()
         account = nil

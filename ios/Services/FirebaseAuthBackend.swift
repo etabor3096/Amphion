@@ -1,14 +1,17 @@
 import FirebaseAuth
 import Foundation
 
-/// Email and password sign-in through Firebase Auth (US-01, RC-01). Firebase keeps the password; the app never stores it
-/// (DD-10).
+/// Email and password, and Google, sign-in through Firebase Auth (US-01, RC-01, P2-03). Firebase keeps the password; the
+/// app never stores it, and Google users have no Amphion password at all (DD-10).
 @MainActor
 final class FirebaseAuthBackend: AuthBackend {
     private let auth: Auth
+    private let google: GoogleAccountPicker
 
-    init(auth: Auth) {
+    /// `google` defaults to Google's real sheet, or to the emulator stand-in when the app talks to the emulators.
+    init(auth: Auth, google: GoogleAccountPicker? = nil) {
         self.auth = auth
+        self.google = google ?? FirebaseSetup.googleAccountPicker()
     }
 
     var currentAccount: Account? { auth.currentUser.map(Self.account) }
@@ -45,6 +48,18 @@ final class FirebaseAuthBackend: AuthBackend {
             // has one. The real project already answers this way; the emulator does not.
             if failure == .wrongEmailOrPassword { return }
             throw failure
+        }
+    }
+
+    func signInWithGoogle() async throws(AuthFailure) -> Account? {
+        guard let tokens = try await google.pick() else { return nil }
+        let credential = GoogleAuthProvider.credential(withIDToken: tokens.idToken, accessToken: tokens.accessToken)
+        do {
+            return Self.account(try await auth.signIn(with: credential).user)
+        } catch {
+            // "Email and password don't match" makes no sense after Google's sheet.
+            let failure = Self.failure(error)
+            throw failure == .wrongEmailOrPassword ? .other : failure
         }
     }
 
