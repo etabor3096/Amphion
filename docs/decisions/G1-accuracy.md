@@ -51,7 +51,7 @@ If you disagree on (2), the fallback in ROADMAP (P4-02, P4-03 and P5-01 switch t
 
 Decided by: Elijah Tabor        Date: 2026-11-29, changed 2026-12-09
 
-Recorded by the dev agent from Elijah's answer in chat on 2026-12-09: "we are going with everything for the song choices like mic and uploads." Mic recordings and uploads both get note-level tabs. The mic numbers above are unchanged, so the low-confidence markers (P6) still carry the honesty load for mic songs.
+Recorded by the dev agent from Elijah's answer in chat on 2026-12-09: "we are going with everything for the song choices like mic and uploads." Mic recordings and uploads both get note-level tabs. The Results table above is the first baseline. Later reports moved bass on phone mic up a lot: 68.3% over 2 songs after #117 (`benchmark/reports/2026-11-29.md`) and 57.4% on a held-out song (`benchmark/reports/2026-12-01-held-out.md`). Guitar on phone mic is still about 20% (20.4%), so for mic songs the low-confidence markers (P6) carry the honesty load, especially for guitar.
 
 Earlier record, 2026-11-29:
 
@@ -59,6 +59,6 @@ Recorded by the dev agent from Elijah's answer in chat: "lets just do uploads on
 
 Notes:
 
-- Mic recordings are best-effort for now.
+- Mic recordings are best-effort for now. (Replaced on 2026-12-09: mic recordings get note-level tabs too.)
 - Elijah will add more bass-only mic recordings later (#119, Progress Update #2).
 - The results above are the first baseline. They do not include #117, a solo-bass change that was still open when this was recorded. Its scores are in that pull request.
