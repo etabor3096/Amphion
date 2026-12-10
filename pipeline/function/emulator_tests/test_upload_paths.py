@@ -30,6 +30,8 @@ def fn(clients, monkeypatch):
 
     _db, _gcs, songs, audio = clients
     monkeypatch.setattr(main, "_clients", lambda: (songs, audio))
+    # These tests cover the checks on each path; the analysis itself runs in test_analysis_matches_cli.py.
+    monkeypatch.setattr(main, "_analyzer", lambda: None)
     return main.on_upload
 
 

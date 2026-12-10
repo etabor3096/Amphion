@@ -1,20 +1,22 @@
 # pipeline/function/: the upload-triggered function (P4-01) and the watchdog (P4-04)
 
-The Cloud Run function that starts when an audio file lands in Cloud Storage (DD-05). In P4-01 it only checks the upload and
-deletes it; the analysis comes in P4-02 and the Ready state in P4-03. The app never calls it (ARCHITECTURE.md A2).
+The Cloud Run function that starts when an audio file lands in Cloud Storage (DD-05). It checks the upload (P4-01), runs the
+P1 analysis pipeline on it (P4-02, `analysis.py`) and deletes it. Writing the result and setting Ready come in P4-03. The app
+never calls it (ARCHITECTURE.md A2). It runs as a container (`../Dockerfile`) on Cloud Run, because the analysis stack cannot
+be built by a plain function source deploy (decided 2026-12-09, #64).
 
 ## What it does for each object
 
 Trigger: the Cloud Storage event `google.cloud.storage.object.v1.finalized` on the Firebase bucket. Code: `main.py`
 (entry point `on_upload`), `handler.py` (the logic), `audio_check.py` (type and length), `adapters.py` (Firestore and Cloud
-Storage).
+Storage), `analysis.py` (the pipeline step).
 
 | Upload | What happens | Song record | The audio |
 | --- | --- | --- | --- |
 | Not under `uploads/` (for example artwork) | Ignored | untouched | kept |
-| `uploads/{uid}/{songId}`, record exists under that `uid`, status `processing`, valid MP3, M4A or WAV up to 4:05 (245.2 s) and 150 MB | Accepted. P4-02 plugs in the analysis here (`analyze` hook) | stays `processing` (Ready is set only after every chunk is written, A5) | deleted |
+| `uploads/{uid}/{songId}`, record exists under that `uid`, status `processing`, valid MP3, M4A or WAV up to 4:05 (245.2 s) and 150 MB | Accepted, then analyzed (below) | stays `processing` (Ready is set only after every chunk is written, A5) | deleted |
 | Same, but wrong type, empty, too large or too long | Rejected | set to `failed` | deleted |
-| Same, but an unexpected error while checking | Failed | set to `failed` | deleted |
+| Same, but an unexpected error while checking or analyzing | Failed | set to `failed` | deleted |
 | No record under that `uid` (for example someone uploads to their own path with another user's song id) | Discarded | nothing is touched, nobody else's record is ever read or changed | deleted |
 | Record exists but is `ready` or `failed` (a stray second upload) | Discarded | status kept | deleted |
 | Path is not exactly `uploads/{uid}/{songId}` | Discarded | untouched | deleted |
@@ -28,6 +30,21 @@ Storage).
   measured from the file, never taken from the upload's content type or the record (RC-07).
 - **Credentials (A7):** none. The function uses its own service account through Application Default Credentials.
 - **Logs (A3):** song ids, kinds, durations and errors only. No audio data.
+
+## The analysis (P4-02)
+
+`analysis.py` runs `amphion_pipeline.run.analyze`, the same code as the command line (`python -m amphion_pipeline`), on the
+checked local copy. The copy is renamed with its real type (read from its bytes) so the decoder picks the right reader.
+
+- **Same result as the command line.** `emulator_tests/test_analysis_matches_cli.py` runs benchmark songs through
+  `main.on_upload` against the emulators and compares the document with the command line's, field for field.
+- **Not found and Unknown (RC-11).** A part with no notes is `null` ("No bass part found"), never an empty tab. Key, tempo and
+  tuning offset are `null` when they cannot be determined.
+- **Nothing but the result leaves the job (RC-03).** The separated guitar and bass parts are written only in the job's own
+  temporary folder, next to the downloaded copy, and that folder is deleted when the job ends, on every path. The other
+  separated parts stay in memory. Any pipeline error marks the song Failed, with no result (RC-09).
+- **Until P4-03** the result goes to `LoggedResults`, which logs counts and Unknowns only (no notes, no user id), and the song
+  stays Processing. P4-03 replaces it with the Firestore writes and sets Ready last.
 
 ## The watchdog (P4-04)
 
@@ -60,23 +77,35 @@ pip install -r requirements-test.txt            # in a Python 3.10 environment
 PYTHON=$(which python) ./run_emulator_tests.sh   # needs Node 22 and Java 21+, like firebase/README.md
 ```
 
+The analysis test (`test_analysis_matches_cli.py`) is skipped unless `AMPHION_BENCHMARK_AUDIO` points at the private benchmark
+audio (OD-04), and it needs the full stack (`../requirements.txt`) in the same environment. It takes a few minutes per song.
+
 Two limits of the emulators: they cannot deliver the Eventarc event (the test calls the function directly), and the Storage
 emulator ignores `generation` on a delete. The generation behavior is therefore checked by the request the adapter sends
 (`emulator_tests/test_storage_requests.py`) and by the real-project test below.
 
 ## Deploying (Elijah runs it)
 
-`deploy.sh` runs `gcloud functions deploy` for project `amphion-e368e`, region `us-central1`. An agent never runs it:
-cloud resources, IAM and billing are Elijah's (CLAUDE.md). It reads no key file.
+`deploy.sh` runs `gcloud run deploy --source ..` for project `amphion-e368e`, region `us-central1`: Cloud Build builds
+`../Dockerfile` (the pinned analysis stack, installed the same way as the Python CI job, and the Demucs model), and the image
+runs as the Cloud Run service `amphion-process-upload` with 8 GB of memory, 4 CPUs, one song at a time and a 540 s timeout.
+The first run also creates the Eventarc trigger `amphion-upload-finalized` for the bucket. No local Docker is needed. An agent
+never runs it: cloud resources, IAM and billing are Elijah's (CLAUDE.md). It reads no key file.
+
+The image has not been built yet: there is no Docker on the development Mac, so the first Cloud Build run is its first build.
+If it fails, the build log names the step. If the earlier P4-01 function `amphion-process-upload` was ever deployed with
+`gcloud functions deploy`, delete it first (`gcloud functions delete amphion-process-upload --gen2 --region us-central1`), since
+the Cloud Run service takes the same name.
 
 **Setup only Elijah can do** (never done by an agent; check each in the console before the first run):
 
 1. A service account for the function (for example `amphion-processor`), with these roles on the project: Cloud Datastore User
    (`roles/datastore.user`, to read and update song records), Storage Object User on the Firebase bucket
    (`roles/storage.objectUser`, to read and delete uploads) and Eventarc Event Receiver (`roles/eventarc.eventReceiver`).
+   `deploy.sh` also gives it Cloud Run Invoker on the service, because Eventarc calls the service as that account.
 2. The Cloud Storage service agent needs Pub/Sub Publisher (`roles/pubsub.publisher`), which Eventarc requires for a Storage trigger.
 3. The APIs `cloudfunctions`, `run`, `cloudbuild`, `eventarc` and `artifactregistry` enabled.
-4. The account that runs `deploy.sh` can deploy functions and act as that service account.
+4. The account that runs `deploy.sh` can deploy to Cloud Run, create Eventarc triggers and act as that service account.
 
 Then: `BUCKET=<bucket from the Firebase console> SERVICE_ACCOUNT=<email> ./deploy.sh`.
 
@@ -89,13 +118,15 @@ create a service account for the scheduler (for example `amphion-scheduler`), an
 **The one test on the real project** (the Issue's last verification step, only after a deploy):
 
 1. Create a song record in the app, or by hand in the console, as status `processing`, and upload a short WAV to
-   `uploads/{uid}/{songId}`. The log shows "passed checks" and the object disappears from Storage; the record stays `processing`.
+   `uploads/{uid}/{songId}`. The log shows "passed checks", then "analyzed" with the note counts, and the object disappears
+   from Storage; the record stays `processing` until P4-03.
 2. Repeat with a text file renamed to `.wav`: the record becomes `failed` and the object disappears.
 
 ## Not yet (later Issues)
 
-- The analysis (P4-02), writing results and setting Ready (P4-03) and the push notification (P4-05). Until P4-02 lands, a
-  deployed function leaves every accepted song at `processing`, and the watchdog then marks it `failed` after 30 minutes.
+- Writing results and setting Ready (P4-03) and the push notification (P4-05). Until P4-03 lands, a deployed function
+  analyzes each song but leaves it at `processing`, and the watchdog then marks it `failed` after 30 minutes. So deploy both
+  after P4-03.
 - A Retry while a job is running is handled by the generation rule above.
 - A bucket lifecycle rule that deletes anything left under `uploads/` after a day would back up the `finally` block if a run is
   killed. That is a Storage setting, so it is Elijah's call; it is not added here.
