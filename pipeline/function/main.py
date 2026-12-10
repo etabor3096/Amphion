@@ -31,10 +31,14 @@ def _clients():
 
 @functools.lru_cache(maxsize=1)
 def _analyzer():
-    # The P1 pipeline (P4-02). Imported on the first event: the watchdog shares this file but not the analysis stack.
-    from analysis import LoggedResults, pipeline_analyze
+    # The P1 pipeline (P4-02), whose result is stored as chunks and then Ready (P4-03). Imported on the first event: the
+    # watchdog shares this file but not the analysis stack.
+    from google.cloud import firestore
 
-    return pipeline_analyze(LoggedResults())
+    from analysis import pipeline_analyze
+    from results import FirestoreResults
+
+    return pipeline_analyze(FirestoreResults(firestore.Client()))
 
 
 @functions_framework.cloud_event

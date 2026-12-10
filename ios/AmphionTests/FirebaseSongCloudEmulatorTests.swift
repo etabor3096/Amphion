@@ -125,6 +125,48 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         try await Emulator.waitUntilGone(path)
     }
 
+    /// P4-03: a Ready song's tab, stored exactly as the processing function stores it (the fixture), is read by its owner
+    /// through the real security rules and joins back into the tab the analysis wrote.
+    func testAReadySongsTabLoadsFromItsChunks() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        let songID = UUID().uuidString
+        let stored = try TabChunkTests.stored()
+        var record = stored.song
+        record["createdAt"] = Date()
+        try await Emulator.putDocument("users/\(owner)/songs/\(songID)", fields: record)
+        for (id, chunk) in stored.tabs {
+            try await Emulator.putDocument("users/\(owner)/songs/\(songID)/tabs/\(id)", fields: chunk)
+        }
+
+        let tab = try await cloud.tab(songID: songID, owner: owner)
+
+        XCTAssertEqual(tab, try TabChunkTests.sample())
+
+        // Deleting the song deletes its chunks too: Firestore would otherwise keep them.
+        cloud.deleteSong(songID: songID, owner: owner)
+        try await Emulator.waitUntilGone("users/\(owner)/songs/\(songID)")
+        for id in stored.tabs.keys {
+            try await Emulator.waitUntilGone("users/\(owner)/songs/\(songID)/tabs/\(id)")
+        }
+    }
+
+    func testAChunkMissingOnTheServerGivesNoTab() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        let songID = UUID().uuidString
+        let stored = try TabChunkTests.stored()
+        try await Emulator.putDocument("users/\(owner)/songs/\(songID)", fields: stored.song)
+        for (id, chunk) in stored.tabs where id != "bass_0" {
+            try await Emulator.putDocument("users/\(owner)/songs/\(songID)/tabs/\(id)", fields: chunk)
+        }
+
+        do {
+            _ = try await cloud.tab(songID: songID, owner: owner)
+            XCTFail("A tab with a missing chunk was returned")
+        } catch {
+            XCTAssertEqual(error as? TabChunkError, .missingChunk("bass_0"))
+        }
+    }
+
     private func waitUntil(_ condition: () -> Bool) async throws {
         for _ in 0..<150 where !condition() {
             try await Task.sleep(for: .milliseconds(20))
@@ -154,6 +196,33 @@ extension Emulator {
         request.httpBody = try JSONSerialization.data(withJSONObject: ["fields": ["status": ["stringValue": status]]])
         let (_, response) = try await URLSession.shared.data(for: request)
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+    }
+
+    /// Writes a whole document as the processing service would, past the security rules.
+    static func putDocument(_ path: String, fields: [String: Any]) async throws {
+        var request = URLRequest(url: firestoreURL(path))
+        request.httpMethod = "PATCH"
+        request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["fields": fields.mapValues(restValue)])
+        let (_, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, path)
+    }
+
+    /// A value in the Firestore REST API's typed form.
+    private static func restValue(_ value: Any) -> [String: Any] {
+        switch value {
+        case is NSNull: return ["nullValue": NSNull()]
+        case let date as Date: return ["timestampValue": ISO8601DateFormatter().string(from: date)]
+        case let string as String: return ["stringValue": string]
+        case let number as NSNumber:
+            if CFGetTypeID(number) == CFBooleanGetTypeID() { return ["booleanValue": number.boolValue] }
+            if CFNumberIsFloatType(number) { return ["doubleValue": number.doubleValue] }
+            return ["integerValue": number.stringValue]
+        case let list as [Any]: return ["arrayValue": ["values": list.map(restValue)]]
+        case let map as [String: Any]: return ["mapValue": ["fields": map.mapValues(restValue)]]
+        default: return ["stringValue": "\(value)"]
+        }
     }
 
     /// Waits up to 10 s for a document to be gone from the server.

@@ -6,8 +6,8 @@ the job's local copy. The hook runs `amphion_pipeline.run.analyze`, which is the
 
 What stays in the job (RC-03, A3): the separated guitar and bass parts are written only under the job's own temporary folder
 (the folder that holds the downloaded audio), and that folder is deleted when the job ends, on every path. The only thing
-handed on is the RC-20 document, to `Results.save`. Writing it to Firestore and setting the song Ready is P4-03; until then
-`LoggedResults` logs a summary of it (counts and Unknowns, never notes or audio) and the song stays Processing.
+handed on is the RC-20 document, to `Results.save`: `results.FirestoreResults` writes it as chunks and sets the song Ready
+(P4-03). `LoggedResults` only logs a summary (counts and Unknowns, never notes or audio), for tests and local runs.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ Run = Callable[..., dict]
 
 class Results(Protocol):
     def save(self, uid: str, song_id: str, document: dict) -> None:
-        """Keep the finished RC-20 document for this song. P4-03 writes it to Firestore and sets Ready last."""
+        """Keep the finished RC-20 document for this song (`results.FirestoreResults`: chunks first, then Ready)."""
 
 
 def summary(document: dict) -> dict:
@@ -42,7 +42,7 @@ def summary(document: dict) -> dict:
 
 
 class LoggedResults:
-    """Until P4-03: log the summary only. Nothing is stored and the song stays Processing."""
+    """Logs the summary only. Nothing is stored and the song stays Processing (tests and local runs)."""
 
     def save(self, uid: str, song_id: str, document: dict) -> None:
         log.info("song %s analyzed: %s", song_id, summary(document))

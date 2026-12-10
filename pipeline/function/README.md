@@ -1,7 +1,8 @@
 # pipeline/function/: the upload-triggered function (P4-01) and the watchdog (P4-04)
 
 The Cloud Run function that starts when an audio file lands in Cloud Storage (DD-05). It checks the upload (P4-01), runs the
-P1 analysis pipeline on it (P4-02, `analysis.py`) and deletes it. Writing the result and setting Ready come in P4-03. The app
+P1 analysis pipeline on it (P4-02, `analysis.py`), stores the result and sets the song Ready (P4-03, `results.py`), and deletes
+the upload. The app
 never calls it (ARCHITECTURE.md A2). It runs as a container (`../Dockerfile`) on Cloud Run, because the analysis stack cannot
 be built by a plain function source deploy (decided 2026-12-09, #64).
 
@@ -14,7 +15,7 @@ Storage), `analysis.py` (the pipeline step).
 | Upload | What happens | Song record | The audio |
 | --- | --- | --- | --- |
 | Not under `uploads/` (for example artwork) | Ignored | untouched | kept |
-| `uploads/{uid}/{songId}`, record exists under that `uid`, status `processing`, valid MP3, M4A or WAV up to 4:05 (245.2 s) and 150 MB | Accepted, then analyzed (below) | stays `processing` (Ready is set only after every chunk is written, A5) | deleted |
+| `uploads/{uid}/{songId}`, record exists under that `uid`, status `processing`, valid MP3, M4A or WAV up to 4:05 (245.2 s) and 150 MB | Accepted, analyzed and stored (below) | `ready`, set only after every chunk is written (A5); `failed` if the analysis or the write fails | deleted |
 | Same, but wrong type, empty, too large or too long | Rejected | set to `failed` | deleted |
 | Same, but an unexpected error while checking or analyzing | Failed | set to `failed` | deleted |
 | No record under that `uid` (for example someone uploads to their own path with another user's song id) | Discarded | nothing is touched, nobody else's record is ever read or changed | deleted |
@@ -43,8 +44,12 @@ checked local copy. The copy is renamed with its real type (read from its bytes)
 - **Nothing but the result leaves the job (RC-03).** The separated guitar and bass parts are written only in the job's own
   temporary folder, next to the downloaded copy, and that folder is deleted when the job ends, on every path. The other
   separated parts stay in memory. Any pipeline error marks the song Failed, with no result (RC-09).
-- **Until P4-03** the result goes to `LoggedResults`, which logs counts and Unknowns only (no notes, no user id), and the song
-  stays Processing. P4-03 replaces it with the Firestore writes and sets Ready last.
+- **Storing it (P4-03, `results.py`).** The document is split into chunks of 16 bars per part (`firebase/SCHEMA.md`). Every
+  chunk is written in one batch, which Firestore applies all together or not at all, and any chunk left from an earlier
+  result is removed in the same batch. Then a transaction sets the record to `ready` with the key, tempo, tuning,
+  `chunkCount` and `parts`, only if it is still `processing`. A song deleted (or failed by the watchdog) during the job gets
+  its new chunks removed again. A write error raises, so the song ends Failed. The log line says only the song id and the
+  counts.
 
 ## The watchdog (P4-04)
 
@@ -118,15 +123,14 @@ create a service account for the scheduler (for example `amphion-scheduler`), an
 **The one test on the real project** (the Issue's last verification step, only after a deploy):
 
 1. Create a song record in the app, or by hand in the console, as status `processing`, and upload a short WAV to
-   `uploads/{uid}/{songId}`. The log shows "passed checks", then "analyzed" with the note counts, and the object disappears
-   from Storage; the record stays `processing` until P4-03.
+   `uploads/{uid}/{songId}`. The log shows "passed checks", then "ready" with the chunk count; the object disappears from
+   Storage, the record becomes `ready` and its `tabs` collection holds the chunks. A short WAV of silence gives no notes, so
+   `parts` is empty; a real song recording shows both parts.
 2. Repeat with a text file renamed to `.wav`: the record becomes `failed` and the object disappears.
 
 ## Not yet (later Issues)
 
-- Writing results and setting Ready (P4-03) and the push notification (P4-05). Until P4-03 lands, a deployed function
-  analyzes each song but leaves it at `processing`, and the watchdog then marks it `failed` after 30 minutes. So deploy both
-  after P4-03.
+- The push notification (P4-05).
 - A Retry while a job is running is handled by the generation rule above.
 - A bucket lifecycle rule that deletes anything left under `uploads/` after a day would back up the `finally` block if a run is
   killed. That is a Storage setting, so it is Elijah's call; it is not added here.
