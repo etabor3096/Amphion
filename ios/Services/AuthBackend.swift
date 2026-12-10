@@ -39,5 +39,20 @@ protocol AuthBackend: AnyObject {
     func createAccount(displayName: String, email: String, password: String) async throws(AuthFailure) -> Account
     /// Sends the provider's reset email. The link opens the provider's page to choose a new password.
     func sendPasswordReset(email: String) async throws(AuthFailure)
+    /// Google's own sign-in sheet, then the matching Amphion account, created the first time (P2-03, DD-10). Nil when the
+    /// person closes the sheet: that is not an error.
+    func signInWithGoogle() async throws(AuthFailure) -> Account?
     func signOut() throws(AuthFailure)
+}
+
+/// What Google's sign-in hands back: only the two tokens Firebase Auth needs. No Google password ever reaches the app.
+struct GoogleTokens: Sendable, Equatable {
+    let idToken: String
+    let accessToken: String
+}
+
+/// Google's step of Google sign-in: shows Google's sheet and returns its tokens, or nil when it is closed.
+@MainActor
+protocol GoogleAccountPicker: AnyObject {
+    func pick() async throws(AuthFailure) -> GoogleTokens?
 }

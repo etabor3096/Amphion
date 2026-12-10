@@ -1,0 +1,9 @@
+// Build settings for the Amphion app target (P2-03).
+//
+// Google sign-in returns to the app through a URL scheme: the "reversed client ID" from GoogleService-Info.plist. That file
+// stays out of git (RC-06, OD-03), so the real value goes in GoogleSignIn.local.xcconfig, which is also out of git. Make it
+// with `ios/tools/google-sign-in-config.sh` after putting the plist in ios/App/. Without it the placeholder below is used;
+// a build that talks to the emulators never needs the real one.
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-configured
+
+#include? "GoogleSignIn.local.xcconfig"

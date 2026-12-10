@@ -61,6 +61,16 @@ enum FirebaseSetup {
         }
     }
 
+    /// Google's sign-in sheet for the real project. The Auth emulator can't use Google's real sheet, so with the emulators
+    /// a stand-in Google account signs in instead (debug builds only).
+    @MainActor
+    static func googleAccountPicker() -> GoogleAccountPicker {
+        #if DEBUG
+        if usesEmulator { return EmulatorGoogleAccountPicker() }
+        #endif
+        return GoogleSignInPicker()
+    }
+
     /// Firebase Auth, set up on first use.
     @MainActor
     static func configure() -> Auth {

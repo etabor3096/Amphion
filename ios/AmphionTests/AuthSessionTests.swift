@@ -56,6 +56,39 @@ final class AuthSessionTests: XCTestCase {
         XCTAssertNil(backend.currentAccount)
     }
 
+    func testGoogleSignInSignsInWithTheGoogleAccount() async throws {
+        let backend = RecordingBackend()
+        backend.googleAccount = Account(id: "g1", email: "ana@gmail.com", displayName: "Ana")
+        let session = AuthSession(backend: backend)
+
+        try await session.signInWithGoogle()
+
+        XCTAssertEqual(session.account?.id, "g1")
+        XCTAssertEqual(backend.requests, ["google"])
+        XCTAssertFalse(session.isWorking)
+    }
+
+    func testClosingGooglesSheetStaysOnSignInWithoutAnError() async throws {
+        let backend = RecordingBackend()
+        backend.googleAccount = nil  // the person closed Google's sheet
+        let session = AuthSession(backend: backend)
+
+        try await session.signInWithGoogle()
+
+        XCTAssertFalse(session.isSignedIn)
+        XCTAssertFalse(session.isWorking)
+    }
+
+    func testAGoogleFailureLeavesTheUserSignedOut() async {
+        let backend = RecordingBackend()
+        backend.googleFailure = .offline
+        let session = AuthSession(backend: backend)
+
+        await XCTAssertThrowsFailure(.offline) { try await session.signInWithGoogle() }
+        XCTAssertFalse(session.isSignedIn)
+        XCTAssertFalse(session.isWorking)
+    }
+
     func testTheLastAccountIsRestoredAtLaunch() {
         let backend = RecordingBackend()
         backend.currentAccount = Account(id: "u1", email: "ana@example.com", displayName: "Ana")
@@ -68,6 +101,8 @@ final class AuthSessionTests: XCTestCase {
 private final class RecordingBackend: AuthBackend {
     var currentAccount: Account?
     var signInFailure: AuthFailure?
+    var googleAccount: Account?
+    var googleFailure: AuthFailure?
     private(set) var requests: [String] = []
 
     func signIn(email: String, password: String) async throws(AuthFailure) -> Account {
@@ -87,6 +122,13 @@ private final class RecordingBackend: AuthBackend {
 
     func sendPasswordReset(email: String) async throws(AuthFailure) {
         requests.append("reset \(email)")
+    }
+
+    func signInWithGoogle() async throws(AuthFailure) -> Account? {
+        requests.append("google")
+        if let googleFailure { throw googleFailure }
+        currentAccount = googleAccount ?? currentAccount
+        return googleAccount
     }
 
     func signOut() throws(AuthFailure) {

@@ -32,7 +32,8 @@ The files are named `<tab>-<look>-after.png`. Move each into its view's folder i
 ### Sign-in, songs and the Firebase emulators
 
 Sign-in uses Firebase Auth; song records and uploads use Cloud Firestore and Cloud Storage (Swift package
-`firebase-ios-sdk`, products `FirebaseAuth`, `FirebaseFirestore`, `FirebaseStorage`; P2-02, P3-05). With
+`firebase-ios-sdk`, products `FirebaseAuth`, `FirebaseFirestore`, `FirebaseStorage`; P2-02, P3-05). Google sign-in adds
+Google's `GoogleSignIn-iOS` package (P2-03). With
 `GoogleService-Info.plist` in `App/` (from Elijah, never committed), the app uses the real project. A Debug build without
 it, or launched with `-use-auth-emulator`, uses the emulators on this Mac instead (`Services/FirebaseSetup.swift`). Start
 them before the tests, from `../firebase/` (Node 22; Firestore and Storage need Java 21 or later):
@@ -48,6 +49,15 @@ The emulators enforce the real security rules from `../firebase/`. `AmphionTests
 (Debug builds only, `Services/StandInAuthBackend.swift` and `Services/StandInSongCloud.swift`): a stand-in account and an
 in-memory song list, so it doesn't need the emulators. `-uitest-upload-fails` makes the stand-in's first upload fail; `-uitest-processing-fails` makes the first song sent end
 Failed; `-uitest-failed-song-without-audio` starts the list with a Failed song whose audio isn't on the phone.
+
+**Continue with Google** (P2-03, `Services/GoogleSignInPicker.swift`) uses Google's `GoogleSignIn` Swift package: Google's
+own sheet, then Firebase Auth signs in with Google's tokens, creating the account the first time. Closing the sheet leaves
+the person on sign-in with no message. For the real project, Elijah once: turns on Google under Authentication > Sign-in
+method, downloads `GoogleService-Info.plist` again (it then has the client ID) into `App/`, and runs
+`tools/google-sign-in-config.sh`. That writes `Config/GoogleSignIn.local.xcconfig` (not in git) with the scheme Google uses
+to return to the app (`Config/Info.plist`). With the emulators, Google's sheet can't run, so a stand-in Google account signs
+in (`Services/EmulatorGoogleAccountPicker.swift`, Debug only): `-uitest-google-email <email>` picks its email and
+`-uitest-google-cancels` acts as if the sheet was closed.
 
 Make Tab writes the song's record (status Processing) and then uploads the exact local file to `uploads/{uid}/{songId}`
 (`Models/SongsModel.swift`). The Library shows it as Processing with the upload's progress. A failed upload keeps the

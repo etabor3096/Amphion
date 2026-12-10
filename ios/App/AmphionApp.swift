@@ -13,6 +13,8 @@ struct AmphionApp: App {
         WindowGroup {
             RootView()
                 .environment(session)
+                // Google sign-in can come back to the app through its URL scheme (P2-03).
+                .onOpenURL { url in _ = GoogleSignInPicker.handle(url) }
         }
     }
 
