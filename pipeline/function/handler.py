@@ -5,8 +5,8 @@ small interfaces below, so every path can be tested with in-memory fakes (`tests
 (`emulator_tests/`). `adapters.py` holds the real implementations.
 
 The rule everything here serves (ARCHITECTURE.md A3, RC-03): the uploaded audio is deleted in a `finally` block on every
-path, whatever happens to the job. P4-01 does not analyze anything; P4-02 adds the analysis through the `analyze` hook,
-inside the same `try`, so the delete still runs after it.
+path, whatever happens to the job. The analysis (P4-02, `analysis.py`) runs through the `analyze` hook, inside the same
+`try`, so the delete still runs after it, and an analysis error marks the song Failed.
 """
 from __future__ import annotations
 
@@ -79,7 +79,8 @@ def handle_upload(
     probe: Probe = probe_audio,
     analyze: Analyze | None = None,
 ) -> Outcome:
-    """Handle one uploaded object. `analyze(path, uid, song_id)` is where P4-02 plugs in; it is None until then."""
+    """Handle one uploaded object. `analyze(path, uid, song_id)` runs the analysis on the checked local copy (P4-02);
+    None skips it (the checks alone)."""
     # The trigger fires for every object in the bucket. Only audio under uploads/ is ours; artwork is kept and untouched.
     if not event.name.startswith(UPLOAD_PREFIX):
         log.info("ignored object outside uploads/")
@@ -145,5 +146,9 @@ def _process(
         check_limits(size, info)
         log.info("song %s passed checks: %s, %.1f s", song_id, info.kind, info.seconds)
         if analyze is not None:
-            analyze(path, uid, song_id)
+            # The decoder picks its reader from the extension (an M4A goes through ffmpeg), so name the copy by its real type,
+            # which was read from its bytes above.
+            named = f"{path}.{info.kind}"
+            os.rename(path, named)
+            analyze(named, uid, song_id)
     return Outcome.ACCEPTED

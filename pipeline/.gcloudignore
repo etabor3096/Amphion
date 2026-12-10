@@ -1,0 +1,9 @@
+# What `gcloud run deploy --source` uploads to Cloud Build (P4-02). Same list as .dockerignore.
+.venv/
+**/__pycache__/
+**/.pytest_cache/
+tests/
+tools/
+function/tests/
+function/emulator_tests/
+function/*.sh

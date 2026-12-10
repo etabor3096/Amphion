@@ -46,7 +46,7 @@ flowchart LR
 | Firebase Auth | Apple, Google, email and password providers | Firebase console (P0-03) | Who the user is, on every request | RC-01, DD-10 |
 | Cloud Firestore | Firestore with per-user security rules | `firebase/` (rules, schema) | Song records, status, tab data in bar-range chunks, chord names, song details, edits, folders | RC-02, RC-20 |
 | Cloud Storage | Cloud Storage for Firebase | `firebase/` (rules) | Uploaded audio until its job ends; song artwork, kept | RC-03, DD-13 |
-| Processing function | Python on Cloud Run functions: Demucs, Basic Pitch, the tab-assignment module, madmom, librosa | `pipeline/` | Separating guitar and bass, finding notes, choosing string and fret, beats, chords, key, tempo, tuning; writing results; deleting the audio | DD-02, DD-03, DD-15, DD-16 |
+| Processing function | Python in a container on Cloud Run (`pipeline/Dockerfile`, triggered by Eventarc; container approved by Elijah in #64): Demucs, Basic Pitch, the tab-assignment module, madmom, librosa | `pipeline/` | Separating guitar and bass, finding notes, choosing string and fret, beats, chords, key, tempo, tuning; writing results; deleting the audio | DD-02, DD-03, DD-15, DD-16 |
 | Watchdog | Python on Cloud Run functions, called every 10 minutes by Cloud Scheduler (approved by Elijah in #66) | `pipeline/function/` | Marks songs stuck in Processing for 30 minutes as Failed and deletes their leftover upload | RC-09, RC-03 |
 | Cloud Messaging | Firebase Cloud Messaging through APNs | Firebase console; sent from `pipeline/` | "Your song is ready" and failure notifications | US-06 |
 | Benchmark | Python, mir_eval | `benchmark/` | The 10-song reference set and accuracy scoring. Runs offline and is never deployed. | RC-10, RISK-01 |

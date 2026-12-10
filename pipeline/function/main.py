@@ -1,7 +1,7 @@
 """Cloud Run functions entry point: runs when an object is finalized in the Cloud Storage bucket (DD-05).
 
-Deploy with `deploy.sh`. `on_upload`'s trigger is the Eventarc event `google.cloud.storage.object.v1.finalized` on the bucket; the
-app never calls this function (A2). All behavior is in `handler.py`. `on_watchdog` is called by Cloud Scheduler only
+Deploy with `deploy.sh`, which builds `../Dockerfile` (the analysis stack and the Demucs model) and runs `on_upload` on Cloud
+Run. Its trigger is the Eventarc event `google.cloud.storage.object.v1.finalized` on the bucket; the app never calls it (A2). All behavior is in `handler.py`. `on_watchdog` is called by Cloud Scheduler only
 (P4-04); its behavior is in `stuck_songs.py`.
 """
 from __future__ import annotations
@@ -29,6 +29,14 @@ def _clients():
     return FirestoreSongs(firestore.Client()), CloudStorageAudio(storage.Client())
 
 
+@functools.lru_cache(maxsize=1)
+def _analyzer():
+    # The P1 pipeline (P4-02). Imported on the first event: the watchdog shares this file but not the analysis stack.
+    from analysis import LoggedResults, pipeline_analyze
+
+    return pipeline_analyze(LoggedResults())
+
+
 @functions_framework.cloud_event
 def on_upload(cloud_event) -> None:
     data = cloud_event.data
@@ -37,6 +45,7 @@ def on_upload(cloud_event) -> None:
         UploadEvent(bucket=data["bucket"], name=data["name"], generation=str(data["generation"]) if data.get("generation") else None),
         songs,
         audio,
+        analyze=_analyzer(),
     )
     logging.info("upload handled: %s", outcome.value)
 
