@@ -51,7 +51,7 @@ If you disagree on (2), the fallback in ROADMAP (P4-02, P4-03 and P5-01 switch t
 
 Decided by: Elijah Tabor        Date: 2026-11-29, changed 2026-12-09
 
-Recorded by the dev agent from Elijah's answer in chat on 2026-12-09: "we are going with everything for the song choices like mic and uploads." Mic recordings and uploads both get note-level tabs. The Results table above is the first baseline. Later reports moved bass on phone mic up a lot: 68.3% over 2 songs after #117 (`benchmark/reports/2026-11-29.md`) and 57.4% on a held-out song (`benchmark/reports/2026-12-01-held-out.md`). Guitar on phone mic is still about 20% (20.4%), so for mic songs the low-confidence markers (P6) carry the honesty load, especially for guitar.
+Recorded by the dev agent from Elijah's answer in chat on 2026-12-09: "we are going with everything for the song choices like mic and uploads." Mic recordings and uploads both get note-level tabs. The Results table above is the first baseline. Later reports split phone-mic results by kind of recording. A single instrument recorded alone does moderately well: bass 57.4% on held-out Earth Angel, guitar 53.3% on held-out La Jolla (`benchmark/reports/2026-12-01-held-out.md`), and bass 85.1% on With Rob as My Witness, which was tuned on and is optimistic (`benchmark/reports/2026-11-29.md`). A full band recorded on a phone is still weak for both parts: Know Your Name bass 15.7% and guitar 20.4% (`2026-11-29.md`), My Girl bass 23.2% and guitar 19.3% (`2026-12-01-held-out.md`). So for full-band mic songs the low-confidence markers (P6) carry the honesty load. None of the held-out references have been checked by ear yet.
 
 Earlier record, 2026-11-29:
 
@@ -61,4 +61,4 @@ Notes:
 
 - Mic recordings are best-effort for now. (Replaced on 2026-12-09: mic recordings get note-level tabs too.)
 - Elijah will add more bass-only mic recordings later (#119, Progress Update #2).
-- The results above are the first baseline. They do not include #117, a solo-bass change that was still open when this was recorded. Its scores are in that pull request.
+- The results above are the first baseline. They do not include #117, a solo-bass change that was still open when this was recorded. Its scores are in `benchmark/reports/2026-11-29.md`.
