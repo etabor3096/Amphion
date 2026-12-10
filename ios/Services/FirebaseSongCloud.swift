@@ -65,8 +65,27 @@ final class FirebaseSongCloud: SongCloud {
         if let error { throw Self.failure(error) }
     }
 
+    /// A Ready song's whole tab: its record and every chunk, read from the server and joined (P4-03, SCHEMA.md). Throws
+    /// when the song isn't Ready or a chunk is missing, so a partial tab is never shown (RC-09).
+    func tab(songID: String, owner: String) async throws -> TabData {
+        let record = songs(of: owner).document(songID)
+        let snapshot = try await record.getDocument(source: .server)
+        let result = try snapshot.data(as: SongResult.self)
+        let audioSha256 = snapshot.get("audioSha256") as? String ?? ""
+        let chunks = try await record.collection("tabs").getDocuments(source: .server).documents
+            .map { try $0.data(as: TabChunk.self) }
+        return try TabData(result: result, chunks: chunks, audioSha256: audioSha256)
+    }
+
+    /// Deletes the record and its tab chunks. Firestore never deletes a subcollection with its parent, so the chunks are
+    /// deleted one by one first (they go with their song, ARCHITECTURE.md Data layout). Known gap: offline, or when the
+    /// listing fails, only the chunks this phone has cached are deleted, so chunks it never saw stay on the server.
     func deleteSong(songID: String, owner: String) {
-        songs(of: owner).document(songID).delete()
+        let record = songs(of: owner).document(songID)
+        record.collection("tabs").getDocuments { snapshot, _ in
+            for chunk in snapshot?.documents ?? [] { chunk.reference.delete() }
+            record.delete()
+        }
     }
 
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {
