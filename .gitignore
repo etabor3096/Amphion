@@ -57,6 +57,7 @@ emulator-data/
 
 # Secrets and client config (RC-06, OD-03): never committed
 GoogleService-Info.plist
+GoogleSignIn.local.xcconfig
 google-services.json
 serviceAccount*.json
 *.pem

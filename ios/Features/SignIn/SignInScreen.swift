@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Sign in, create an account, or reset a forgotten password with email (US-01). The native version of the demo's
-/// sign-in screens (`demo/src/LoginPage.tsx`); Apple and Google sign-in come with P2-03.
+/// sign-in screens (`demo/src/LoginPage.tsx`), with Continue with Google (P2-03). Sign in with Apple waits for OD-05.
 struct SignInScreen: View {
     enum Step { case signIn, createAccount, forgotPassword, resetSent }
 
@@ -12,6 +12,8 @@ struct SignInScreen: View {
     @State private var password = ""
     @State private var showsPassword = false
     @State private var failure: AuthFailure?
+    /// True when the message under the Google button, not the one above Continue, should show.
+    @State private var failedWithGoogle = false
     @FocusState private var focused: Field?
 
     private enum Field { case displayName, email, password }
@@ -88,6 +90,7 @@ struct SignInScreen: View {
 
     @ViewBuilder
     private var signInFields: some View {
+        googleButton
         emailField
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -100,7 +103,7 @@ struct SignInScreen: View {
             }
             passwordBox(prompt: "Enter your password", isNew: false)
         }
-        failureText
+        emailFailureText
         Button("Continue") { submit() }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(email.isEmpty || password.isEmpty || session.isWorking)
@@ -112,6 +115,7 @@ struct SignInScreen: View {
 
     @ViewBuilder
     private var createAccountFields: some View {
+        googleButton
         labeled("Display name") {
             box(TextField("What should we call you?", text: $displayName), field: .displayName)
                 .textContentType(.nickname)
@@ -127,7 +131,7 @@ struct SignInScreen: View {
             rule("At least 8 characters", met: PasswordRules.isLongEnough(password))
             rule("Includes a number", met: PasswordRules.hasNumber(password))
         }
-        failureText
+        emailFailureText
         Button("Create account") { submit() }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(!canCreateAccount || session.isWorking)
@@ -163,6 +167,38 @@ struct SignInScreen: View {
     }
 
     // MARK: - Pieces
+
+    /// Google's sheet, then straight to the Library. A Google account needs no Amphion password (DD-10).
+    @ViewBuilder
+    private var googleButton: some View {
+        Button {
+            continueWithGoogle()
+        } label: {
+            HStack(spacing: 10) {
+                Image("GoogleLogo")
+                    .resizable()
+                    .frame(width: 20, height: 20)
+                    .accessibilityHidden(true)
+                Text("Continue with Google")
+            }
+        }
+        .buttonStyle(SecondaryButtonStyle())
+        .disabled(session.isWorking)
+        .accessibilityIdentifier("continue-with-google")
+        if failedWithGoogle { failureText }
+        HStack(spacing: 12) {
+            divider
+            Text("or use email")
+                .amphionType(.caption)
+                .foregroundStyle(ColorToken.muted.color)
+            divider
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var divider: some View {
+        Rectangle().fill(ColorToken.border.color).frame(height: 1)
+    }
 
     private var canCreateAccount: Bool {
         !displayName.trimmingCharacters(in: .whitespaces).isEmpty && !email.isEmpty && PasswordRules.accepts(password)
@@ -244,6 +280,11 @@ struct SignInScreen: View {
     }
 
     @ViewBuilder
+    private var emailFailureText: some View {
+        if !failedWithGoogle { failureText }
+    }
+
+    @ViewBuilder
     private var failureText: some View {
         if let failure {
             Text(failure.message)
@@ -273,8 +314,23 @@ struct SignInScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    private func continueWithGoogle() {
+        guard !session.isWorking else { return }
+        focused = nil
+        failure = nil
+        Task {
+            do throws(AuthFailure) {
+                try await session.signInWithGoogle()
+            } catch {
+                failedWithGoogle = true
+                failure = error
+            }
+        }
+    }
+
     private func go(to next: Step) {
         failure = nil
+        failedWithGoogle = false
         showsPassword = false
         password = ""
         step = next
@@ -284,6 +340,7 @@ struct SignInScreen: View {
         guard !session.isWorking else { return }
         focused = nil
         failure = nil
+        failedWithGoogle = false
         Task {
             do throws(AuthFailure) {
                 switch step {
@@ -320,5 +377,6 @@ private final class PreviewAuthBackend: AuthBackend {
         throw .emailInUse
     }
     func sendPasswordReset(email: String) async throws(AuthFailure) {}
+    func signInWithGoogle() async throws(AuthFailure) -> Account? { nil }
     func signOut() throws(AuthFailure) {}
 }

@@ -69,6 +69,48 @@ final class FirebaseAuthEmulatorTests: XCTestCase {
         }
     }
 
+    // MARK: - Google (P2-03). The emulator takes a stand-in Google account instead of Google's real sheet.
+
+    private func googleBackend(email: String, cancels: Bool = false) -> FirebaseAuthBackend {
+        let picker = EmulatorGoogleAccountPicker(arguments: [])
+        picker.email = email
+        picker.cancels = cancels
+        return FirebaseAuthBackend(auth: FirebaseSetup.configure(), google: picker)
+    }
+
+    func testGoogleCreatesAnAccountAndSignsBackInAsTheSameOne() async throws {
+        let email = Emulator.newEmail()
+        let google = googleBackend(email: email)
+
+        let first = try await google.signInWithGoogle()
+        XCTAssertEqual(first?.email, email)
+        XCTAssertEqual(first?.displayName, "Google Player")
+        try google.signOut()
+        XCTAssertNil(google.currentAccount)
+
+        let again = try await google.signInWithGoogle()
+        XCTAssertEqual(again?.id, first?.id)
+    }
+
+    func testClosingGooglesSheetSignsNobodyIn() async throws {
+        let google = googleBackend(email: Emulator.newEmail(), cancels: true)
+
+        let account = try await google.signInWithGoogle()
+
+        XCTAssertNil(account)
+        XCTAssertNil(google.currentAccount)
+    }
+
+    func testGoogleWithTheEmailOfAnExistingAccountReachesThatAccount() async throws {
+        let email = Emulator.newEmail()
+        let created = try await backend.createAccount(displayName: "Ana", email: email, password: password)
+        try backend.signOut()
+
+        let viaGoogle = try await googleBackend(email: email).signInWithGoogle()
+
+        XCTAssertEqual(viaGoogle?.id, created.id)
+    }
+
     /// The reset email arrives (the emulator keeps it instead of sending it), its link sets a new password, and only
     /// the new password signs in.
     func testAResetEmailSetsANewPassword() async throws {

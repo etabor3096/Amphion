@@ -1,6 +1,7 @@
 import XCTest
 
-/// Sign-up, sign-out, sign-in and a wrong password, against the Auth emulator (US-01, P2-02). Start it from
+/// Sign-up, sign-out, sign-in, a wrong password and Continue with Google, against the Auth emulator (US-01, P2-02, P2-03).
+/// Google's real sheet can't run against the emulator, so a stand-in Google account signs in (EmulatorGoogleAccountPicker). Start it from
 /// `firebase/` with `npx firebase emulators:start --only auth --project demo-amphion`. Without it this skips, unless
 /// `AMPHION_REQUIRE_AUTH_EMULATOR` is set, as CI does.
 @MainActor
@@ -17,12 +18,18 @@ final class SignInUITests: XCTestCase {
             }
             throw XCTSkip("The Auth emulator is not running on port 9099.")
         }
-        app.launchArguments += ["-use-auth-emulator"]
+        // Light, like the other sign-in screenshots.
+        app.launchArguments += ["-use-auth-emulator", "-appearance", "light"]
+    }
+
+    private func launch(_ arguments: [String] = []) {
+        app.launchArguments += arguments
         app.launch()
         signOutIfSignedIn()
     }
 
     func testANewAccountReachesTheLibraryAndSignsBackInAsTheSameAccount() {
+        launch()
         let email = "player-\(UUID().uuidString.prefix(8).lowercased())@example.com"
 
         app.buttons["show-create-account"].tap()
@@ -58,6 +65,7 @@ final class SignInUITests: XCTestCase {
     }
 
     func testForgotPasswordSaysTheLinkWasSent() {
+        launch()
         app.buttons["forgot-password"].tap()
         type("someone@example.com", into: app.textFields["email"])
         app.buttons["send-reset"].tap()
@@ -66,6 +74,48 @@ final class SignInUITests: XCTestCase {
         screenshot("reset-sent-after")
         app.buttons["back-to-sign-in"].tap()
         XCTAssertEqual(app.staticTexts["sign-in-title"].label, "Welcome back")
+    }
+
+    func testContinueWithGoogleReachesTheLibraryAndSignsBackInAsTheSameAccount() {
+        let email = "player-\(UUID().uuidString.prefix(8).lowercased())@gmail.com"
+        launch(["-uitest-google-email", email])
+        XCTAssertTrue(app.buttons["continue-with-google"].waitForExistence(timeout: 5))
+        screenshot("google-sign-in-after")
+
+        app.buttons["continue-with-google"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Library"].isSelected)
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertEqual(app.staticTexts["account-email"].label, email)
+        screenshot("google-settings-account-after")
+
+        app.buttons["sign-out"].tap()
+        XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 5))
+        app.buttons["continue-with-google"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        app.tabBars.buttons["Settings"].tap()
+        XCTAssertEqual(app.staticTexts["account-email"].label, email)
+    }
+
+    func testContinueWithGoogleOnCreateAccountToo() {
+        let email = "player-\(UUID().uuidString.prefix(8).lowercased())@gmail.com"
+        launch(["-uitest-google-email", email])
+        app.buttons["show-create-account"].tap()
+        XCTAssertTrue(app.buttons["continue-with-google"].waitForExistence(timeout: 5))
+        screenshot("google-create-account-after")
+        app.buttons["continue-with-google"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+    }
+
+    func testClosingGooglesSheetStaysOnSignInWithoutAnError() {
+        launch(["-uitest-google-cancels"])
+        app.buttons["continue-with-google"].tap()
+
+        XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["auth-error"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        XCTAssertTrue(app.buttons["continue-with-google"].isEnabled)
+        screenshot("google-canceled-after")
     }
 
     private func signOutIfSignedIn() {

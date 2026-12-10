@@ -199,9 +199,11 @@ Set up by Elijah on 2026-12-01 (P0-03, a human task). An agent never creates or 
 
 - `GoogleService-Info.plist` is downloaded by Elijah and kept out of git (OD-03, RC-06; it is in `.gitignore`). Never commit it,
   a service-account key or an API key.
-- Google and Apple sign-in are enabled in the console but do not work in the app until the Apple Developer membership,
-  the Sign in with Apple capability and the Google OAuth client are set up (P2-03). Push notifications need an APNs key
-  uploaded to Cloud Messaging (P4-05).
+- Google sign-in is built (P2-03) with Google's `GoogleSignIn` Swift package (approved by Elijah on 2026-12-09). It needs a
+  `GoogleService-Info.plist` downloaded after Google was turned on, so the file has the OAuth client ID, and then
+  `ios/tools/google-sign-in-config.sh` once (the return URL scheme, kept out of git). Sign in with Apple waits for the Apple
+  Developer membership (OD-05, decided 2026-12-09: not for now). Push notifications need an APNs key uploaded to Cloud
+  Messaging (P4-05).
 - The service accounts in the project's IAM list (for example `firebase-adminsdk-...`) were created by Google when the
   services were turned on. Do not download keys for them (RC-06).
 

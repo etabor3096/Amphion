@@ -86,7 +86,7 @@ decision is made, update this table and the Issues it blocks.
 | OD-02 | Move the React demo into `demo/` | Move it and keep it as the UI reference | P0-01 |
 | OD-03 | RC-06 says no keys in the app, but Firebase client config must ship in it | Treat it as public config protected by rules; keep it out of git; clarify RC-06 in the SDD | P0-03, P2-02 |
 | OD-04 | Where to keep benchmark audio, which may be copyrighted | Private storage outside the repo; commit only reference tabs | P1-02 |
-| OD-05 | Join the Apple Developer Program ($99 per year) | Email and Google sign-in only, no push, device installs expire after 7 days | P2-03, P4-05, P8-04 |
+| OD-05 | Join the Apple Developer Program ($99 per year) | Decided 2026-12-09: not for now. Email and Google sign-in only, no push, device installs expire after 7 days. P2-03 builds Google only; Sign in with Apple waits | P2-03, P4-05, P8-04 |
 | OD-06 | CPU or GPU processing, or relax RC-08 | CPU until P1-07 and P4-06 measure it | P4-06 |
 | OD-07 | Approve the Terms of Use and Privacy Policy text | Use the demo text, marked draft | P2-05 |
 | OQ-01 | Confidence thresholds | Set from the benchmark in P6-01 | P6-02 |
