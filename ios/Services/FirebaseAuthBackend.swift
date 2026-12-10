@@ -57,7 +57,9 @@ final class FirebaseAuthBackend: AuthBackend {
         do {
             return Self.account(try await auth.signIn(with: credential).user)
         } catch {
-            throw Self.failure(error)
+            // "Email and password don't match" makes no sense after Google's sheet.
+            let failure = Self.failure(error)
+            throw failure == .wrongEmailOrPassword ? .other : failure
         }
     }
 
