@@ -38,7 +38,7 @@ final class AuthSession {
         guard PasswordRules.accepts(password) else { throw .weakPassword }
         try await work { () throws(AuthFailure) in
             account = try await backend.createAccount(
-                displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
+                displayName: String(displayName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.displayNameLimit)),
                 email: Self.trimmed(email), password: password)
         }
     }
@@ -62,7 +62,7 @@ final class AuthSession {
     /// Saves a new display name. A blank one is refused; the old name stays (DD-09).
     func updateDisplayName(_ name: String) async throws(AuthFailure) {
         let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.displayNameLimit))
-        guard !trimmed.isEmpty, trimmed != account?.displayName else { return }
+        guard let current = account, !trimmed.isEmpty, trimmed != current.displayName else { return }
         try await work { () throws(AuthFailure) in
             account = try await backend.updateDisplayName(trimmed)
         }

@@ -55,8 +55,8 @@ struct AccountScreen: View {
                         .textContentType(.nickname)
                         .textInputAutocapitalization(.words)
                         .submitLabel(.done)
+                        // Return ends editing, and losing focus saves (below), so Return needs no save of its own.
                         .focused($editingName)
-                        .onSubmit { saveName() }
                         .accessibilityLabel("Display name")
                         .accessibilityIdentifier("display-name")
                         .accountFieldBox()

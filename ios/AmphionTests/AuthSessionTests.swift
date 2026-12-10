@@ -109,6 +109,11 @@ final class AuthSessionTests: XCTestCase {
         XCTAssertEqual(session.account?.displayName, "Ana B")
         try await session.updateDisplayName(String(repeating: "a", count: 120))
         XCTAssertEqual(session.account?.displayName?.count, AuthSession.displayNameLimit)
+
+        try session.signOut()
+        try await session.updateDisplayName("Bo")
+        XCTAssertNil(session.account, "a name saved after sign-out must not sign anyone back in")
+        XCTAssertEqual(backend.requests.count, 2)
     }
 
     func testANewPasswordThatBreaksTheRulesNeverReachesTheProvider() async {
