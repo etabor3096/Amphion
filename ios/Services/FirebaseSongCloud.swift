@@ -107,7 +107,8 @@ final class FirebaseSongCloud: SongCloud {
         else { return nil }
         return Song(
             id: id, title: title, artist: data["artist"] as? String, status: status, duration: duration,
-            audioSha256: sha256, createdAt: (data["createdAt"] as? Timestamp)?.dateValue() ?? Date())
+            audioSha256: sha256, createdAt: (data["createdAt"] as? Timestamp)?.dateValue() ?? Date(),
+            key: data["key"] as? String, bpm: (data["bpm"] as? NSNumber)?.doubleValue)
     }
 
     private static func failure(_ error: Error?) -> UploadFailure {

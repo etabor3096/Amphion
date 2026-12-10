@@ -1,0 +1,151 @@
+import XCTest
+
+/// The Library against the Auth and Firestore emulators (P7-01): a song the service sets Ready changes on its card with
+/// no refresh, opens its tab from the cloud, and the list is the same after a relaunch. The test stands in for the
+/// processing service by writing the record and chunks it would write (`AmphionTests/Fixtures/sample-song-firestore.json`).
+/// Without the emulators this skips, unless `AMPHION_REQUIRE_AUTH_EMULATOR` is set, as CI does.
+@MainActor
+final class LibraryEmulatorUITests: XCTestCase {
+    private let app = XCUIApplication()
+    private let password = "guitar123"
+    /// The sample's ID, so Debug builds put its audio on the phone and the tab can play.
+    private let songID = "sample-riff"
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        for port in [9099, 8080] {
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:\(port)")!)
+            request.timeoutInterval = 15
+            if (try? await URLSession.shared.data(for: request)) == nil {
+                if ProcessInfo.processInfo.environment["AMPHION_REQUIRE_AUTH_EMULATOR"] != nil {
+                    XCTFail("No emulator is running on port \(port).")
+                }
+                throw XCTSkip("No emulator is running on port \(port).")
+            }
+        }
+        app.launchArguments += ["-use-auth-emulator", "-appearance", "light"]
+    }
+
+    func testAProcessingSongTurnsReadyLiveOpensAndIsStillThereAfterARelaunch() async throws {
+        let email = "player-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let owner = try await EmulatorREST.signUp(email: email, password: password)
+        let fixture = try EmulatorREST.fixture()
+        let path = "users/\(owner)/songs/\(songID)"
+        var record = fixture.song.filter { ["title", "duration", "audioSha256"].contains($0.key) }
+        record["status"] = "processing"
+        record["artist"] = NSNull()
+        record["folderId"] = NSNull()
+        record["createdAt"] = Date()
+        try await EmulatorREST.put(path, fields: record)
+
+        app.launch()
+        signIn(email: email)
+        let card = app.descendants(matching: .any)["song-\(songID)"]
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        let status = card.staticTexts["song-status"]
+        XCTAssertTrue(status.label.hasPrefix("Processing · Today · "), status.label)
+        LibraryShots.take("library-processing-after")
+
+        // The service's work: every chunk, then Ready with the results.
+        for (id, chunk) in fixture.tabs {
+            try await EmulatorREST.put("\(path)/tabs/\(id)", fields: chunk)
+        }
+        var ready = fixture.song
+        ready["createdAt"] = record["createdAt"]
+        ready["artist"] = NSNull()
+        ready["folderId"] = NSNull()
+        try await EmulatorREST.put(path, fields: ready)
+
+        let readyCard = app.buttons["song-\(songID)"]
+        XCTAssertTrue(readyCard.waitForExistence(timeout: 15), "Ready shows without a refresh")
+        XCTAssertTrue(readyCard.staticTexts["song-status"].label.hasPrefix("Ready · Today · "))
+        XCTAssertEqual(readyCard.staticTexts["song-details"].label, "Key G major, Tempo 96 BPM")
+        LibraryShots.take("library-ready-live-after")
+
+        readyCard.tap()
+        XCTAssertTrue(app.staticTexts["song-title"].waitForExistence(timeout: 15), "the tab opens from the cloud")
+        XCTAssertEqual(app.staticTexts["tab-heading"].label, "Guitar tab")
+
+        app.terminate()
+        app.launch()
+        let again = app.buttons["song-\(songID)"]
+        XCTAssertTrue(again.waitForExistence(timeout: 15), "the list is the same after a relaunch")
+        XCTAssertEqual(again.staticTexts["song-details"].label, "Key G major, Tempo 96 BPM")
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).count, 1)
+    }
+
+    private func signIn(email: String) {
+        if app.tabBars.buttons["Settings"].waitForExistence(timeout: 3) {
+            app.tabBars.buttons["Settings"].tap()
+            app.buttons["account-card"].tap()
+            app.buttons["sign-out"].tap()
+        }
+        let emailField = app.textFields["email"]
+        XCTAssertTrue(emailField.waitForExistence(timeout: 10))
+        emailField.tap()
+        emailField.typeText(email)
+        if app.buttons["Show password"].exists { app.buttons["Show password"].tap() }
+        app.textFields["password"].tap()
+        app.textFields["password"].typeText(password)
+        app.buttons["sign-in"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
+    }
+}
+
+/// The emulators' REST endpoints, for what the processing service and a new account would do.
+@MainActor
+enum EmulatorREST {
+    static let project = "demo-amphion"
+
+    /// A new email account; returns its uid.
+    static func signUp(email: String, password: String) async throws -> String {
+        var request = URLRequest(
+            url: URL(string: "http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=emulator-only")!)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "email": email, "password": password, "returnSecureToken": true,
+        ])
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let body = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return try XCTUnwrap(body?["localId"] as? String, String(decoding: data, as: UTF8.self))
+    }
+
+    /// Writes a whole document as the emulator's admin, past the security rules, as the service does.
+    static func put(_ path: String, fields: [String: Any]) async throws {
+        let url = URL(
+            string: "http://127.0.0.1:8080/v1/projects/\(project)/databases/(default)/documents/\(path)")!
+        var request = URLRequest(url: url)
+        request.httpMethod = "PATCH"
+        request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["fields": fields.mapValues(value)])
+        let (data, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, String(decoding: data, as: UTF8.self))
+    }
+
+    /// The record and chunks the processing function writes for the sample song.
+    static func fixture() throws -> (song: [String: Any], tabs: [String: [String: Any]]) {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "../AmphionTests/Fixtures/sample-song-firestore.json")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let song = try XCTUnwrap(json?["song"] as? [String: Any])
+        let tabs = try XCTUnwrap(json?["tabs"] as? [String: [String: Any]])
+        return (song, tabs)
+    }
+
+    private static func value(_ value: Any) -> [String: Any] {
+        switch value {
+        case is NSNull: return ["nullValue": NSNull()]
+        case let date as Date: return ["timestampValue": ISO8601DateFormatter().string(from: date)]
+        case let string as String: return ["stringValue": string]
+        case let number as NSNumber:
+            if CFGetTypeID(number) == CFBooleanGetTypeID() { return ["booleanValue": number.boolValue] }
+            if CFNumberIsFloatType(number) { return ["doubleValue": number.doubleValue] }
+            return ["integerValue": number.stringValue]
+        case let list as [Any]: return ["arrayValue": ["values": list.map(Self.value)]]
+        case let map as [String: Any]: return ["mapValue": ["fields": map.mapValues(Self.value)]]
+        default: return ["stringValue": "\(value)"]
+        }
+    }
+}

@@ -114,6 +114,31 @@ final class SongsModelTests: XCTestCase {
         XCTAssertEqual(songs.songs, [song])
     }
 
+    func testTheLibraryKnowsWhenTheFirstListHasArrived() {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        XCTAssertFalse(songs.hasLoaded, "no empty state before the list arrives")
+        cloud.send([])
+        XCTAssertTrue(songs.hasLoaded)
+        XCTAssertTrue(songs.songs.isEmpty)
+    }
+
+    func testOpeningAReadySongReadsItsTabFromTheOwnersCloud() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        let ready = song("song-1", .ready)
+        do {
+            _ = try await songs.tab(for: ready)
+            XCTFail("A song with no tab in the cloud opened")
+        } catch {}
+        let sample = try XCTUnwrap(SampleSong.load())
+        cloud.tabs["song-1"] = sample.data
+        let tab = try await songs.tab(for: ready)
+        XCTAssertEqual(tab, sample.data)
+        XCTAssertEqual(cloud.calls, ["tab ana song-1", "tab ana song-1"])
+    }
+
     func testAnUnfinishedUploadOfASongAlreadyFailedIsNotSent() async throws {
         let cloud = FakeCloud()
         cloud.failures = [.other]
@@ -244,6 +269,14 @@ private final class FakeCloud: SongCloud {
         calls.append("delete \(songID)")
     }
 
+    var tabs: [String: TabData] = [:]
+
+    func tab(songID: String, owner: String) async throws -> TabData {
+        calls.append("tab \(owner) \(songID)")
+        guard let tab = tabs[songID] else { throw TabChunkError.notReady }
+        return tab
+    }
+
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {
         watching = true
         self.onChange = onChange
@@ -256,5 +289,29 @@ private final class FakeCloud: SongCloud {
         let onStop: () -> Void
         init(onStop: @escaping () -> Void) { self.onStop = onStop }
         func stop() { onStop() }
+    }
+}
+
+final class AddedDateTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Chicago")!
+        calendar.locale = Locale(identifier: "en_US")
+        return calendar
+    }
+
+    private func date(_ text: String) -> Date {
+        let formatter = ISO8601DateFormatter()
+        formatter.timeZone = calendar.timeZone
+        formatter.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime]
+        return formatter.date(from: text)!
+    }
+
+    func testTodayYesterdayAndOlderDatesLikeTheDemo() {
+        let now = date("2026-12-10T09:00:00")
+        XCTAssertEqual(AddedDate.label(date("2026-12-10T00:05:00"), now: now, calendar: calendar), "Today")
+        XCTAssertEqual(AddedDate.label(date("2026-12-09T23:55:00"), now: now, calendar: calendar), "Yesterday")
+        XCTAssertEqual(AddedDate.label(date("2026-12-01T12:00:00"), now: now, calendar: calendar), "Dec 1")
+        XCTAssertEqual(AddedDate.label(date("2025-11-30T12:00:00"), now: now, calendar: calendar), "Nov 30, 2025")
     }
 }

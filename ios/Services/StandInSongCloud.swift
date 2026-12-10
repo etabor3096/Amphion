@@ -5,15 +5,27 @@ import Foundation
 /// upload takes about a second. With `-uitest-upload-fails`, the first upload fails as if the connection dropped. With
 /// `-uitest-processing-fails`, the first song sent ends Failed a moment later, as if the service had failed it (P4-04).
 /// With `-uitest-failed-song-without-audio`, the list starts with one Failed song whose audio isn't on the phone.
+/// The list also holds the Ready sample song (`SampleSong`), unless `-uitest-empty-library` asks for a new user's empty
+/// Library.
 @MainActor
 final class StandInSongCloud: SongCloud {
-    private var songs: [Song] =
-        ProcessInfo.processInfo.arguments.contains("-uitest-failed-song-without-audio")
-        ? [
-            Song(
-                id: "failed-without-audio", title: "Old voice memo", artist: nil, status: .failed, duration: 95,
-                audioSha256: String(repeating: "0", count: 64), createdAt: Date())
-        ] : []
+    private var songs: [Song] = StandInSongCloud.firstSongs()
+    private let sample = SampleSong.load()
+
+    private static func firstSongs() -> [Song] {
+        let arguments = ProcessInfo.processInfo.arguments
+        var songs: [Song] = []
+        if arguments.contains("-uitest-failed-song-without-audio") {
+            songs.append(
+                Song(
+                    id: "failed-without-audio", title: "Old voice memo", artist: nil, status: .failed, duration: 95,
+                    audioSha256: String(repeating: "0", count: 64), createdAt: Date()))
+        }
+        if !arguments.contains("-uitest-empty-library"), let sample = SampleSong.load() {
+            songs.append(sample.song)
+        }
+        return songs
+    }
     private var watchers: [UUID: @MainActor ([Song]) -> Void] = [:]
     private var failNextUpload = ProcessInfo.processInfo.arguments.contains("-uitest-upload-fails")
     private var failNextProcessing = ProcessInfo.processInfo.arguments.contains("-uitest-processing-fails")
@@ -48,6 +60,11 @@ final class StandInSongCloud: SongCloud {
 
     func retryProcessing(songID: String, owner: String) async throws(UploadFailure) {
         setStatus(.processing, of: songID)
+    }
+
+    func tab(songID: String, owner: String) async throws -> TabData {
+        guard songID == SampleSong.songID, let sample else { throw TabChunkError.notReady }
+        return sample.data
     }
 
     func deleteSong(songID: String, owner: String) {
