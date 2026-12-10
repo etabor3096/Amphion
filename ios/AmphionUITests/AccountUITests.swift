@@ -91,7 +91,7 @@ final class AccountUITests: XCTestCase {
         app.buttons["continue-with-google"].tap()
         XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10))
         app.tabBars.buttons["Settings"].tap()
-        screenshot("settings-google-after")
+        screenshot("account-card-google-after")
         openAccount()
 
         XCTAssertEqual(app.staticTexts["sign-in-method"].label, "Sign in with Google")
