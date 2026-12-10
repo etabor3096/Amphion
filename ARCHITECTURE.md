@@ -95,13 +95,13 @@ Song screen shows the tab without synced playback (OQ-03).
 
 ## Data layout
 
-These paths are planned. P2-04 settles them, and after P4-03 `firebase/SCHEMA.md` is the authority for the stored format.
+`firebase/SCHEMA.md` is the authority for the stored format (P4-03).
 
 | Where | Path | Kept | Holds |
 | --- | --- | --- | --- |
 | Firestore | `users/{uid}` | Until account deletion | Display name, settings |
 | Firestore | `users/{uid}/songs/{songId}` | Until the song is deleted | Title, artist, folder (one per song, DD-11), duration, fingerprint, created date, status, key, tempo, tuning, schema version |
-| Firestore | `…/songs/{songId}/tabs/{instrument}_{chunk}` | With its song | RC-20 notes, beats and downbeats, chord segments, for one bar range (each chunk under 500 KB) |
+| Firestore | `…/songs/{songId}/tabs/{part}_{index}` | With its song | RC-20 notes (`guitar_*`, `bass_*`), or chord segments, beats and downbeats (`chords_*`), for one range of 16 bars (each chunk under 500 KB; `firebase/SCHEMA.md`) |
 | Firestore | user's folders | Until deleted | Folder names; deleting a folder moves its songs to All Songs (US-16) |
 | Storage | `uploads/{uid}/{songId}` | Only while its job runs | The uploaded audio |
 | Storage | `artwork/{uid}/…` | Until the song or account is deleted | Square artwork, at most 1024 × 1024 and 1 MB (RC-17) |

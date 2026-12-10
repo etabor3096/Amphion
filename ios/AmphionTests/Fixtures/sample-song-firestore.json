@@ -1,0 +1,1198 @@
+{
+ "song": {
+  "audioSha256": "bbc8f4f70a7544f00c70e86932a690b3c516c15d6248ba7fd5a47e7b33bef89b",
+  "beatsPerBar": 4,
+  "bpm": 96,
+  "chunkCount": 1,
+  "duration": 22.25,
+  "key": "G major",
+  "parts": [
+   "guitar",
+   "bass"
+  ],
+  "schemaVersion": 1,
+  "status": "ready",
+  "title": "Sample",
+  "tuningOffsetCents": 0
+ },
+ "tabs": {
+  "bass_0": {
+   "endTime": 22.25,
+   "firstBar": 0,
+   "index": 0,
+   "notes": [
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-0",
+     "pitch": 31,
+     "startTime": 0.25,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-1",
+     "pitch": 31,
+     "startTime": 0.875,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-2",
+     "pitch": 38,
+     "startTime": 1.5,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-3",
+     "pitch": 31,
+     "startTime": 2.125,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-4",
+     "pitch": 28,
+     "startTime": 2.75,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-5",
+     "pitch": 28,
+     "startTime": 3.375,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 2,
+     "id": "bass-6",
+     "pitch": 35,
+     "startTime": 4.0,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-7",
+     "pitch": 28,
+     "startTime": 4.625,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-8",
+     "pitch": 36,
+     "startTime": 5.25,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-9",
+     "pitch": 36,
+     "startTime": 5.875,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-10",
+     "pitch": 43,
+     "startTime": 6.5,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-11",
+     "pitch": 36,
+     "startTime": 7.125,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-12",
+     "pitch": 38,
+     "startTime": 7.75,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-13",
+     "pitch": 38,
+     "startTime": 8.375,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 2,
+     "id": "bass-14",
+     "pitch": 45,
+     "startTime": 9.0,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-15",
+     "pitch": 38,
+     "startTime": 9.625,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-16",
+     "pitch": 31,
+     "startTime": 10.25,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-17",
+     "pitch": 31,
+     "startTime": 10.875,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-18",
+     "pitch": 38,
+     "startTime": 11.5,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-19",
+     "pitch": 31,
+     "startTime": 12.125,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-20",
+     "pitch": 28,
+     "startTime": 12.75,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-21",
+     "pitch": 28,
+     "startTime": 13.375,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 2,
+     "id": "bass-22",
+     "pitch": 35,
+     "startTime": 14.0,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-23",
+     "pitch": 28,
+     "startTime": 14.625,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-24",
+     "pitch": 36,
+     "startTime": 15.25,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-25",
+     "pitch": 36,
+     "startTime": 15.875,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-26",
+     "pitch": 43,
+     "startTime": 16.5,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-27",
+     "pitch": 36,
+     "startTime": 17.125,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-28",
+     "pitch": 38,
+     "startTime": 17.75,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-29",
+     "pitch": 38,
+     "startTime": 18.375,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 2,
+     "id": "bass-30",
+     "pitch": 45,
+     "startTime": 19.0,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.562,
+     "edited": false,
+     "fret": 0,
+     "id": "bass-31",
+     "pitch": 38,
+     "startTime": 19.625,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 1.5,
+     "edited": false,
+     "fret": 3,
+     "id": "bass-32",
+     "pitch": 31,
+     "startTime": 20.25,
+     "string": 4
+    }
+   ],
+   "part": "bass",
+   "schemaVersion": 1,
+   "startTime": 0.0
+  },
+  "chords_0": {
+   "beats": [
+    0.25,
+    0.875,
+    1.5,
+    2.125,
+    2.75,
+    3.375,
+    4.0,
+    4.625,
+    5.25,
+    5.875,
+    6.5,
+    7.125,
+    7.75,
+    8.375,
+    9.0,
+    9.625,
+    10.25,
+    10.875,
+    11.5,
+    12.125,
+    12.75,
+    13.375,
+    14.0,
+    14.625,
+    15.25,
+    15.875,
+    16.5,
+    17.125,
+    17.75,
+    18.375,
+    19.0,
+    19.625,
+    20.25
+   ],
+   "chords": [
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 2.75,
+     "id": "chord-0",
+     "name": "G",
+     "startTime": 0.25
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 5.25,
+     "id": "chord-1",
+     "name": "Em",
+     "startTime": 2.75
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 7.75,
+     "id": "chord-2",
+     "name": "C",
+     "startTime": 5.25
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 10.25,
+     "id": "chord-3",
+     "name": "D",
+     "startTime": 7.75
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 12.75,
+     "id": "chord-4",
+     "name": "G",
+     "startTime": 10.25
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 15.25,
+     "id": "chord-5",
+     "name": "Em",
+     "startTime": 12.75
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 17.75,
+     "id": "chord-6",
+     "name": "C",
+     "startTime": 15.25
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 20.25,
+     "id": "chord-7",
+     "name": "D",
+     "startTime": 17.75
+    },
+    {
+     "confidence": null,
+     "edited": false,
+     "endTime": 22.25,
+     "id": "chord-8",
+     "name": "G",
+     "startTime": 20.25
+    }
+   ],
+   "downbeats": [
+    0.25,
+    2.75,
+    5.25,
+    7.75,
+    10.25,
+    12.75,
+    15.25,
+    17.75,
+    20.25
+   ],
+   "endTime": 22.25,
+   "firstBar": 0,
+   "index": 0,
+   "part": "chords",
+   "schemaVersion": 1,
+   "startTime": 0.0
+  },
+  "guitar_0": {
+   "endTime": 22.25,
+   "firstBar": 0,
+   "index": 0,
+   "notes": [
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-0",
+     "pitch": 43,
+     "startTime": 0.25,
+     "string": 6
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-1",
+     "pitch": 50,
+     "startTime": 0.562,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-2",
+     "pitch": 55,
+     "startTime": 0.875,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-3",
+     "pitch": 59,
+     "startTime": 1.188,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-4",
+     "pitch": 67,
+     "startTime": 1.5,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-5",
+     "pitch": 59,
+     "startTime": 1.812,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-6",
+     "pitch": 55,
+     "startTime": 2.125,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-7",
+     "pitch": 50,
+     "startTime": 2.438,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-8",
+     "pitch": 40,
+     "startTime": 2.75,
+     "string": 6
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-9",
+     "pitch": 47,
+     "startTime": 3.062,
+     "string": 5
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-10",
+     "pitch": 52,
+     "startTime": 3.375,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-11",
+     "pitch": 55,
+     "startTime": 3.688,
+     "string": 3
+    },
+    {
+     "confidence": 0.35,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-12",
+     "pitch": 64,
+     "startTime": 4.0,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-13",
+     "pitch": 55,
+     "startTime": 4.312,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-14",
+     "pitch": 52,
+     "startTime": 4.625,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-15",
+     "pitch": 47,
+     "startTime": 4.938,
+     "string": 5
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-16",
+     "pitch": 48,
+     "startTime": 5.25,
+     "string": 5
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-17",
+     "pitch": 52,
+     "startTime": 5.562,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-18",
+     "pitch": 55,
+     "startTime": 5.875,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 1,
+     "id": "guitar-19",
+     "pitch": 60,
+     "startTime": 6.188,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-20",
+     "pitch": 64,
+     "startTime": 6.5,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 1,
+     "id": "guitar-21",
+     "pitch": 60,
+     "startTime": 6.812,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-22",
+     "pitch": 55,
+     "startTime": 7.125,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-23",
+     "pitch": 52,
+     "startTime": 7.438,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-24",
+     "pitch": 50,
+     "startTime": 7.75,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-25",
+     "pitch": 57,
+     "startTime": 8.062,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-26",
+     "pitch": 62,
+     "startTime": 8.375,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-27",
+     "pitch": 66,
+     "startTime": 8.688,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-28",
+     "pitch": 62,
+     "startTime": 9.0,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-29",
+     "pitch": 57,
+     "startTime": 9.312,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-30",
+     "pitch": 62,
+     "startTime": 9.625,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-31",
+     "pitch": 66,
+     "startTime": 9.938,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-32",
+     "pitch": 43,
+     "startTime": 10.25,
+     "string": 6
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-33",
+     "pitch": 50,
+     "startTime": 10.562,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-34",
+     "pitch": 55,
+     "startTime": 10.875,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-35",
+     "pitch": 59,
+     "startTime": 11.188,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-36",
+     "pitch": 67,
+     "startTime": 11.5,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-37",
+     "pitch": 59,
+     "startTime": 11.812,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-38",
+     "pitch": 55,
+     "startTime": 12.125,
+     "string": 3
+    },
+    {
+     "confidence": 0.35,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-39",
+     "pitch": 50,
+     "startTime": 12.438,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-40",
+     "pitch": 40,
+     "startTime": 12.75,
+     "string": 6
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-41",
+     "pitch": 47,
+     "startTime": 13.062,
+     "string": 5
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-42",
+     "pitch": 52,
+     "startTime": 13.375,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-43",
+     "pitch": 55,
+     "startTime": 13.688,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-44",
+     "pitch": 64,
+     "startTime": 14.0,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-45",
+     "pitch": 55,
+     "startTime": 14.312,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-46",
+     "pitch": 52,
+     "startTime": 14.625,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-47",
+     "pitch": 47,
+     "startTime": 14.938,
+     "string": 5
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-48",
+     "pitch": 48,
+     "startTime": 15.25,
+     "string": 5
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-49",
+     "pitch": 52,
+     "startTime": 15.562,
+     "string": 4
+    },
+    {
+     "confidence": 0.35,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-50",
+     "pitch": 55,
+     "startTime": 15.875,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 1,
+     "id": "guitar-51",
+     "pitch": 60,
+     "startTime": 16.188,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-52",
+     "pitch": 64,
+     "startTime": 16.5,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 1,
+     "id": "guitar-53",
+     "pitch": 60,
+     "startTime": 16.812,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-54",
+     "pitch": 55,
+     "startTime": 17.125,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-55",
+     "pitch": 52,
+     "startTime": 17.438,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-56",
+     "pitch": 50,
+     "startTime": 17.75,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-57",
+     "pitch": 57,
+     "startTime": 18.062,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-58",
+     "pitch": 62,
+     "startTime": 18.375,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-59",
+     "pitch": 66,
+     "startTime": 18.688,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-60",
+     "pitch": 62,
+     "startTime": 19.0,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-61",
+     "pitch": 57,
+     "startTime": 19.312,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-62",
+     "pitch": 62,
+     "startTime": 19.625,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 0.312,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-63",
+     "pitch": 66,
+     "startTime": 19.938,
+     "string": 1
+    },
+    {
+     "confidence": 0.9,
+     "duration": 1.5,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-64",
+     "pitch": 43,
+     "startTime": 20.25,
+     "string": 6
+    },
+    {
+     "confidence": 0.9,
+     "duration": 1.5,
+     "edited": false,
+     "fret": 2,
+     "id": "guitar-65",
+     "pitch": 47,
+     "startTime": 20.25,
+     "string": 5
+    },
+    {
+     "confidence": 0.9,
+     "duration": 1.5,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-66",
+     "pitch": 50,
+     "startTime": 20.25,
+     "string": 4
+    },
+    {
+     "confidence": 0.9,
+     "duration": 1.5,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-67",
+     "pitch": 55,
+     "startTime": 20.25,
+     "string": 3
+    },
+    {
+     "confidence": 0.9,
+     "duration": 1.5,
+     "edited": false,
+     "fret": 0,
+     "id": "guitar-68",
+     "pitch": 59,
+     "startTime": 20.25,
+     "string": 2
+    },
+    {
+     "confidence": 0.9,
+     "duration": 1.5,
+     "edited": false,
+     "fret": 3,
+     "id": "guitar-69",
+     "pitch": 67,
+     "startTime": 20.25,
+     "string": 1
+    }
+   ],
+   "part": "guitar",
+   "schemaVersion": 1,
+   "startTime": 0.0
+  }
+ }
+}

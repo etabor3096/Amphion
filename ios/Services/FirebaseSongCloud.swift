@@ -65,6 +65,18 @@ final class FirebaseSongCloud: SongCloud {
         if let error { throw Self.failure(error) }
     }
 
+    /// A Ready song's whole tab: its record and every chunk, read from the server and joined (P4-03, SCHEMA.md). Throws
+    /// when the song isn't Ready or a chunk is missing, so a partial tab is never shown (RC-09).
+    func tab(songID: String, owner: String) async throws -> TabData {
+        let record = songs(of: owner).document(songID)
+        let snapshot = try await record.getDocument(source: .server)
+        let result = try snapshot.data(as: SongResult.self)
+        let audioSha256 = snapshot.get("audioSha256") as? String ?? ""
+        let chunks = try await record.collection("tabs").getDocuments(source: .server).documents
+            .map { try $0.data(as: TabChunk.self) }
+        return try TabData(result: result, chunks: chunks, audioSha256: audioSha256)
+    }
+
     func deleteSong(songID: String, owner: String) {
         songs(of: owner).document(songID).delete()
     }
