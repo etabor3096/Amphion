@@ -129,6 +129,86 @@ final class FirebaseAuthEmulatorTests: XCTestCase {
         XCTAssertEqual(account.id, created.id)
     }
 
+    func testAnEmailAccountAndAGoogleAccountSayHowTheySignIn() async throws {
+        let created = try await backend.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: password)
+        XCTAssertEqual(created.signInMethod, .email)
+        XCTAssertEqual(backend.currentAccount?.signInMethod, .email)
+        try backend.signOut()
+
+        let google = googleBackend(email: Emulator.newEmail())
+        let viaGoogle = try await google.signInWithGoogle()
+        XCTAssertEqual(viaGoogle?.signInMethod, .google)
+        try google.signOut()
+    }
+
+    /// The name is kept by Auth, so signing in again, as a relaunch does, brings it back (P7-06). It is also stored in
+    /// `users/{uid}` (firebase/SCHEMA.md).
+    func testANewDisplayNameIsKeptByAuth() async throws {
+        let email = Emulator.newEmail()
+        _ = try await backend.createAccount(displayName: "Ana", email: email, password: password)
+
+        let renamed = try await backend.updateDisplayName("Ana B")
+        XCTAssertEqual(renamed.displayName, "Ana B")
+        try await Emulator.requireRunning(port: FirebaseSetup.firestorePort)
+        let profile = try await FirebaseSetup.firestore().collection("users").document(renamed.id)
+            .getDocument(source: .server)
+        XCTAssertEqual(profile.get("displayName") as? String, "Ana B", "users/{uid} holds the name too")
+        try backend.signOut()
+
+        let again = try await backend.signIn(email: email, password: password)
+        XCTAssertEqual(again.displayName, "Ana B")
+    }
+
+    func testChangingThePasswordNeedsTheCurrentOne() async throws {
+        let email = Emulator.newEmail()
+        _ = try await backend.createAccount(displayName: "Ana", email: email, password: password)
+
+        await XCTAssertThrowsFailure(.wrongCurrentPassword) {
+            try await self.backend.changePassword(current: "guitar124", new: "newGuitar456")
+        }
+        try await backend.changePassword(current: password, new: "newGuitar456")
+        try backend.signOut()
+
+        await XCTAssertThrowsFailure(.wrongEmailOrPassword) {
+            _ = try await self.backend.signIn(email: email, password: self.password)
+        }
+        _ = try await backend.signIn(email: email, password: "newGuitar456")
+    }
+
+    /// A new email needs the current password, and changes only when the link sent to it is opened.
+    func testChangingTheEmailNeedsTheCurrentPasswordAndTheLink() async throws {
+        let email = Emulator.newEmail()
+        let newEmail = Emulator.newEmail()
+        let created = try await backend.createAccount(displayName: "Ana", email: email, password: password)
+
+        await XCTAssertThrowsFailure(.wrongCurrentPassword) {
+            try await self.backend.changeEmail(to: newEmail, current: "guitar124")
+        }
+        try await backend.changeEmail(to: newEmail, current: password)
+        XCTAssertEqual(backend.currentAccount?.email, email, "nothing changes before the link is opened")
+
+        let code = try await Emulator.code(for: email, type: "VERIFY_AND_CHANGE_EMAIL")
+        try await Emulator.post("accounts:update", ["oobCode": code])
+        try? backend.signOut()
+
+        let again = try await backend.signIn(email: newEmail, password: password)
+        XCTAssertEqual(again.id, created.id)
+        await XCTAssertThrowsFailure(.wrongEmailOrPassword) {
+            _ = try await self.backend.signIn(email: email, password: self.password)
+        }
+    }
+
+    func testANewEmailThatAnotherAccountUsesIsRefused() async throws {
+        let taken = Emulator.newEmail()
+        _ = try await backend.createAccount(displayName: "Bo", email: taken, password: password)
+        try backend.signOut()
+        _ = try await backend.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: password)
+
+        await XCTAssertThrowsFailure(.newEmailInUse) {
+            try await self.backend.changeEmail(to: taken, current: self.password)
+        }
+    }
+
     func testAResetForAnUnknownEmailLooksTheSame() async throws {
         try await backend.sendPasswordReset(email: Emulator.newEmail())
     }
@@ -167,6 +247,11 @@ enum Emulator {
 
     /// The code in the newest reset email sent to this address.
     static func resetCode(for email: String) async throws -> String {
+        try await code(for: email, type: "PASSWORD_RESET")
+    }
+
+    /// The code in the newest email of this kind sent about this account.
+    static func code(for email: String, type: String) async throws -> String {
         struct Codes: Decodable {
             struct Code: Decodable { let email: String; let requestType: String; let oobCode: String }
             let oobCodes: [Code]
@@ -174,18 +259,23 @@ enum Emulator {
         let url = base.appending(path: "emulator/v1/projects/\(FirebaseSetup.emulatorProjectID)/oobCodes")
         let (data, _) = try await URLSession.shared.data(from: url)
         let codes = try JSONDecoder().decode(Codes.self, from: data).oobCodes
-        let code = codes.last { $0.email == email && $0.requestType == "PASSWORD_RESET" }
-        return try XCTUnwrap(code?.oobCode, "No reset email was sent to \(email).")
+        let code = codes.last { $0.email == email && $0.requestType == type }
+        return try XCTUnwrap(code?.oobCode, "No \(type) email was sent about \(email).")
     }
 
     /// What the reset link's page does when the user types a new password.
     static func setPassword(_ newPassword: String, code: String) async throws {
+        try await post("accounts:resetPassword", ["oobCode": code, "newPassword": newPassword])
+    }
+
+    /// What an emailed link's page does: one Auth REST call.
+    static func post(_ method: String, _ body: [String: String]) async throws {
         var request = URLRequest(
-            url: base.appending(path: "identitytoolkit.googleapis.com/v1/accounts:resetPassword")
+            url: base.appending(path: "identitytoolkit.googleapis.com/v1/\(method)")
                 .appending(queryItems: [URLQueryItem(name: "key", value: "emulator-only")]))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(["oobCode": code, "newPassword": newPassword])
+        request.httpBody = try JSONEncoder().encode(body)
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode
         XCTAssertEqual(status, 200, String(decoding: data, as: UTF8.self))

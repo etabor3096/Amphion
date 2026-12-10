@@ -379,4 +379,7 @@ private final class PreviewAuthBackend: AuthBackend {
     func sendPasswordReset(email: String) async throws(AuthFailure) {}
     func signInWithGoogle() async throws(AuthFailure) -> Account? { nil }
     func signOut() throws(AuthFailure) {}
+    func updateDisplayName(_ name: String) async throws(AuthFailure) -> Account { throw .other }
+    func changePassword(current: String, new: String) async throws(AuthFailure) {}
+    func changeEmail(to newEmail: String, current: String) async throws(AuthFailure) {}
 }

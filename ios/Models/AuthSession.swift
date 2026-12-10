@@ -56,6 +56,31 @@ final class AuthSession {
         }
     }
 
+    /// The longest display name `users/{uid}` accepts (firebase/SCHEMA.md).
+    static let displayNameLimit = 100
+
+    /// Saves a new display name. A blank one is refused; the old name stays (DD-09).
+    func updateDisplayName(_ name: String) async throws(AuthFailure) {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.displayNameLimit))
+        guard !trimmed.isEmpty, trimmed != account?.displayName else { return }
+        try await work { () throws(AuthFailure) in
+            account = try await backend.updateDisplayName(trimmed)
+        }
+    }
+
+    func changePassword(current: String, new: String) async throws(AuthFailure) {
+        guard PasswordRules.accepts(new) else { throw .weakPassword }
+        try await work { () throws(AuthFailure) in
+            try await backend.changePassword(current: current, new: new)
+        }
+    }
+
+    func changeEmail(to newEmail: String, current: String) async throws(AuthFailure) {
+        try await work { () throws(AuthFailure) in
+            try await backend.changeEmail(to: Self.trimmed(newEmail), current: current)
+        }
+    }
+
     func signOut() throws(AuthFailure) {
         try backend.signOut()
         account = nil
