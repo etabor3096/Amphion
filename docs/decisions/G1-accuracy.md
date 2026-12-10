@@ -1,6 +1,6 @@
 # G1: tab accuracy go/no-go (RISK-01)
 
-**Status: DECIDED on 2026-11-29: Go, uploads only (for now).** The measurements and recommendation were written by the dev agent from `benchmark/reports/2026-11-22.md` (first baseline, PR #112). The decision is Elijah's (ROADMAP.md, Gate G1; Issue #51). Nothing here lowers a bar (ARCHITECTURE.md A9).
+**Status: DECIDED on 2026-11-29: Go, uploads only (for now). Changed on 2026-12-09 to Go, for uploads and mic recordings.** The measurements and recommendation were written by the dev agent from `benchmark/reports/2026-11-22.md` (first baseline, PR #112). The decision is Elijah's (ROADMAP.md, Gate G1; Issue #51). Nothing here lowers a bar (ARCHITECTURE.md A9).
 
 ## The bars
 
@@ -45,11 +45,15 @@ If you disagree on (2), the fallback in ROADMAP (P4-02, P4-03 and P5-01 switch t
 
 ## Decision
 
-- [ ] **Go**: build note-level tabs (P4, P5) as planned.
-- [x] **Go, uploads only**: as above, mic treated as best-effort.
+- [x] **Go**: build note-level tabs (P4, P5) as planned. (2026-12-09)
+- [ ] **Go, uploads only**: as above, mic treated as best-effort. (2026-11-29, replaced on 2026-12-09)
 - [ ] **No-go**: switch to the synced chord chart; the agent then opens the follow-up Issues for P4-02, P4-03 and P5-01.
 
-Decided by: Elijah Tabor        Date: 2026-11-29
+Decided by: Elijah Tabor        Date: 2026-11-29, changed 2026-12-09
+
+Recorded by the dev agent from Elijah's answer in chat on 2026-12-09: "we are going with everything for the song choices like mic and uploads." Mic recordings and uploads both get note-level tabs. The mic numbers above are unchanged, so the low-confidence markers (P6) still carry the honesty load for mic songs.
+
+Earlier record, 2026-11-29:
 
 Recorded by the dev agent from Elijah's answer in chat: "lets just do uploads only for now and i will add more bass only mic recorded songs later."
 

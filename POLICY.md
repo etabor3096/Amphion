@@ -34,7 +34,7 @@ Build only the MVP in SDD 2.2. Anything else needs Elijah's approval first.
 ## Accounts
 
 - Every screen except sign-in needs a signed-in account. Sign-in methods: Apple, Google, and email and password (RC-01,
-  US-01). Until OD-05 is decided, only email and Google sign-in are built.
+  US-01). OD-05 was decided on 2026-12-09: Google only for now, so only email and Google sign-in are built.
 - Email and password users can reset a forgotten password from the sign-in screen (US-01).
 - Users have an editable display name, not a username (DD-09).
 - Apple and Google users have no Amphion password; their email is managed by that provider. Email and password users
