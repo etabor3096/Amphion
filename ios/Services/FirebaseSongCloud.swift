@@ -77,8 +77,15 @@ final class FirebaseSongCloud: SongCloud {
         return try TabData(result: result, chunks: chunks, audioSha256: audioSha256)
     }
 
+    /// Deletes the record and its tab chunks. Firestore never deletes a subcollection with its parent, so the chunks are
+    /// deleted one by one first (they go with their song, ARCHITECTURE.md Data layout). Offline, the chunks this phone has
+    /// seen are deleted and the rest when the listing reaches the server.
     func deleteSong(songID: String, owner: String) {
-        songs(of: owner).document(songID).delete()
+        let record = songs(of: owner).document(songID)
+        record.collection("tabs").getDocuments { snapshot, _ in
+            for chunk in snapshot?.documents ?? [] { chunk.reference.delete() }
+            record.delete()
+        }
     }
 
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {

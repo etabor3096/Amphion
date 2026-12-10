@@ -141,6 +141,13 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         let tab = try await cloud.tab(songID: songID, owner: owner)
 
         XCTAssertEqual(tab, try TabChunkTests.sample())
+
+        // Deleting the song deletes its chunks too: Firestore would otherwise keep them.
+        cloud.deleteSong(songID: songID, owner: owner)
+        try await Emulator.waitUntilGone("users/\(owner)/songs/\(songID)")
+        for id in stored.tabs.keys {
+            try await Emulator.waitUntilGone("users/\(owner)/songs/\(songID)/tabs/\(id)")
+        }
     }
 
     func testAChunkMissingOnTheServerGivesNoTab() async throws {
