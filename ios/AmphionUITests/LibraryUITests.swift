@@ -2,8 +2,9 @@ import XCTest
 
 /// The Library's cards and empty state with the stand-in account and cloud (P7-01). The live list against the emulators
 /// is `LibraryEmulatorUITests`.
+@MainActor
 final class LibraryUITests: XCTestCase {
-    override func setUp() {
+    override func setUp() async throws {
         continueAfterFailure = false
     }
 
@@ -38,6 +39,7 @@ final class LibraryUITests: XCTestCase {
     }
 }
 
+@MainActor
 enum LibraryShots {
     static func take(_ name: String) {
         guard let folder = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }

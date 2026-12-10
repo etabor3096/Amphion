@@ -44,7 +44,7 @@ final class LibraryEmulatorUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 15))
         let status = card.staticTexts["song-status"]
         XCTAssertTrue(status.label.hasPrefix("Processing · Today · "), status.label)
-        LibraryShots.take("library-processing-after")
+        LibraryShots.take("library-live-processing-after")
 
         // The service's work: every chunk, then Ready with the results.
         for (id, chunk) in fixture.tabs {
@@ -60,7 +60,7 @@ final class LibraryEmulatorUITests: XCTestCase {
         XCTAssertTrue(readyCard.waitForExistence(timeout: 15), "Ready shows without a refresh")
         XCTAssertTrue(readyCard.staticTexts["song-status"].label.hasPrefix("Ready · Today · "))
         XCTAssertEqual(readyCard.staticTexts["song-details"].label, "Key G major, Tempo 96 BPM")
-        LibraryShots.take("library-ready-live-after")
+        LibraryShots.take("library-live-ready-after")
 
         readyCard.tap()
         XCTAssertTrue(app.staticTexts["song-title"].waitForExistence(timeout: 15), "the tab opens from the cloud")
