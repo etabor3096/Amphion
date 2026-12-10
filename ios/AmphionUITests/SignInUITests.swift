@@ -18,7 +18,8 @@ final class SignInUITests: XCTestCase {
             }
             throw XCTSkip("The Auth emulator is not running on port 9099.")
         }
-        app.launchArguments += ["-use-auth-emulator"]
+        // Light, like the other sign-in screenshots.
+        app.launchArguments += ["-use-auth-emulator", "-appearance", "light"]
     }
 
     private func launch(_ arguments: [String] = []) {
@@ -79,7 +80,7 @@ final class SignInUITests: XCTestCase {
         let email = "player-\(UUID().uuidString.prefix(8).lowercased())@gmail.com"
         launch(["-uitest-google-email", email])
         XCTAssertTrue(app.buttons["continue-with-google"].waitForExistence(timeout: 5))
-        screenshot("google-sign-in-before")
+        screenshot("google-sign-in-after")
 
         app.buttons["continue-with-google"].tap()
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
