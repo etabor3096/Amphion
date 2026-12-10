@@ -1,6 +1,6 @@
 # G1: tab accuracy go/no-go (RISK-01)
 
-**Status: DECIDED on 2026-11-29: Go, uploads only (for now).** The measurements and recommendation were written by the dev agent from `benchmark/reports/2026-11-22.md` (first baseline, PR #112). The decision is Elijah's (ROADMAP.md, Gate G1; Issue #51). Nothing here lowers a bar (ARCHITECTURE.md A9).
+**Status: DECIDED on 2026-11-29: Go, uploads only (for now). Changed on 2026-12-09 to Go, for uploads and mic recordings.** The measurements and recommendation were written by the dev agent from `benchmark/reports/2026-11-22.md` (first baseline, PR #112). The decision is Elijah's (ROADMAP.md, Gate G1; Issue #51). Nothing here lowers a bar (ARCHITECTURE.md A9).
 
 ## The bars
 
@@ -45,16 +45,20 @@ If you disagree on (2), the fallback in ROADMAP (P4-02, P4-03 and P5-01 switch t
 
 ## Decision
 
-- [ ] **Go**: build note-level tabs (P4, P5) as planned.
-- [x] **Go, uploads only**: as above, mic treated as best-effort.
+- [x] **Go**: build note-level tabs (P4, P5) as planned. (2026-12-09)
+- [ ] **Go, uploads only**: as above, mic treated as best-effort. (2026-11-29, replaced on 2026-12-09)
 - [ ] **No-go**: switch to the synced chord chart; the agent then opens the follow-up Issues for P4-02, P4-03 and P5-01.
 
-Decided by: Elijah Tabor        Date: 2026-11-29
+Decided by: Elijah Tabor        Date: 2026-11-29, changed 2026-12-09
+
+Recorded by the dev agent from Elijah's answer in chat on 2026-12-09: "we are going with everything for the song choices like mic and uploads." Mic recordings and uploads both get note-level tabs. The Results table above is the first baseline. Later reports split phone-mic results by kind of recording. A single instrument recorded alone does moderately well: bass 57.4% on held-out Earth Angel, guitar 53.3% on held-out La Jolla (`benchmark/reports/2026-12-01-held-out.md`), and bass 85.1% on With Rob as My Witness, which was tuned on and is optimistic (`benchmark/reports/2026-11-29.md`). A full band recorded on a phone is still weak for both parts: Know Your Name bass 15.7% and guitar 20.4% (`2026-11-29.md`), My Girl bass 23.2% and guitar 19.3% (`2026-12-01-held-out.md`). So for full-band mic songs the low-confidence markers (P6) carry the honesty load. None of the held-out references have been checked by ear yet.
+
+Earlier record, 2026-11-29:
 
 Recorded by the dev agent from Elijah's answer in chat: "lets just do uploads only for now and i will add more bass only mic recorded songs later."
 
 Notes:
 
-- Mic recordings are best-effort for now.
+- Mic recordings are best-effort for now. (Replaced on 2026-12-09: mic recordings get note-level tabs too.)
 - Elijah will add more bass-only mic recordings later (#119, Progress Update #2).
-- The results above are the first baseline. They do not include #117, a solo-bass change that was still open when this was recorded. Its scores are in that pull request.
+- The results above are the first baseline. They do not include #117, a solo-bass change that was still open when this was recorded. Its scores are in `benchmark/reports/2026-11-29.md`.
