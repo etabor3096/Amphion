@@ -44,7 +44,7 @@ npx firebase emulators:start --only auth,firestore,storage --project demo-amphio
 ```
 
 The emulators enforce the real security rules from `../firebase/`. `AmphionTests/FirebaseAuthEmulatorTests`,
-`AmphionTests/FirebaseSongCloudEmulatorTests`, `AmphionUITests/SignInUITests` and `AmphionUITests/LibraryEmulatorUITests` skip when they are not running, unless
+`AmphionTests/FirebaseSongCloudEmulatorTests`, `AmphionUITests/SignInUITests`, `AmphionUITests/AccountUITests` and `AmphionUITests/LibraryEmulatorUITests` skip when they are not running, unless
 `TEST_RUNNER_AMPHION_REQUIRE_AUTH_EMULATOR=1` is set, as CI does. Every other UI test launches with `-uitest-signed-in`
 (Debug builds only, `Services/StandInAuthBackend.swift` and `Services/StandInSongCloud.swift`): a stand-in account and an
 in-memory song list, so it doesn't need the emulators. `-uitest-upload-fails` makes the stand-in's first upload fail; `-uitest-processing-fails` makes the first song sent end
@@ -59,6 +59,12 @@ method, downloads `GoogleService-Info.plist` again (it then has the client ID) i
 to return to the app (`Config/Info.plist`). With the emulators, Google's sheet can't run, so a stand-in Google account signs
 in (`Services/EmulatorGoogleAccountPicker.swift`, Debug only): `-uitest-google-email <email>` picks its email and
 `-uitest-google-cancels` acts as if the sheet was closed.
+
+**Account** (P7-06, `Features/Settings/AccountScreen.swift`) opens from Settings' Account card. It shows how the person
+signs in and their email, edits the display name (kept by Firebase Auth and in `users/{uid}`, so it is there after a
+relaunch), and has Sign out. Email accounts can change their password or email; both ask for the current password first,
+and a new email changes only when the link sent to it is opened. Google accounts see "Managed by Google" and no password
+or email options (DD-10).
 
 Make Tab writes the song's record (status Processing) and then uploads the exact local file to `uploads/{uid}/{songId}`
 (`Models/SongsModel.swift`). The Library shows it as Processing with the upload's progress. A failed upload keeps the
