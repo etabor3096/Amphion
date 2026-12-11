@@ -96,7 +96,8 @@ emulator ignores `generation` on a delete. The generation behavior is therefore 
 
 `deploy.sh` runs `gcloud run deploy --source ..` for project `amphion-e368e`, region `us-central1`: Cloud Build builds
 `../Dockerfile` (the pinned analysis stack, installed the same way as the Python CI job, and the Demucs model), and the image
-runs as the Cloud Run service `amphion-process-upload` with 8 GB of memory, 4 CPUs, one song at a time and a 540 s timeout.
+runs as the Cloud Run service `amphion-process-upload` with 16 GiB of memory, 8 vCPUs, one song at a time and a 540 s timeout (sizing and measured times:
+`docs/decisions/RC-08-cloud-processing-time.md`).
 The first run also creates the Eventarc trigger `amphion-upload-finalized` for the bucket. Every run then sets that trigger's
 Pub/Sub subscription to a 600 s acknowledgement deadline: Eventarc's default is 10 s, so a song that takes longer was handed
 to the service again and again while it ran (five runs of one song on the first real upload). No local Docker is needed. An agent
