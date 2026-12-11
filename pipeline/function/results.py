@@ -157,12 +157,23 @@ class FirestoreResults:
     def _song(self, uid: str, song_id: str):
         return self._db.collection("users").document(uid).collection("songs").document(song_id)
 
+    @staticmethod
+    def _still_processing(song) -> bool:
+        current = song.get()
+        return current.exists and current.get("status") == "processing"
+
     def save(self, uid: str, song_id: str, document: dict) -> bool:
         from google.cloud import firestore
 
         chunks, record = split(document)
         song = self._song(uid, song_id)
         tabs = song.collection("tabs")
+
+        # The same upload event can be delivered more than once (Pub/Sub redelivers until the run answers). A run that
+        # finds the song already Ready, failed or deleted writes nothing: the chunks there belong to the run that won.
+        if not self._still_processing(song):
+            log.warning("song %s is no longer processing; result not stored", song_id)
+            return False
 
         # One batch: every chunk, and the removal of any chunk an earlier result had that this one does not.
         batch = self._db.batch()
@@ -174,16 +185,26 @@ class FirestoreResults:
         batch.commit()
 
         @firestore.transactional
-        def mark_ready(transaction) -> bool:
+        def mark_ready(transaction) -> str:
             snapshot = song.get(transaction=transaction)
-            if not snapshot.exists or snapshot.get("status") != "processing":
-                return False
+            if not snapshot.exists:
+                return "deleted"
+            status = snapshot.get("status")
+            if status != "processing":
+                return status
             transaction.update(song, record)
-            return True
+            return "ready-now"
 
-        if mark_ready(self._db.transaction()):
+        outcome = mark_ready(self._db.transaction())
+        if outcome == "ready-now":
             log.info("song %s ready: %d chunks per part, parts %s", song_id, record["chunkCount"], record["parts"])
             return True
+
+        if outcome == "ready":
+            # Another delivery of the same upload finished first, between the check above and this write. Its chunks
+            # have the same ids and come from the same audio, so removing ours would leave a Ready song with no tab.
+            log.warning("song %s was made ready by another run; chunks kept", song_id)
+            return False
 
         # Deleted, or failed by the watchdog, while the job ran: nobody will read these chunks.
         log.warning("song %s is no longer processing; its chunks were removed", song_id)
