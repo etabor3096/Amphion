@@ -100,10 +100,11 @@ runs as the Cloud Run service `amphion-process-upload` with 8 GB of memory, 4 CP
 The first run also creates the Eventarc trigger `amphion-upload-finalized` for the bucket. Every run then sets that trigger's
 Pub/Sub subscription to a 600 s acknowledgement deadline: Eventarc's default is 10 s, so a song that takes longer was handed
 to the service again and again while it ran (five runs of one song on the first real upload). No local Docker is needed. An agent
-never runs it: cloud resources, IAM and billing are Elijah's (CLAUDE.md). It reads no key file.
+never runs it: cloud resources, IAM and billing are Elijah's (CLAUDE.md). It reads no key file. (On 2026-12-10 Elijah had the
+agent run the first setup and deploy for him, with his own gcloud login.)
 
-The image has not been built yet: there is no Docker on the development Mac, so the first Cloud Build run is its first build.
-If it fails, the build log names the step. If the earlier P4-01 function `amphion-process-upload` was ever deployed with
+The image was first built on Cloud Build on 2026-12-10 (there is no Docker on the development Mac). If a build fails, the
+build log names the step. If the earlier P4-01 function `amphion-process-upload` was ever deployed with
 `gcloud functions deploy`, delete it first (`gcloud functions delete amphion-process-upload --gen2 --region us-central1`), since
 the Cloud Run service takes the same name.
 
