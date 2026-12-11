@@ -25,7 +25,7 @@ struct SongDetail: Identifiable, Equatable, Sendable {
 
     private static let unknown = "Unknown"
 
-    private static func key(_ key: String?) -> SongDetail {
+    static func key(_ key: String?) -> SongDetail {
         guard let key else {
             return SongDetail(
                 kind: .key, value: unknown,
@@ -37,7 +37,7 @@ struct SongDetail: Identifiable, Equatable, Sendable {
             explanation: "The key is the group of notes and chords that feels like home for the song.")
     }
 
-    private static func tempo(_ bpm: Double?) -> SongDetail {
+    static func tempo(_ bpm: Double?) -> SongDetail {
         guard let bpm else {
             return SongDetail(
                 kind: .tempo, value: unknown,

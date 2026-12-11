@@ -21,6 +21,8 @@ final class SongsModel {
     private(set) var uploads: [String: Upload] = [:]
     /// Failed songs whose audio is no longer on this phone, so they can't be retried, only deleted.
     private(set) var withoutAudio: Set<String> = []
+    /// True once the first list has arrived, so an empty Library means no songs rather than not loaded yet.
+    private(set) var hasLoaded = false
 
     let owner: String
     @ObservationIgnored private let cloud: SongCloud
@@ -60,6 +62,7 @@ final class SongsModel {
 
     private func received(_ songs: [Song]) {
         self.songs = songs
+        hasLoaded = true
         let status = Dictionary(songs.map { ($0.id, $0.status) }, uniquingKeysWith: { first, _ in first })
         // A song that is Ready or Failed no longer waits for its audio: an upload now would only be thrown away. A failed
         // song is offered Retry instead (P4-04).
@@ -128,6 +131,11 @@ final class SongsModel {
             return
         }
         await send(audio)
+    }
+
+    /// A Ready song's tab, to open it (P7-01).
+    func tab(for song: Song) async throws -> TabData {
+        try await cloud.tab(songID: song.id, owner: owner)
     }
 
     /// Deletes the song from the cloud and its audio from this phone.

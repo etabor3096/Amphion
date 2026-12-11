@@ -28,7 +28,7 @@ struct MainTabView: View {
     @ViewBuilder
     private func screen(for tab: AppTab) -> some View {
         switch tab {
-        case .library: LibraryScreen()
+        case .library: LibraryScreen(onAddSong: { selection = .addSong })
         case .addSong: AddSongScreen(onSubmitted: { selection = .library })
         case .settings: SettingsScreen()
         }

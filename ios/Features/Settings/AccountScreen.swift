@@ -33,7 +33,7 @@ struct AccountScreen: View {
         }
         .onAppear { displayName = session.account?.displayName ?? "" }
         .onDisappear {
-            saveName()
+            saveName(announce: false)
             notice = nil
         }
         .onChange(of: editingName) { _, editing in
@@ -124,12 +124,16 @@ struct AccountScreen: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private func saveName() {
+    private func saveName(announce: Bool = true) {
         let name = displayName
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let changed = !trimmed.isEmpty && trimmed != (session.account?.displayName ?? "")
         Task {
             do throws(AuthFailure) {
                 failure = nil
                 try await session.updateDisplayName(name)
+                // Say so once it is really stored, so nobody leaves the app thinking it was kept when it was not.
+                if changed && announce { notice = "Name saved." }
             } catch {
                 failure = error
             }

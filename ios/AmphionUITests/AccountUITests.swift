@@ -34,6 +34,10 @@ final class AccountUITests: XCTestCase {
         XCTAssertEqual(name.value as? String, "Ana")
         name.tap()
         name.clearAndType("Ana B\n")
+        // The name is stored in the background; wait until the app says it is saved before quitting.
+        let notice = app.staticTexts["account-notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 10))
+        XCTAssertEqual(notice.label, "Name saved.")
 
         app.terminate()
         app.launch()

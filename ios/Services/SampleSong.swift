@@ -21,6 +21,12 @@
             _ = try? await store.store(fileAt: audio, songID: id)
         }
 
+        /// Added yesterday, so its card reads like a real song's.
+        private static var sampleDate: Date {
+            let today = Calendar.current.startOfDay(for: Date())
+            return Calendar.current.date(byAdding: .hour, value: -12, to: today) ?? today
+        }
+
         static func load(from bundle: Bundle = .main) -> ReadySong? {
             guard let url = bundle.url(forResource: "sample-song", withExtension: "json"),
                 let json = try? Data(contentsOf: url),
@@ -32,7 +38,8 @@
             if ProcessInfo.processInfo.arguments.contains("-uitest-no-key") { data.key = nil }
             let song = Song(
                 id: songID, title: "Sample riff", artist: "Debug builds only", status: .ready,
-                duration: data.duration, audioSha256: data.audioSha256, createdAt: .distantPast
+                duration: data.duration, audioSha256: data.audioSha256, createdAt: sampleDate, key: data.key,
+                bpm: data.bpm
             )
             return ReadySong(song: song, data: data)
         }

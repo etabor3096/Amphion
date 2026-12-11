@@ -167,6 +167,35 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         }
     }
 
+    /// P7-01: the live list shows the service's change to Ready, with key and tempo, without asking again.
+    func testTheLiveListShowsReadyWithKeyAndTempoAsSoonAsTheServiceSetsIt() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        let draft = try await storedDraft()
+        var seen: [Song] = []
+        let watch = cloud.watchSongs(owner: owner) { seen = $0 }
+        defer { watch.stop() }
+        cloud.createSong(draft, owner: owner)
+        try await waitUntil { seen.first?.status == .processing }
+        XCTAssertNil(seen.first?.key)
+
+        let path = "users/\(owner)/songs/\(draft.audio.songID)"
+        var request = URLRequest(
+            url: Emulator.firestoreURL(
+                path, query: "?updateMask.fieldPaths=status&updateMask.fieldPaths=key&updateMask.fieldPaths=bpm"))
+        request.httpMethod = "PATCH"
+        request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "fields": ["status": ["stringValue": "ready"], "key": ["stringValue": "G major"], "bpm": ["doubleValue": 96]]
+        ])
+        let (_, response) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+
+        try await waitUntil { seen.first?.status == .ready }
+        XCTAssertEqual(seen.first?.key, "G major")
+        XCTAssertEqual(seen.first?.bpm, 96)
+    }
+
     private func waitUntil(_ condition: () -> Bool) async throws {
         for _ in 0..<150 where !condition() {
             try await Task.sleep(for: .milliseconds(20))
@@ -234,7 +263,7 @@ extension Emulator {
         XCTFail("\(path) is still on the server")
     }
 
-    private static func firestoreURL(_ path: String, query: String = "") -> URL {
+    static func firestoreURL(_ path: String, query: String = "") -> URL {
         URL(
             string: "http://\(FirebaseSetup.emulatorHost):\(FirebaseSetup.firestorePort)/v1/projects/"
                 + "\(FirebaseSetup.emulatorProjectID)/databases/(default)/documents/\(path)\(query)")!
