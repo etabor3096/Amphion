@@ -15,14 +15,22 @@ extension XCUIElement {
 }
 
 extension XCUIElement {
-    /// Taps a button the keyboard may cover. The keyboard's height changes with its suggestion bar, and on CI it has
-    /// covered "Create account", so the tap went to the keyboard and nothing was submitted. Scrolls the form up until the
-    /// button is clear of the keyboard, for up to 3 swipes, then taps.
+    /// Taps a button the keyboard may cover. On CI the keyboard's suggestion bar, 44 pt above the keyboard's own frame,
+    /// covered "Create account", so the tap went to the keyboard and nothing was submitted. Drags the form up until the
+    /// button is clear, for up to 3 drags, then taps.
+    ///
+    /// The drag starts just above the suggestion bar, in the left margin. A swipe on the keyboard itself is swipe typing
+    /// and adds a space to the focused field, which `swipeUp()` on the full-screen scroll view did.
     func tapClearOfKeyboard(in app: XCUIApplication) {
         for _ in 0..<3 {
             let keyboard = app.keyboards.firstMatch
-            guard keyboard.exists, keyboard.frame.intersects(frame) else { break }
-            app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+            guard keyboard.exists else { break }
+            let keyboardTop = keyboard.frame.minY - 44
+            guard frame.maxY > keyboardTop - 8 else { break }
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: 8, dy: keyboardTop - 16))
+            let end = origin.withOffset(CGVector(dx: 8, dy: max(80, keyboardTop - 16 - (frame.maxY - keyboardTop) - 120)))
+            start.press(forDuration: 0.05, thenDragTo: end)
         }
         tap()
     }
