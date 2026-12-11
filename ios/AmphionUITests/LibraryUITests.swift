@@ -164,6 +164,90 @@ final class LibraryFolderUITests: XCTestCase {
     }
 }
 
+/// P7-04 (US-17): search, the filter menu, sort and the active-filter chips, with the stand-in cloud's four songs:
+/// Sample riff (yesterday), Wonderwall by Oasis (3 days ago), Hallelujah by Leonard Cohen (20 days ago) and Blackbird by
+/// The Beatles (60 days ago).
+@MainActor
+final class LibrarySearchUITests: XCTestCase {
+    private let app = XCUIApplication.signedIn()
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app.launchArguments += ["-uitest-more-songs", "-appearance", "light"]
+        app.launch()
+        XCTAssertTrue(app.buttons["song-blackbird"].waitForExistence(timeout: 10))
+    }
+
+    private var cardIDs: [String] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).allElementsBoundByIndex
+            .sorted { $0.frame.minY < $1.frame.minY }
+            .map { String($0.identifier.dropFirst("song-".count)) }
+    }
+
+    func testSearchMatchesTitleOrArtistIgnoringCapitalsAndSaysWhenNothingMatches() {
+        let search = app.textFields["library-search"]
+        search.tap()
+        search.typeText("BEATLES")
+        let hidden = expectation(
+            for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["song-wonderwall"])
+        wait(for: [hidden], timeout: 5)
+        XCTAssertEqual(cardIDs, ["blackbird"])
+        LibraryShots.take("search-after")
+
+        search.typeText("zzz")
+        let none = app.descendants(matching: .any)["no-matches"]
+        XCTAssertTrue(none.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["no-matches-title"].label, "No songs match \u{201C}BEATLESzzz\u{201D}.")
+        XCTAssertEqual(cardIDs, [])
+        LibraryShots.take("no-matches-after")
+
+        app.buttons["library-search-clear"].tap()
+        XCTAssertTrue(app.buttons["song-wonderwall"].waitForExistence(timeout: 5))
+        XCTAssertEqual(cardIDs, ["sample-riff", "wonderwall", "hallelujah", "blackbird"])
+    }
+
+    func testFilterMenuDateArtistsAndSortShowAsRemovableChips() {
+        app.buttons["library-filter"].tap()
+        XCTAssertTrue(app.buttons["filter-apply"].waitForExistence(timeout: 5))
+        app.buttons["filter-option-Song name A–Z"].tap()
+        app.buttons["filter-option-Last 30 days"].tap()
+        app.buttons["filter-artist-Oasis"].tap()
+        app.buttons["filter-artist-Leonard Cohen"].tap()
+        LibraryShots.take("filter-sort-after")
+        app.buttons["filter-apply"].tap()
+
+        // Last 30 days and two artists, sorted by song name.
+        let hidden = expectation(
+            for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["song-blackbird"])
+        wait(for: [hidden], timeout: 5)
+        XCTAssertEqual(cardIDs, ["hallelujah", "wonderwall"])
+        for chip in ["Song name A–Z", "Last 30 days", "Artist: Leonard Cohen", "Artist: Oasis"] {
+            XCTAssertTrue(app.buttons["filter-chip-\(chip)"].exists, chip)
+        }
+        LibraryShots.take("filter-chips-after")
+
+        // A chip removes its own filter.
+        app.buttons["filter-chip-Artist: Oasis"].tap()
+        let oasisGone = expectation(
+            for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["song-wonderwall"])
+        wait(for: [oasisGone], timeout: 5)
+        XCTAssertEqual(cardIDs, ["hallelujah"])
+
+        // Clear all brings every song back, newest first.
+        app.buttons["filter-chips-clear-all"].tap()
+        XCTAssertTrue(app.buttons["song-blackbird"].waitForExistence(timeout: 5))
+        XCTAssertEqual(cardIDs, ["sample-riff", "wonderwall", "hallelujah", "blackbird"])
+        XCTAssertFalse(app.buttons["filter-chips-clear-all"].exists)
+
+        // Oldest first.
+        app.buttons["library-filter"].tap()
+        app.buttons["filter-option-Oldest"].tap()
+        app.buttons["filter-apply"].tap()
+        XCTAssertTrue(app.buttons["filter-chip-Oldest"].waitForExistence(timeout: 5))
+        XCTAssertEqual(cardIDs, ["blackbird", "hallelujah", "wonderwall", "sample-riff"])
+    }
+}
+
 @MainActor
 enum LibraryShots {
     static func take(_ name: String) {
