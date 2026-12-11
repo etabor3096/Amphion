@@ -123,8 +123,7 @@ final class AccountUITests: XCTestCase {
         type(email, into: app.textFields["email"])
         if app.buttons["Show password"].exists { app.buttons["Show password"].tapClearOfKeyboard(in: app) }
         type(password, into: app.textFields["password"])
-        app.buttons["create-account"].tapClearOfKeyboard(in: app)
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
+        app.buttons["create-account"].submitUntil(app.tabBars.buttons["Library"], in: app)
     }
 
     private func openAccount() {

@@ -43,3 +43,23 @@ extension XCUIElement {
         }
     }
 }
+
+extension XCUIElement {
+    /// Taps a submit button until `done` shows, for up to `timeout`. A tap is tried again only while the button is still
+    /// there and enabled, so it never submits twice: the app turns the button off while it works and leaves the screen
+    /// when it is done. On CI a tap has gone unanswered with the button in view and enabled.
+    func submitUntil(
+        _ done: XCUIElement, in app: XCUIApplication, timeout: TimeInterval = 30,
+        file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let deadline = Date().addingTimeInterval(timeout)
+        tapClearOfKeyboard(in: app)
+        while !done.waitForExistence(timeout: 5) {
+            guard Date() < deadline else {
+                XCTFail("\(done) never appeared", file: file, line: line)
+                return
+            }
+            if exists && isEnabled && isHittable { tapClearOfKeyboard(in: app) }
+        }
+    }
+}
