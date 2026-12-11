@@ -22,7 +22,10 @@ COPY requirements-build.txt requirements.txt ./
 COPY function/requirements.txt function-requirements.txt
 # The CPU build of the pinned torch first (the default Linux wheel pulls several GB of GPU libraries), then madmom's build
 # tools, then the stack without build isolation, as in README.md and CI. Then the function's own libraries.
-RUN pip install "$(grep -oE '^torch==[0-9.]+' requirements.txt)" --index-url https://download.pytorch.org/whl/cpu \
+# The base image's pip (23.0) cannot read the PyTorch index's package names and falls back to building packages from
+# source, which fails; CI has a newer pip. So upgrade pip first.
+RUN pip install --upgrade pip \
+ && pip install "$(grep -oE '^torch==[0-9.]+' requirements.txt)" --index-url https://download.pytorch.org/whl/cpu \
  && pip install -r requirements-build.txt \
  && pip install --no-build-isolation -r requirements.txt \
  && pip install -r function-requirements.txt
