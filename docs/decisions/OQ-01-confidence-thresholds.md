@@ -54,6 +54,11 @@ Held-out songs (5 songs never used for tuning or for this choice; references not
 
 ## What Elijah should know before approving
 
+- **How "the pipeline writes a flag per note and chord" is read.** The Issue's scope asks for a flag per item. Storing one
+  would add a field to RC-20 (A8, your approval and a version bump). Instead every item's flag is its `confidence` against
+  the configured threshold, which the app and the service compute the same way, and the service stores the song's count
+  (`flaggedCount`). If you want a stored per-item field, say so and it becomes a schema change.
+
 - **Bass confidence says almost nothing.** pYIN's voicing probability does not separate right bass notes from wrong ones:
   29.4% precision against 24.1% wrong overall on the tuning songs, and 55.7% against 55.4% on the held-out ones. On With
   Rob as My Witness, the flagged bass notes are mostly right ones (8% precision). The rule finds no bass threshold at all.

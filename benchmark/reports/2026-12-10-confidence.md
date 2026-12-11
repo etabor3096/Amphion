@@ -5,9 +5,10 @@ How often a "?" marker lands on a note or chord that is actually wrong, for the 
 `docs/decisions/OQ-01-confidence-thresholds.md`. Tables from `python benchmark/calibrate_confidence.py --results-dir <dir>`
 (tuning songs) and `... --held-out` (held-out songs).
 
-- Pipeline: `feat/79-confidence-thresholds` (dev at `af0929a`, plus the chord confidence this Issue adds). Each of the 8
-  songs was run once with the final code; the results are local and not committed (the audio is private, OD-04). The note,
-  chord-name and beat scores equal the earlier reports (`2026-12-10.md`).
+- Pipeline: `feat/79-confidence-thresholds` (dev at `af0929a`, plus the chord confidence this Issue adds). Every result
+  used here is from the final code (Maple Syrup and Know Your Name were re-run; see the last section). The results are
+  local and not committed (the audio is private, OD-04). The note, chord-name and beat scores match the earlier reports
+  apart from one La Jolla guitar note (`2026-12-10.md`).
 - **Wrong note:** `score.py` does not match it (no reference note with the same pitch starting within 50 ms). Wrong string
   or fret is shown on its own line, because the same pitch can be right in more than one place.
 - **Wrong chord:** per reference beat, as `score.py` scores chords. Only beats where the pipeline shows a chord count here
