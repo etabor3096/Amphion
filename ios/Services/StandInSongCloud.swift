@@ -47,9 +47,9 @@ final class StandInSongCloud: SongCloud {
     private var watchers: [UUID: @MainActor ([Song]) -> Void] = [:]
     private var failNextUpload = ProcessInfo.processInfo.arguments.contains("-uitest-upload-fails")
     private var failNextProcessing = ProcessInfo.processInfo.arguments.contains("-uitest-processing-fails")
-    fileprivate var failNextArtwork = ProcessInfo.processInfo.arguments.contains("-uitest-artwork-upload-fails")
+    var failNextArtwork = ProcessInfo.processInfo.arguments.contains("-uitest-artwork-upload-fails")
     /// Each song's stored picture.
-    fileprivate var artworks: [String: Data] = [:]
+    var artworks: [String: Data] = [:]
 
     func createSong(_ draft: SongDraft, owner: String) {
         let song = Song(
