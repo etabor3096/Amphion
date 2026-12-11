@@ -129,14 +129,46 @@ final class SongsModelTests: XCTestCase {
         let songs = model(cloud)
         let ready = song("song-1", .ready)
         do {
-            _ = try await songs.tab(for: ready)
+            _ = try await songs.editor(for: ready)
             XCTFail("A song with no tab in the cloud opened")
         } catch {}
         let sample = try XCTUnwrap(SampleSong.load())
-        cloud.tabs["song-1"] = sample.data
-        let tab = try await songs.tab(for: ready)
-        XCTAssertEqual(tab, sample.data)
+        cloud.tabs["song-1"] = StoredTab(data: sample.data, chunking: TabChunking(starts: [0]))
+        let editor = try await songs.editor(for: ready)
+        XCTAssertEqual(editor.data, sample.data)
         XCTAssertEqual(cloud.calls, ["tab ana song-1", "tab ana song-1"])
+    }
+
+    /// P6-05: an edit is saved to the owner's song, only to the chunk it changed. Reopened in the same session, the song
+    /// keeps its undo history; if the stored tab changed meanwhile, the history no longer applies and is dropped.
+    func testEditsAreSavedAndUndoLastsForTheSession() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        let ready = song("song-1", .ready)
+        let sample = try XCTUnwrap(SampleSong.load())
+        cloud.tabs["song-1"] = StoredTab(data: sample.data, chunking: TabChunking(starts: [0, 1_000]))
+        let editor = try await songs.editor(for: ready)
+        let chord = try XCTUnwrap(sample.data.chords.first)
+
+        var renamed = sample.data
+        ChordEdits.rename(chord.id, to: chord.name == "C" ? "D" : "C", in: &renamed)
+        editor.change(to: renamed)
+
+        XCTAssertEqual(cloud.saved.count, 1)
+        XCTAssertEqual(cloud.saved.first?.songID, "song-1")
+        XCTAssertEqual(cloud.saved.first?.edits.map(\.documentID), ["chords_0"])
+        XCTAssertEqual(cloud.tabs["song-1"]?.data, renamed)
+
+        let reopened = try await songs.editor(for: ready)
+        XCTAssertTrue(reopened === editor)
+        XCTAssertTrue(reopened.canUndo)
+
+        var elsewhere = renamed
+        ChordEdits.rename(chord.id, to: "E", in: &elsewhere)
+        cloud.tabs["song-1"]?.data = elsewhere
+        let fresh = try await songs.editor(for: ready)
+        XCTAssertEqual(fresh.data, elsewhere)
+        XCTAssertFalse(fresh.canUndo)
     }
 
     func testAnUnfinishedUploadOfASongAlreadyFailedIsNotSent() async throws {
@@ -310,12 +342,18 @@ private final class FakeCloud: SongCloud {
         calls.append("delete \(songID)")
     }
 
-    var tabs: [String: TabData] = [:]
+    var tabs: [String: StoredTab] = [:]
+    var saved: [(songID: String, edits: [ChunkEdit])] = []
 
-    func tab(songID: String, owner: String) async throws -> TabData {
+    func tab(songID: String, owner: String) async throws -> StoredTab {
         calls.append("tab \(owner) \(songID)")
         guard let tab = tabs[songID] else { throw TabChunkError.notReady }
         return tab
+    }
+
+    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String) {
+        saved.append((songID, edits))
+        if let tab = tabs[songID] { tabs[songID]?.data = tab.chunking.applying(edits, to: tab.data) }
     }
 
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch {

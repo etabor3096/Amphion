@@ -56,3 +56,10 @@ if ! gcloud eventarc triggers describe "$trigger" --project="$PROJECT" --locatio
     --event-filters="bucket=$BUCKET" \
     --service-account="$SERVICE_ACCOUNT"
 fi
+
+# Eventarc's Pub/Sub subscription has a 10 s acknowledgement deadline, so a run that takes longer gets the same event
+# again and again while it works (seen on the first real upload: five runs of one song). 600 s is the maximum and is
+# longer than the 540 s run timeout. A duplicate that still arrives is handled by results.py.
+sub="$(gcloud eventarc triggers describe "$trigger" --project="$PROJECT" --location="$REGION" \
+  --format='value(transport.pubsub.subscription)')"
+gcloud pubsub subscriptions update "$sub" --project="$PROJECT" --ack-deadline=600

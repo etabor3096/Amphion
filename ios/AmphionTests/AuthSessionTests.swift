@@ -95,6 +95,49 @@ final class AuthSessionTests: XCTestCase {
 
         XCTAssertEqual(AuthSession(backend: backend).account?.id, "u1")
     }
+
+    func testANewDisplayNameIsTrimmedAndABlankOneIsIgnored() async throws {
+        let backend = RecordingBackend()
+        backend.currentAccount = Account(id: "u1", email: "ana@example.com", displayName: "Ana")
+        let session = AuthSession(backend: backend)
+
+        try await session.updateDisplayName("  Ana B  ")
+        XCTAssertEqual(session.account?.displayName, "Ana B")
+        try await session.updateDisplayName("   ")
+        try await session.updateDisplayName("Ana B")
+        XCTAssertEqual(backend.requests, ["name Ana B"], "a blank or unchanged name is not sent")
+        XCTAssertEqual(session.account?.displayName, "Ana B")
+        try await session.updateDisplayName(String(repeating: "a", count: 120))
+        XCTAssertEqual(session.account?.displayName?.count, AuthSession.displayNameLimit)
+
+        try session.signOut()
+        try await session.updateDisplayName("Bo")
+        XCTAssertNil(session.account, "a name saved after sign-out must not sign anyone back in")
+        XCTAssertEqual(backend.requests.count, 2)
+    }
+
+    func testANewPasswordThatBreaksTheRulesNeverReachesTheProvider() async {
+        let backend = RecordingBackend()
+        backend.currentAccount = Account(id: "u1", email: "ana@example.com", displayName: "Ana")
+        let session = AuthSession(backend: backend)
+
+        await XCTAssertThrowsFailure(.weakPassword) {
+            try await session.changePassword(current: "guitar123", new: "short")
+        }
+        XCTAssertTrue(backend.requests.isEmpty)
+        try? await session.changePassword(current: "guitar123", new: "guitar456")
+        XCTAssertEqual(backend.requests, ["password guitar123 guitar456"])
+    }
+
+    func testChangeEmailSendsTheTrimmedAddressWithTheCurrentPassword() async throws {
+        let backend = RecordingBackend()
+        backend.currentAccount = Account(id: "u1", email: "ana@example.com", displayName: "Ana")
+        let session = AuthSession(backend: backend)
+
+        try await session.changeEmail(to: " ana@new.example.com ", current: "guitar123")
+        XCTAssertEqual(backend.requests, ["email ana@new.example.com guitar123"])
+        XCTAssertEqual(session.account?.email, "ana@example.com", "the email changes only after the link is opened")
+    }
 }
 
 @MainActor
@@ -133,6 +176,21 @@ private final class RecordingBackend: AuthBackend {
 
     func signOut() throws(AuthFailure) {
         currentAccount = nil
+    }
+
+    func updateDisplayName(_ name: String) async throws(AuthFailure) -> Account {
+        requests.append("name \(name)")
+        let account = Account(id: "u1", email: currentAccount?.email, displayName: name)
+        currentAccount = account
+        return account
+    }
+
+    func changePassword(current: String, new: String) async throws(AuthFailure) {
+        requests.append("password \(current) \(new)")
+    }
+
+    func changeEmail(to newEmail: String, current: String) async throws(AuthFailure) {
+        requests.append("email \(newEmail) \(current)")
     }
 }
 

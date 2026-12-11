@@ -22,6 +22,7 @@ Storage), `analysis.py` (the pipeline step).
 | Record exists but is `ready` or `failed` (a stray second upload) | Discarded | status kept | deleted |
 | Path is not exactly `uploads/{uid}/{songId}` | Discarded | untouched | deleted |
 | Object already gone (the event was delivered twice) | Nothing to do | untouched | n/a |
+| Same event again while a run for it is still going (the object is still there) | Analyzed again, but stores nothing if the song is no longer `processing` by then; if both runs saw `processing`, the second keeps the first one's chunks | untouched by the second run | deleted |
 
 - **Deletion** is in a `finally` block in `handler.py`, so it runs on every path (RC-03, A3). It deletes the triggering
   generation of the object only, so a newer upload of the same song (a Retry) is not removed before its own event is handled.
@@ -48,7 +49,9 @@ checked local copy. The copy is renamed with its real type (read from its bytes)
   chunk is written in one batch, which Firestore applies all together or not at all, and any chunk left from an earlier
   result is removed in the same batch. Then a transaction sets the record to `ready` with the key, tempo, tuning,
   `chunkCount` and `parts`, only if it is still `processing`. A song deleted (or failed by the watchdog) during the job gets
-  its new chunks removed again. A write error raises, so the song ends Failed. The log line says only the song id and the
+  its new chunks removed again. A run that finds the song no longer `processing` before writing stores nothing. If another run of
+  the same upload (a duplicate event) set it Ready between this run's check and its transaction, the chunks are kept: they
+  have the same ids and come from the same audio, and removing them would leave a Ready song with no tab. A write error raises, so the song ends Failed. The log line says only the song id and the
   counts.
 
 ## The watchdog (P4-04)
@@ -94,11 +97,14 @@ emulator ignores `generation` on a delete. The generation behavior is therefore 
 `deploy.sh` runs `gcloud run deploy --source ..` for project `amphion-e368e`, region `us-central1`: Cloud Build builds
 `../Dockerfile` (the pinned analysis stack, installed the same way as the Python CI job, and the Demucs model), and the image
 runs as the Cloud Run service `amphion-process-upload` with 8 GB of memory, 4 CPUs, one song at a time and a 540 s timeout.
-The first run also creates the Eventarc trigger `amphion-upload-finalized` for the bucket. No local Docker is needed. An agent
-never runs it: cloud resources, IAM and billing are Elijah's (CLAUDE.md). It reads no key file.
+The first run also creates the Eventarc trigger `amphion-upload-finalized` for the bucket. Every run then sets that trigger's
+Pub/Sub subscription to a 600 s acknowledgement deadline: Eventarc's default is 10 s, so a song that takes longer was handed
+to the service again and again while it ran (five runs of one song on the first real upload). No local Docker is needed. An agent
+never runs it: cloud resources, IAM and billing are Elijah's (CLAUDE.md). It reads no key file. (On 2026-12-10 Elijah had the
+agent run the first setup and deploy for him, with his own gcloud login.)
 
-The image has not been built yet: there is no Docker on the development Mac, so the first Cloud Build run is its first build.
-If it fails, the build log names the step. If the earlier P4-01 function `amphion-process-upload` was ever deployed with
+The image was first built on Cloud Build on 2026-12-10 (there is no Docker on the development Mac). If a build fails, the
+build log names the step. If the earlier P4-01 function `amphion-process-upload` was ever deployed with
 `gcloud functions deploy`, delete it first (`gcloud functions delete amphion-process-upload --gen2 --region us-central1`), since
 the Cloud Run service takes the same name.
 
@@ -110,7 +116,8 @@ the Cloud Run service takes the same name.
    `deploy.sh` also gives it Cloud Run Invoker on the service, because Eventarc calls the service as that account.
 2. The Cloud Storage service agent needs Pub/Sub Publisher (`roles/pubsub.publisher`), which Eventarc requires for a Storage trigger.
 3. The APIs `cloudfunctions`, `run`, `cloudbuild`, `eventarc` and `artifactregistry` enabled.
-4. The account that runs `deploy.sh` can deploy to Cloud Run, create Eventarc triggers and act as that service account.
+4. The account that runs `deploy.sh` can deploy to Cloud Run, create Eventarc triggers, update Pub/Sub subscriptions and act
+   as that service account.
 
 Then: `BUCKET=<bucket from the Firebase console> SERVICE_ACCOUNT=<email> ./deploy.sh`.
 

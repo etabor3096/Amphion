@@ -4,11 +4,26 @@ struct SettingsScreen: View {
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @AppStorage(Instrument.defaultStorageKey) private var instrument = Instrument.guitar
     @Environment(AuthSession.self) private var session
-    @State private var signOutFailure: AuthFailure?
+    /// "Password updated." on Account after a change.
+    @State private var accountNotice: String?
 
     @AppStorage(SoundDelay.storageKey) private var soundDelay = 0.0
 
     var body: some View {
+        NavigationStack {
+            settings
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: SettingsRoute.self) { route in
+                    switch route {
+                    case .account: AccountScreen(notice: $accountNotice)
+                    case .changeEmail: ChangeEmailScreen()
+                    case .changePassword: ChangePasswordScreen(notice: $accountNotice)
+                    }
+                }
+        }
+    }
+
+    private var settings: some View {
         TabScreen(tab: .settings) {
             SettingsCard(title: "Appearance") {
                 Picker("Appearance", selection: $appearance) {
@@ -46,34 +61,44 @@ struct SettingsScreen: View {
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
             }
-            SettingsCard(title: "Account") {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let name = session.account?.displayName, !name.isEmpty {
-                        Text(name).amphionType(.bodyLarge)
-                    }
-                    if let email = session.account?.email {
-                        Text(email)
-                            .amphionType(.body)
-                            .foregroundStyle(ColorToken.muted.color)
-                            .accessibilityIdentifier("account-email")
-                    }
-                }
-                if let signOutFailure {
-                    Text(signOutFailure.message)
-                        .amphionType(.body)
-                        .foregroundStyle(ColorToken.error.color)
-                }
-                Button("Sign out") {
-                    do throws(AuthFailure) {
-                        try session.signOut()
-                    } catch {
-                        signOutFailure = error
-                    }
-                }
-                .buttonStyle(SecondaryButtonStyle())
-                .accessibilityIdentifier("sign-out")
+            NavigationLink(value: SettingsRoute.account) {
+                AccountCard(account: session.account)
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("account-card")
         }
+    }
+}
+
+/// Settings' Account card: how the person signs in and their email. Opens Account (demo screen `06-settings`).
+private struct AccountCard: View {
+    let account: Account?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Account")
+                    .amphionType(.subheading)
+                    .accessibilityAddTraits(.isHeader)
+                Text("Signed in with \(account?.signInMethod.provider ?? "Email")")
+                    .amphionType(.body)
+                if let email = account?.email {
+                    Text(email)
+                        .amphionType(.body)
+                        .foregroundStyle(ColorToken.muted.color)
+                        .accessibilityIdentifier("account-email")
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .foregroundStyle(ColorToken.muted.color)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(20)
+        .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(ColorToken.border.color))
+        .contentShape(Rectangle())
     }
 }
 
