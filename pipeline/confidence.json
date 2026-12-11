@@ -1,0 +1,5 @@
+{
+  "about": "Low-confidence thresholds (P6-01, OQ-01). A note or chord whose confidence is below its threshold, and that the user has not edited or confirmed, is marked \"?\" and counted in the song's flaggedCount. Chosen from the benchmark's tuning songs: docs/decisions/OQ-01-confidence-thresholds.md. The app mirrors these values in ios/Models/NoteEdits.swift; pipeline/tests/test_confidence_config.py fails if they differ.",
+  "noteThreshold": 0.4,
+  "chordThreshold": 0.75
+}

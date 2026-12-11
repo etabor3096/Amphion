@@ -15,13 +15,18 @@ extension Instrument {
     func pitch(string: Int, fret: Int) -> Int { openPitches[string - 1] + fret }
 }
 
-extension TabNote {
-    /// Below this, a note the user hasn't checked gets a "?" marker. A placeholder from the demo until the thresholds are
-    /// calibrated (OQ-01, P6-01).
-    static let lowConfidence = 0.6
+/// Below these, a note or chord the user hasn't checked gets a "?" marker (US-10, OQ-01). Chosen from the benchmark in
+/// P6-01 (`docs/decisions/OQ-01-confidence-thresholds.md`). The same values as `pipeline/confidence.json`, which the
+/// service uses for the song's `flaggedCount`; `pipeline/tests/test_confidence_config.py` and `ConfidenceThresholdsTests`
+/// fail if they differ.
+enum LowConfidence {
+    static let note = 0.4
+    static let chord = 0.75
+}
 
+extension TabNote {
     /// Shows the "?" marker. A note the user edited or confirmed never does (RC-20).
-    var isUnsure: Bool { !edited && confidence < Self.lowConfidence }
+    var isUnsure: Bool { !edited && confidence < LowConfidence.note }
 }
 
 /// Where a note could move to keep its pitch, or why it can't.

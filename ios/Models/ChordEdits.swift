@@ -1,9 +1,9 @@
 import Foundation
 
 extension TabChord {
-    /// Would show a "?" marker. The recognizer gives no score today (`confidence` is `nil`), so no chord is flagged until
-    /// P6-01 (OQ-01) decides how; a chord the user picked never is (RC-20).
-    var isUnsure: Bool { !edited && (confidence.map { $0 < TabNote.lowConfidence } ?? false) }
+    /// Shows a "?" marker when its confidence is below `LowConfidence.chord`. A chord stored before P6-01 has no score
+    /// (`nil`) and is never flagged; a chord the user picked never is (RC-20).
+    var isUnsure: Bool { !edited && (confidence.map { $0 < LowConfidence.chord } ?? false) }
 }
 
 /// The chord names the user can pick (US-11). Only names the tab format allows: a note name, with "m" for minor

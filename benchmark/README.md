@@ -322,6 +322,20 @@ Maple Syrup, so it was not adopted. At a 200 ms window (a diagnostic only; the s
 from 20.5% to 39.8%, and to 48.9% if wrong octaves also count: timing explains part of the low score, but about half
 the notes are still not found.
 
+## Calibrate the low-confidence flags (P6-01, OQ-01)
+
+`calibrate_confidence.py` measures how often a "?" marker lands on a wrong note or chord, using the same match rules as
+`score.py`, and applies the rule that chose the thresholds in `pipeline/confidence.json`
+(`docs/decisions/OQ-01-confidence-thresholds.md`). It uses the tuning songs only; `--held-out` scores the held-out songs at
+the configured values and is not used to choose them.
+
+```bash
+python benchmark/calibrate_confidence.py --results-dir /tmp/results             # tuning songs: tables and what the rule picks
+python benchmark/calibrate_confidence.py --results-dir /tmp/results --held-out  # held-out songs, at the configured values
+```
+
+The first report is `reports/2026-12-10-confidence.md`.
+
 ## Check the references
 
 Run from the repo root, with the pipeline's Python 3.10 virtualenv active (setup in `pipeline/README.md`):
