@@ -246,6 +246,43 @@ final class SongsModelTests: XCTestCase {
         XCTAssertTrue(songs.pending.isEmpty)
     }
 
+    /// US-03: a rename shows at once and is written to the cloud, which keeps it after a relaunch.
+    func testEditingDetailsShowsAtOnceAndWritesThemToTheCloud() throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        cloud.send([song("song-1", .ready), song("song-2", .ready)])
+
+        let details = try XCTUnwrap(SongDetailsEdit(title: "  Sunday riff ", artist: " Ana "))
+        songs.editDetails(of: "song-1", to: details)
+
+        XCTAssertEqual(cloud.calls, ["details song-1 Sunday riff Ana"])
+        XCTAssertEqual(songs.songs.first?.title, "Sunday riff")
+        XCTAssertEqual(songs.songs.first?.artist, "Ana")
+        XCTAssertEqual(songs.songs.last?.title, "Riff", "only that song changes")
+
+        songs.editDetails(of: "song-1", to: try XCTUnwrap(SongDetailsEdit(title: "Sunday riff", artist: "  ")))
+        XCTAssertNil(songs.songs.first?.artist, "a blank artist removes it")
+        XCTAssertEqual(cloud.calls.last, "details song-1 Sunday riff -")
+    }
+
+    /// US-03: delete removes the song from the list, from the cloud and its audio from this phone, for a Ready song too.
+    func testDeletingAReadySongRemovesItEverywhere() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        await songs.submit(try await draft())
+        cloud.send([song("song-1", .ready), song("other", .ready)])
+        cloud.calls = []
+
+        await songs.delete("song-1")
+
+        XCTAssertEqual(cloud.calls, ["delete song-1"])
+        XCTAssertEqual(songs.songs.map(\.id), ["other"])
+        let left = try await store.lookup(songID: "song-1")
+        XCTAssertNil(left)
+    }
+
     private func song(_ id: String, _ status: SongStatus) -> Song {
         Song(id: id, title: "Riff", artist: nil, status: status, duration: 1, audioSha256: "", createdAt: Date())
     }
@@ -297,6 +334,10 @@ private final class FakeCloud: SongCloud {
         if let retryFailure { throw retryFailure }
     }
 
+    func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String) {
+        calls.append("details \(songID) \(details.title) \(details.artist ?? "-")")
+    }
+
     func deleteSong(songID: String, owner: String) {
         calls.append("delete \(songID)")
     }
@@ -327,6 +368,22 @@ private final class FakeCloud: SongCloud {
         let onStop: () -> Void
         init(onStop: @escaping () -> Void) { self.onStop = onStop }
         func stop() { onStop() }
+    }
+}
+
+final class SongDetailsEditTests: XCTestCase {
+    func testTheNameIsRequiredAndBothAreTrimmed() {
+        XCTAssertNil(SongDetailsEdit(title: "   ", artist: "Ana"))
+        let details = SongDetailsEdit(title: " Riff\n", artist: "  ")
+        XCTAssertEqual(details?.title, "Riff")
+        XCTAssertNil(details?.artist)
+    }
+
+    func testNamesOverTheStoredLimitAreRefused() {
+        let limit = String(repeating: "a", count: SongDetailsEdit.maxLength)
+        XCTAssertNotNil(SongDetailsEdit(title: limit, artist: limit))
+        XCTAssertNil(SongDetailsEdit(title: limit + "a", artist: ""))
+        XCTAssertNil(SongDetailsEdit(title: "Riff", artist: limit + "a"))
     }
 }
 

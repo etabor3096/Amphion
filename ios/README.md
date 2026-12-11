@@ -79,6 +79,11 @@ the title, artist, status, the date added (Today, Yesterday or the date) and len
 (Unknown when the service couldn't find them) and opens its tab, read from the server's chunks (`SongCloud.tab`). A new
 user sees "No songs yet" with buttons to Add Song.
 
+Each card's More button (or a long press) offers Edit details and Delete (P7-02, US-03). Edit details
+(`Features/Library/EditDetailsSheet.swift`) changes the name and artist; the write is queued on the phone like a new
+song's record, so it lands when the phone is back online and lasts after a relaunch. Delete asks first, then removes the
+record, its tab chunks, its artwork and any upload left in Storage (`SongCloud.deleteSong`), and the audio on this phone.
+
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
 It replaces the microphone only: the permission prompt, the screens and the local audio store are real. The same tests save

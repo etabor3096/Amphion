@@ -77,6 +77,13 @@ final class StandInSongCloud: SongCloud {
         sampleTab = StoredTab(data: tab.chunking.applying(edits, to: tab.data), chunking: tab.chunking)
     }
 
+    func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String) {
+        guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
+        songs[index].title = details.title
+        songs[index].artist = details.artist
+        publish()
+    }
+
     func deleteSong(songID: String, owner: String) {
         songs.removeAll { $0.id == songID }
         publish()

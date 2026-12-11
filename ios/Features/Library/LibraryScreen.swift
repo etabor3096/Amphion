@@ -1,11 +1,14 @@
 import SwiftUI
 
 /// The user's songs, newest first, live from Firestore (US-02, US-06, P7-01). Processing, Ready and Failed change on
-/// the card as the service works, with no refresh. A Ready song opens its tab, read from the cloud.
+/// the card as the service works, with no refresh. A Ready song opens its tab, read from the cloud. Each card's More
+/// menu, or a long press on the card, offers Edit details and Delete (US-03, P7-02).
 struct LibraryScreen: View {
     @Environment(SongsModel.self) private var cloud
     /// Opens Add Song, from the empty Library.
     var onAddSong: () -> Void = {}
+    @State private var editing: Song?
+    @State private var deleting: Song?
 
     var body: some View {
         NavigationStack {
@@ -15,34 +18,10 @@ struct LibraryScreen: View {
                 }
                 VStack(spacing: 12) {
                     ForEach(cloud.songs) { song in
-                        if song.status == .ready {
-                            NavigationLink(value: song) {
-                                SongCard(song: song)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("song-\(song.id)")
-                        } else {
-                            SongCard(
-                                song: song, upload: cloud.uploads[song.id], opens: false,
-                                hasAudio: !cloud.withoutAudio.contains(song.id),
-                                onRetry: {
-                                    // A song the service failed goes back to Processing first; otherwise only the
-                                    // audio is sent again.
-                                    Task {
-                                        if song.status == .failed {
-                                            await cloud.retryProcessing(song.id)
-                                        } else {
-                                            await cloud.retry(song.id)
-                                        }
-                                    }
-                                },
-                                onDelete: { Task { await cloud.delete(song.id) } }
-                            )
-                            // A container, so the card's identifier doesn't replace those of the status and Retry
-                            // inside.
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier("song-\(song.id)")
-                        }
+                        card(for: song)
+                            .contextMenu { actions(for: song) }
+                            // Laid over the card rather than inside it, so a tap on it never opens the song.
+                            .overlay(alignment: .topTrailing) { moreButton(for: song) }
                     }
                 }
             }
@@ -50,7 +29,74 @@ struct LibraryScreen: View {
             .navigationDestination(for: Song.self) { song in
                 CloudSongScreen(song: song)
             }
+            .sheet(item: $editing) { song in
+                EditDetailsSheet(song: song) { details in cloud.editDetails(of: song.id, to: details) }
+            }
+            .confirmationDialog(
+                deleting.map { "Delete \u{201C}\($0.title)\u{201D}?" } ?? "",
+                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                titleVisibility: .visible, presenting: deleting
+            ) { song in
+                Button("Delete", role: .destructive) { Task { await cloud.delete(song.id) } }
+                    .accessibilityIdentifier("confirm-delete-song")
+            } message: { _ in
+                Text("This deletes the song, its tab and its audio. It can't be undone.")
+            }
         }
+    }
+
+    @ViewBuilder
+    private func card(for song: Song) -> some View {
+        if song.status == .ready {
+            NavigationLink(value: song) {
+                SongCard(song: song)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("song-\(song.id)")
+        } else {
+            SongCard(
+                song: song, upload: cloud.uploads[song.id],
+                hasAudio: !cloud.withoutAudio.contains(song.id),
+                onRetry: {
+                    // A song the service failed goes back to Processing first; otherwise only the audio is sent again.
+                    Task {
+                        if song.status == .failed {
+                            await cloud.retryProcessing(song.id)
+                        } else {
+                            await cloud.retry(song.id)
+                        }
+                    }
+                },
+                onDelete: { deleting = song }
+            )
+            // A container, so the card's identifier doesn't replace those of the status and Retry inside.
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("song-\(song.id)")
+        }
+    }
+
+    private func moreButton(for song: Song) -> some View {
+        Menu {
+            actions(for: song)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(ColorToken.muted.color)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .padding(4)
+        .accessibilityLabel("More actions for \(song.title)")
+        .accessibilityIdentifier("more-\(song.id)")
+    }
+
+    /// The More menu (demo `03-library`). Delete asks first.
+    @ViewBuilder
+    private func actions(for song: Song) -> some View {
+        Button("Edit details", systemImage: "pencil") { editing = song }
+            .accessibilityIdentifier("edit-details")
+        Button("Delete", systemImage: "trash", role: .destructive) { deleting = song }
+            .accessibilityIdentifier("delete-song")
     }
 }
 
@@ -139,11 +185,10 @@ private struct CloudSongScreen: View {
 private struct SongCard: View {
     let song: Song
     var upload: SongsModel.Upload? = nil
-    var opens = true
     var hasAudio = true
     var onRetry: () -> Void = {}
+    /// Asks the Library to confirm, then delete.
     var onDelete: () -> Void = {}
-    @State private var confirmingDelete = false
 
     var body: some View {
         HStack(spacing: 14) {
@@ -164,11 +209,8 @@ private struct SongCard: View {
                 failedState
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if opens {
-                Image(systemName: "chevron.right")
-                    .foregroundStyle(ColorToken.muted.color)
-                    .accessibilityHidden(true)
-            }
+            // Room for the More button the Library lays over this corner.
+            Color.clear.frame(width: 24, height: 1)
         }
         .padding(14)
         .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 16))
@@ -240,18 +282,12 @@ extension SongCard {
                         .amphionType(.caption)
                         .foregroundStyle(ColorToken.muted.color)
                         .accessibilityIdentifier("no-audio-to-retry")
-                    Button("Delete song", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+                    Button("Delete song", systemImage: "trash", role: .destructive, action: onDelete)
                         .amphionType(.label)
                         .foregroundStyle(ColorToken.error.color)
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("delete-failed-song")
                 }
-            }
-            .confirmationDialog("Delete \u{201C}\(song.title)\u{201D}?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-                Button("Delete", role: .destructive, action: onDelete)
-                    .accessibilityIdentifier("confirm-delete-song")
-            } message: {
-                Text("This can't be undone.")
             }
         }
     }

@@ -125,6 +125,45 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         try await Emulator.waitUntilGone(path)
     }
 
+    /// P7-02 (US-03): the rules take a new name and artist from the owner, and deleting a song also deletes its artwork
+    /// and an upload left in Storage (RC-17).
+    func testARenameReachesTheServerAndDeleteRemovesTheArtworkAndUpload() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        let draft = try await storedDraft()
+        let songID = draft.audio.songID
+        let path = "users/\(owner)/songs/\(songID)"
+        cloud.createSong(draft, owner: owner)
+        _ = try await Emulator.firestoreDocument(path)
+
+        let details = try XCTUnwrap(SongDetailsEdit(title: "Sunday riff (live)", artist: "Ana"))
+        cloud.updateDetails(details, songID: songID, owner: owner)
+        var record = try await Emulator.firestoreDocument(path)
+        for _ in 0..<50 where record["title"]?["stringValue"] as? String != details.title {
+            try await Task.sleep(for: .milliseconds(200))
+            record = try await Emulator.firestoreDocument(path)
+        }
+        XCTAssertEqual(record["title"]?["stringValue"] as? String, "Sunday riff (live)")
+        XCTAssertEqual(record["artist"]?["stringValue"] as? String, "Ana")
+
+        try await cloud.upload(draft.audio, owner: owner) { _ in }
+        let artwork = FirebaseSetup.storage().reference(withPath: "artwork/\(owner)/\(songID)")
+        let metadata = StorageMetadata()
+        metadata.contentType = "image/png"
+        let artworkError: Error? = await withCheckedContinuation { continuation in
+            artwork.putData(Data([0x89, 0x50, 0x4E, 0x47]), metadata: metadata) { _, error in
+                continuation.resume(returning: error)
+            }
+        }
+        XCTAssertNil(artworkError)
+        let artworkStored = try await Emulator.storageObjectExists("artwork/\(owner)/\(songID)")
+        XCTAssertTrue(artworkStored)
+
+        cloud.deleteSong(songID: songID, owner: owner)
+        try await Emulator.waitUntilGone(path)
+        try await Emulator.waitUntilStorageGone("artwork/\(owner)/\(songID)")
+        try await Emulator.waitUntilStorageGone("uploads/\(owner)/\(songID)")
+    }
+
     /// P4-03: a Ready song's tab, stored exactly as the processing function stores it (the fixture), is read by its owner
     /// through the real security rules and joins back into the tab the analysis wrote.
     func testAReadySongsTabLoadsFromItsChunks() async throws {
@@ -227,6 +266,9 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         XCTAssertNil(seen.first?.key)
 
         let path = "users/\(owner)/songs/\(draft.audio.songID)"
+        // The listener shows the phone's own copy at once. Wait for the record to reach the server, or the service's
+        // update can land first and the app's queued create then overwrites it.
+        _ = try await Emulator.firestoreDocument(path)
         var request = URLRequest(
             url: Emulator.firestoreURL(
                 path, query: "?updateMask.fieldPaths=status&updateMask.fieldPaths=key&updateMask.fieldPaths=bpm"))
@@ -244,8 +286,9 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         XCTAssertEqual(seen.first?.bpm, 96)
     }
 
+    /// Waits up to 10 s: a loaded CI runner's emulator took more than 3 s to deliver a change to the listener.
     private func waitUntil(_ condition: () -> Bool) async throws {
-        for _ in 0..<150 where !condition() {
+        for _ in 0..<500 where !condition() {
             try await Task.sleep(for: .milliseconds(20))
         }
         XCTAssertTrue(condition())
@@ -342,6 +385,27 @@ extension Emulator {
         let (data, _) = try await URLSession.shared.data(for: request)
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         return json?["fields"] as? [String: [String: Any]]
+    }
+
+    /// Whether a Storage object is there, asked past the security rules as the emulator's admin.
+    static func storageObjectExists(_ path: String) async throws -> Bool {
+        let encoded = try XCTUnwrap(path.addingPercentEncoding(withAllowedCharacters: .alphanumerics))
+        let url = URL(
+            string: "http://\(FirebaseSetup.emulatorHost):\(FirebaseSetup.storagePort)/v0/b/"
+                + "\(FirebaseSetup.emulatorBucket)/o/\(encoded)")!
+        var request = URLRequest(url: url)
+        request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
+        let (_, response) = try await URLSession.shared.data(for: request)
+        return (response as? HTTPURLResponse)?.statusCode == 200
+    }
+
+    /// Waits up to 10 s for a Storage object to be gone.
+    static func waitUntilStorageGone(_ path: String) async throws {
+        for _ in 0..<50 {
+            if try await !storageObjectExists(path) { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("\(path) is still in Storage")
     }
 
     /// A Storage object's bytes, read past the security rules as the emulator's admin.
