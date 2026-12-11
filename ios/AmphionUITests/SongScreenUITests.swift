@@ -264,6 +264,54 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-chord-changed")
     }
 
+    /// P6-05: Undo takes edits back newest first and is off when there are none. An edit is still there when the song
+    /// is closed and opened again, and in the same session it can still be undone.
+    func testUndoTakesEditsBackAndEditsStayWhenTheSongIsReopened() {
+        openSample()
+        let undo = app.buttons["undo-edit"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 5))
+        XCTAssertFalse(undo.isEnabled, "nothing to undo yet")
+        let secondBar = bar(startingWith: "Bar 2.")
+        XCTAssertTrue(secondBar.waitForExistence(timeout: 5))
+        XCTAssertTrue(secondBar.label.hasPrefix("Bar 2. Chord E minor."), secondBar.label)
+        snap("song-screen-undo", "before")
+
+        pickChord("Am")
+        pickChord("C")
+        XCTAssertTrue(secondBar.label.hasPrefix("Bar 2. Chord C."), secondBar.label)
+        XCTAssertTrue(undo.isEnabled)
+        snap("song-screen-undo")
+
+        undo.tap()
+        XCTAssertTrue(secondBar.label.hasPrefix("Bar 2. Chord A minor."), secondBar.label)
+        undo.tap()
+        XCTAssertTrue(secondBar.label.hasPrefix("Bar 2. Chord E minor."), secondBar.label)
+        XCTAssertFalse(undo.isEnabled)
+
+        pickChord("Am")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openSample()
+        let reopened = bar(startingWith: "Bar 2.")
+        XCTAssertTrue(reopened.waitForExistence(timeout: 5))
+        XCTAssertTrue(reopened.label.hasPrefix("Bar 2. Chord A minor."), "the edit was saved: \(reopened.label)")
+        XCTAssertTrue(app.buttons["undo-edit"].isEnabled, "Undo lasts for the session")
+        app.buttons["undo-edit"].tap()
+        XCTAssertTrue(reopened.label.hasPrefix("Bar 2. Chord E minor."), reopened.label)
+    }
+
+    /// Holds bar 2's chord name and picks `name`.
+    private func pickChord(_ name: String) {
+        let row = app.otherElements["tab-row-0"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 22 + (row.frame.width - 22) / 2, dy: 24))
+            .press(forDuration: 0.8)
+        let option = app.buttons["chord-option-\(name)"]
+        XCTAssertTrue(option.waitForExistence(timeout: 5))
+        option.tap()
+        XCTAssertFalse(app.staticTexts["chord-picker-summary"].waitForExistence(timeout: 2))
+    }
+
     private func openSample() {
         let card = app.buttons["song-sample-riff"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))

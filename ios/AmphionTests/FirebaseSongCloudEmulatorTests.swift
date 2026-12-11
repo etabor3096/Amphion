@@ -140,7 +140,8 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
 
         let tab = try await cloud.tab(songID: songID, owner: owner)
 
-        XCTAssertEqual(tab, try TabChunkTests.sample())
+        XCTAssertEqual(tab.data, try TabChunkTests.sample())
+        XCTAssertEqual(tab.chunking.starts, [0])
 
         // Deleting the song deletes its chunks too: Firestore would otherwise keep them.
         cloud.deleteSong(songID: songID, owner: owner)
@@ -148,6 +149,53 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         for id in stored.tabs.keys {
             try await Emulator.waitUntilGone("users/\(owner)/songs/\(songID)/tabs/\(id)")
         }
+    }
+
+    /// P6-05: an edit is written through the real rules to the one chunk it is in, and the other chunks are not
+    /// touched. Read again from the server, as when the song is reopened after a relaunch, the tab has the edit. Undo
+    /// writes the chunk back.
+    func testAnEditIsSavedToItsChunkOnlyAndUndoWritesItBack() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        let songID = UUID().uuidString
+        let sample = try TabChunkTests.sample()
+        let middle = sample.downbeats[sample.downbeats.count / 2]
+        let stored = TabChunkingTests.stored(sample, starts: [0, middle])
+        let path = "users/\(owner)/songs/\(songID)"
+        var record = stored.song
+        record["createdAt"] = Date()
+        try await Emulator.putDocument(path, fields: record)
+        for (id, chunk) in stored.tabs {
+            try await Emulator.putDocument("\(path)/tabs/\(id)", fields: chunk)
+        }
+        let tab = try await cloud.tab(songID: songID, owner: owner)
+        XCTAssertEqual(tab.data, sample)
+        XCTAssertEqual(tab.chunking.starts, [0, middle])
+
+        var times: [String: String] = [:]
+        for id in stored.tabs.keys { times[id] = try await Emulator.updateTime("\(path)/tabs/\(id)") }
+        let songCloud = try XCTUnwrap(cloud)
+        let editor = TabEditor(tab) { songCloud.saveTab($0, songID: songID, owner: owner) }
+        let note = try XCTUnwrap(sample.guitar?.notes.last)
+        XCTAssertGreaterThanOrEqual(note.startTime, middle, "the note is in the second chunk")
+        let fret = try XCTUnwrap(note.fret)
+        var edited = sample
+        NoteEdits(instrument: .guitar).setFret(fret == 0 ? 1 : fret - 1, of: note.id, in: &edited)
+
+        editor.change(to: edited)
+
+        let changed = try await Emulator.waitForChange("\(path)/tabs/guitar_1", since: times["guitar_1"])
+        for id in stored.tabs.keys where id != "guitar_1" {
+            let time = try await Emulator.updateTime("\(path)/tabs/\(id)")
+            XCTAssertEqual(time, times[id], "\(id) was rewritten")
+        }
+        let saved = try await cloud.tab(songID: songID, owner: owner)
+        XCTAssertEqual(saved.data, edited)
+
+        editor.undo()
+
+        _ = try await Emulator.waitForChange("\(path)/tabs/guitar_1", since: changed)
+        let undone = try await cloud.tab(songID: songID, owner: owner)
+        XCTAssertEqual(undone.data, sample)
     }
 
     func testAChunkMissingOnTheServerGivesNoTab() async throws {
@@ -261,6 +309,25 @@ extension Emulator {
             try await Task.sleep(for: .milliseconds(200))
         }
         XCTFail("\(path) is still on the server")
+    }
+
+    /// When the server last wrote a document, read past the security rules.
+    static func updateTime(_ path: String) async throws -> String? {
+        var request = URLRequest(url: firestoreURL(path))
+        request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return (try JSONSerialization.jsonObject(with: data) as? [String: Any])?["updateTime"] as? String
+    }
+
+    /// Waits up to 10 s for the server to write a document again, and returns the new time.
+    static func waitForChange(_ path: String, since time: String?) async throws -> String? {
+        for _ in 0..<50 {
+            let now = try await updateTime(path)
+            if now != time { return now }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("\(path) was never written")
+        return time
     }
 
     static func firestoreURL(_ path: String, query: String = "") -> URL {
