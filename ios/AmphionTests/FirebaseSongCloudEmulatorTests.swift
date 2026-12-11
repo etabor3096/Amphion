@@ -244,8 +244,9 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         XCTAssertEqual(seen.first?.bpm, 96)
     }
 
+    /// Waits up to 10 s: a loaded CI runner's emulator took more than 3 s to deliver a change to the listener.
     private func waitUntil(_ condition: () -> Bool) async throws {
-        for _ in 0..<150 where !condition() {
+        for _ in 0..<500 where !condition() {
             try await Task.sleep(for: .milliseconds(20))
         }
         XCTAssertTrue(condition())
