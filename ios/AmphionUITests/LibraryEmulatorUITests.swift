@@ -16,7 +16,13 @@ final class LibraryEmulatorUITests: XCTestCase {
         for port in [9099, 8080] {
             var request = URLRequest(url: URL(string: "http://127.0.0.1:\(port)")!)
             request.timeoutInterval = 15
-            if (try? await URLSession.shared.data(for: request)) == nil {
+            // Asked up to three times: on a busy CI runner one probe has timed out while the emulator was running.
+            var running = false
+            for attempt in 0..<3 where !running {
+                if attempt > 0 { try await Task.sleep(for: .seconds(2)) }
+                running = (try? await URLSession.shared.data(for: request)) != nil
+            }
+            if !running {
                 if ProcessInfo.processInfo.environment["AMPHION_REQUIRE_AUTH_EMULATOR"] != nil {
                     XCTFail("No emulator is running on port \(port).")
                 }
