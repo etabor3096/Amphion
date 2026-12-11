@@ -227,6 +227,9 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         XCTAssertNil(seen.first?.key)
 
         let path = "users/\(owner)/songs/\(draft.audio.songID)"
+        // The listener shows the phone's own copy at once. Wait for the record to reach the server, or the service's
+        // update can land first and the app's queued create then overwrites it.
+        _ = try await Emulator.firestoreDocument(path)
         var request = URLRequest(
             url: Emulator.firestoreURL(
                 path, query: "?updateMask.fieldPaths=status&updateMask.fieldPaths=key&updateMask.fieldPaths=bpm"))
