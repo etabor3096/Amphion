@@ -26,10 +26,10 @@ final class ArtworkUITests: XCTestCase {
         ArtworkShots.take("song-screen", "artwork-before")
 
         app.buttons["change-photo"].tap()
-        let choose = app.buttons["Choose from Photos"]
+        let choose = app.buttons["Choose from Photos"].firstMatch
         XCTAssertTrue(choose.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Take Photo"].exists)
-        XCTAssertFalse(app.buttons["Reset to Default"].exists, "nothing to reset yet")
+        XCTAssertTrue(app.buttons["Take Photo"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["Reset to Default"].firstMatch.exists, "nothing to reset yet")
         ArtworkShots.take("change-photo", "change-photo-after")
         choose.tap()
 
@@ -59,7 +59,7 @@ final class ArtworkUITests: XCTestCase {
         // Reset to Default brings the generated art back.
         card.tap()
         app.buttons["change-photo"].tap()
-        let reset = app.buttons["Reset to Default"]
+        let reset = app.buttons["Reset to Default"].firstMatch
         XCTAssertTrue(reset.waitForExistence(timeout: 5))
         reset.tap()
         XCTAssertFalse(app.images["artwork-photo"].waitForExistence(timeout: 2))
@@ -68,7 +68,7 @@ final class ArtworkUITests: XCTestCase {
     func testCancelingTheCropKeepsTheOldPicture() {
         let app = openSample(["-uitest-artwork-photo", "png"])
         app.buttons["change-photo"].tap()
-        app.buttons["Choose from Photos"].tap()
+        app.buttons["Choose from Photos"].firstMatch.tap()
         let cancel = app.buttons["crop-cancel"]
         XCTAssertTrue(cancel.waitForExistence(timeout: 10))
         cancel.tap()
@@ -79,7 +79,7 @@ final class ArtworkUITests: XCTestCase {
     func testAnUnsupportedPictureIsRefusedNamingTheAcceptedTypes() {
         let app = openSample(["-uitest-artwork-photo", "gif"])
         app.buttons["change-photo"].tap()
-        app.buttons["Choose from Photos"].tap()
+        app.buttons["Choose from Photos"].firstMatch.tap()
         let alert = app.alerts["Can't use this photo"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         XCTAssertTrue(alert.staticTexts["Amphion can't use this kind of picture. Choose a JPEG, PNG or HEIC photo."].exists)
@@ -91,7 +91,7 @@ final class ArtworkUITests: XCTestCase {
     func testAnOversizedPhotoIsRefusedWithAMessage() {
         let app = openSample(["-uitest-artwork-photo", "large"])
         app.buttons["change-photo"].tap()
-        app.buttons["Choose from Photos"].tap()
+        app.buttons["Choose from Photos"].firstMatch.tap()
         let alert = app.alerts["Can't use this photo"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         XCTAssertTrue(
@@ -102,7 +102,7 @@ final class ArtworkUITests: XCTestCase {
     func testAFailedUploadSaysSoAndKeepsTheOldPicture() {
         let app = openSample(["-uitest-artwork-photo", "png", "-uitest-artwork-upload-fails"])
         app.buttons["change-photo"].tap()
-        app.buttons["Choose from Photos"].tap()
+        app.buttons["Choose from Photos"].firstMatch.tap()
         let use = app.buttons["crop-use-photo"]
         XCTAssertTrue(use.waitForExistence(timeout: 10))
         use.tap()
