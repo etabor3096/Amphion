@@ -1,6 +1,7 @@
 # RC-08 on the deployed service: upload to Ready takes 4 to 6 minutes, not under 2
 
-**Measured on 2026-12-11 for Issue #68 (P4-06).** RC-08 (a song is Ready within 2 minutes of its upload) is **not met** on
+**Measured on 2026-12-11 for Issue #68 (P4-06).** RC-08 ("a 3-minute song must finish processing in under 2 minutes from
+upload to Ready", under normal network conditions) is **not met** on
 the deployed CPU service. Relaxing RC-08 or moving to a GPU is Elijah's decision (#68 guardrail). One sizing change was
 made, because the original size would make long songs fail: the service now runs on **8 vCPU and 16 GiB** (was 4 and 8).
 
@@ -42,8 +43,8 @@ The stages run side by side and all compete for the 4 vCPUs. From the service lo
 
 That is about three times slower than the same pipeline on an Apple M5 (`RC-07-song-limit-4-05.md`: 137 to 151 s for 3:00).
 
-**Why 4 vCPU had to change:** the slowest run took 2.70 s per second of audio. At that rate a 4:05 song (the limit, RC-07)
-would take about 660 s, which is past the 540 s timeout. The run would be killed and the watchdog would fail the song.
+**Why 4 vCPU had to change:** the slowest rate was 2.87 s per second of audio (My Girl's first run, 475.9 s for 165.7 s).
+At that rate a 4:05 song (the limit, RC-07) would take about 700 s, which is past the 540 s timeout. The run would be killed and the watchdog would fail the song.
 
 ## Results at 8 vCPU and 16 GiB (deployed now)
 
@@ -52,10 +53,13 @@ would take about 660 s, which is past the 540 s timeout. The run would be killed
 | My Girl | 2:46 | 309.0 s | 475.9 / 423.2 s |
 | La Jolla | 3:30 | 352.7 s | 506.0 s |
 | What You Know | 3:11 | 261.0 s | 516.8 s |
-| **Median / worst** | | **309.0 s / 352.7 s** | |
+| Maple Syrup (upload) | 4:04 | 318.6 s | not run |
+| Bleed The Freak (upload) | 4:03 | 345.5 s | not run |
+| **Median / worst** | | **318.6 s / 352.7 s** | |
 
-The slowest rate here is 1.68 s per second of audio, so a 4:05 song should take about 410 s, inside the 540 s timeout. These
-are three songs, one run each; a longer run of 4:05 songs would confirm it.
+The two songs at the 4:05 limit took 319 s and 346 s, so the longest songs fit the 540 s timeout with about 190 s to spare.
+The slowest rate here is 1.86 s per second of audio (My Girl); at that rate a 4:05 song would take about 460 s, still inside
+the timeout. One run per song.
 
 ## Cost per song (estimate)
 
@@ -66,14 +70,14 @@ Cloud Build.
 | Size | Median time | CPU | Memory | **Per song** | 1,000 songs |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 4 vCPU, 8 GiB | 476 s | \$0.046 | \$0.010 | **≈ \$0.055** | ≈ \$55 |
-| 8 vCPU, 16 GiB | 309 s | \$0.059 | \$0.012 | **≈ \$0.072** | ≈ \$72 |
+| 8 vCPU, 16 GiB | 319 s | \$0.061 | \$0.013 | **≈ \$0.074** | ≈ \$74 |
 
-8 vCPU costs about 30% more per song and is about 35% faster. Memory could likely go back to 8 GiB (peak measured 4.1 GB),
+8 vCPU costs about 35% more per song and is about a third faster. Memory could likely go back to 8 GiB (peak measured 4.1 GB),
 saving about \$0.006 per song; 16 GiB is what was tested.
 
 ## For Elijah (RC-08, RISK-02, OD-06)
 
-RC-08 is missed by a wide margin on CPU: 5 minutes at the median, not 2. The options, none taken here:
+RC-08 is missed by a wide margin on CPU: over 5 minutes at the median, not 2. The options, none taken here:
 
 1. **Relax RC-08**, for example to "within 6 minutes for a 4:05 song". The app already shows Processing and works while a
    song waits.
