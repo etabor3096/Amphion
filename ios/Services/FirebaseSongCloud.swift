@@ -77,14 +77,28 @@ final class FirebaseSongCloud: SongCloud {
         return try TabData(result: result, chunks: chunks, audioSha256: audioSha256)
     }
 
-    /// Deletes the record and its tab chunks. Firestore never deletes a subcollection with its parent, so the chunks are
-    /// deleted one by one first (they go with their song, ARCHITECTURE.md Data layout). Known gap: offline, or when the
-    /// listing fails, only the chunks this phone has cached are deleted, so chunks it never saw stay on the server.
+    func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String) {
+        // No completion, like `createSong`: the Library shows the new name at once and the write lands when it can.
+        songs(of: owner).document(songID).updateData([
+            "title": details.title,
+            "artist": details.artist as Any? ?? NSNull(),
+        ])
+    }
+
+    /// Deletes the record and its tab chunks, then the song's artwork and any upload still in Storage (RC-17, RC-03).
+    /// Firestore never deletes a subcollection with its parent, so the chunks are deleted one by one first (they go with
+    /// their song, ARCHITECTURE.md Data layout). Most songs have no artwork and no upload left; deleting a file that
+    /// isn't there fails harmlessly. Known gaps: offline, or when the listing fails, only the chunks this phone has
+    /// cached are deleted, so chunks it never saw stay on the server; and Storage deletes are not queued across a
+    /// relaunch the way Firestore writes are.
     func deleteSong(songID: String, owner: String) {
         let record = songs(of: owner).document(songID)
         record.collection("tabs").getDocuments { snapshot, _ in
             for chunk in snapshot?.documents ?? [] { chunk.reference.delete() }
             record.delete()
+        }
+        for path in ["artwork/\(owner)/\(songID)", "uploads/\(owner)/\(songID)"] {
+            storage.reference(withPath: path).delete { _ in }
         }
     }
 

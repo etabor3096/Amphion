@@ -34,7 +34,10 @@ protocol SongCloud: AnyObject {
     func retryProcessing(songID: String, owner: String) async throws(UploadFailure)
     /// A Ready song's whole tab, read from the server. Throws rather than return part of a tab (RC-09).
     func tab(songID: String, owner: String) async throws -> TabData
-    /// Deletes the song's record. Queued on the phone like `createSong`.
+    /// Saves a new name and artist (US-03). Queued on the phone like `createSong`.
+    func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String)
+    /// Deletes the song's record and its tab, and its artwork and any upload left in Storage (US-03, RC-17). The record
+    /// is queued on the phone like `createSong`.
     func deleteSong(songID: String, owner: String)
     /// The owner's songs, newest first, now and after every change.
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch

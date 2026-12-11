@@ -29,6 +29,25 @@ struct Song: Identifiable, Hashable, Sendable {
     var bpm: Double? = nil
 }
 
+/// A song's name and artist as the user edits them (US-03, DD-12). The name is required and the artist optional; both
+/// are trimmed and at most 200 characters, the limit the security rules hold them to (`firebase/SCHEMA.md`).
+struct SongDetailsEdit: Equatable, Sendable {
+    static let maxLength = 200
+
+    let title: String
+    /// `nil` when left blank.
+    let artist: String?
+
+    /// `nil` when the name is blank or either text is too long.
+    init?(title: String, artist: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, title.count <= Self.maxLength, artist.count <= Self.maxLength else { return nil }
+        self.title = title
+        self.artist = artist.isEmpty ? nil : artist
+    }
+}
+
 /// When a song was added, as the Library shows it: Today, Yesterday, or the date (demo `addedLabel`).
 enum AddedDate {
     static func label(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
