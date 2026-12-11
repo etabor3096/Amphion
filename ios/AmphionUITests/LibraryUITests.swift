@@ -206,6 +206,17 @@ final class LibrarySearchUITests: XCTestCase {
         XCTAssertEqual(cardIDs, ["sample-riff", "wonderwall", "hallelujah", "blackbird"])
     }
 
+    /// The filter chips scroll sideways; swipe the row until `element` is fully on screen.
+    private func scrollChipRow(until element: XCUIElement) {
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<5 where element.frame.maxX > screen.maxX - 8 || element.frame.minX < screen.minX {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: screen.width * 0.8, dy: element.frame.midY))
+                .press(forDuration: 0.05, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+                    .withOffset(CGVector(dx: screen.width * 0.2, dy: element.frame.midY)))
+        }
+    }
+
     func testFilterMenuDateArtistsAndSortShowAsRemovableChips() {
         app.buttons["library-filter"].tap()
         XCTAssertTrue(app.buttons["filter-apply"].waitForExistence(timeout: 5))
@@ -226,15 +237,19 @@ final class LibrarySearchUITests: XCTestCase {
         }
         LibraryShots.take("filter-chips-after")
 
-        // A chip removes its own filter.
-        app.buttons["filter-chip-Artist: Oasis"].tap()
+        // A chip removes its own filter. The row scrolls sideways, so bring the chip into view first.
+        let oasisChip = app.buttons["filter-chip-Artist: Oasis"]
+        scrollChipRow(until: oasisChip)
+        oasisChip.tap()
         let oasisGone = expectation(
             for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["song-wonderwall"])
         wait(for: [oasisGone], timeout: 5)
         XCTAssertEqual(cardIDs, ["hallelujah"])
 
         // Clear all brings every song back, newest first.
-        app.buttons["filter-chips-clear-all"].tap()
+        let clearAll = app.buttons["filter-chips-clear-all"]
+        scrollChipRow(until: clearAll)
+        clearAll.tap()
         XCTAssertTrue(app.buttons["song-blackbird"].waitForExistence(timeout: 5))
         XCTAssertEqual(cardIDs, ["sample-riff", "wonderwall", "hallelujah", "blackbird"])
         XCTAssertFalse(app.buttons["filter-chips-clear-all"].exists)
