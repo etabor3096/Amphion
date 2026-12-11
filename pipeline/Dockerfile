@@ -32,6 +32,9 @@ RUN pip install --upgrade pip \
 
 # The separation model (about 55 MB) goes into the image, so a cold start does not download it.
 RUN python -c "from demucs.pretrained import get_model; get_model('htdemucs_6s')"
+# From here on the model comes from the image only: no Hugging Face check at each run (it answered 429 on the first
+# real uploads).
+ENV HF_HUB_OFFLINE=1
 
 COPY rc20.schema.json ./
 COPY amphion_pipeline ./amphion_pipeline
