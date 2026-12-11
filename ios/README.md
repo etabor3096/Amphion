@@ -44,11 +44,12 @@ npx firebase emulators:start --only auth,firestore,storage --project demo-amphio
 ```
 
 The emulators enforce the real security rules from `../firebase/`. `AmphionTests/FirebaseAuthEmulatorTests`,
-`AmphionTests/FirebaseSongCloudEmulatorTests` and `AmphionUITests/SignInUITests` skip when they are not running, unless
+`AmphionTests/FirebaseSongCloudEmulatorTests`, `AmphionUITests/SignInUITests` and `AmphionUITests/LibraryEmulatorUITests` skip when they are not running, unless
 `TEST_RUNNER_AMPHION_REQUIRE_AUTH_EMULATOR=1` is set, as CI does. Every other UI test launches with `-uitest-signed-in`
 (Debug builds only, `Services/StandInAuthBackend.swift` and `Services/StandInSongCloud.swift`): a stand-in account and an
 in-memory song list, so it doesn't need the emulators. `-uitest-upload-fails` makes the stand-in's first upload fail; `-uitest-processing-fails` makes the first song sent end
-Failed; `-uitest-failed-song-without-audio` starts the list with a Failed song whose audio isn't on the phone.
+Failed; `-uitest-failed-song-without-audio` starts the list with a Failed song whose audio isn't on the phone. The
+stand-in list also holds the Ready sample song, unless `-uitest-empty-library` asks for a new user's empty Library.
 
 **Continue with Google** (P2-03, `Services/GoogleSignInPicker.swift`) uses Google's `GoogleSignIn` Swift package: Google's
 own sheet, then Firebase Auth signs in with Google's tokens, creating the account the first time. Closing the sheet leaves
@@ -65,6 +66,12 @@ local copy and shows Retry; unfinished uploads are remembered and sent again whe
 no longer Processing. A song the service failed (or the watchdog failed after 30 minutes, `pipeline/function/README.md`)
 shows "Couldn't process this song" with Retry, which sets it back to Processing and, once the server has that, sends the
 copy on this phone again. Without that copy the card offers Delete instead (P4-04).
+
+The Library (P7-01, `Features/Library/LibraryScreen.swift`) is the live Firestore list, newest first: status changes
+show on the card without a refresh, and Firestore's cache on the phone keeps the list after a relaunch. Each card shows
+the title, artist, status, the date added (Today, Yesterday or the date) and length; a Ready card adds key and tempo
+(Unknown when the service couldn't find them) and opens its tab, read from the server's chunks (`SongCloud.tab`). A new
+user sees "No songs yet" with buttons to Add Song.
 
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
@@ -91,8 +98,8 @@ optional artist, and hands a `SongDraft` to the upload step (P3-05).
 ## The Song screen and the sample song
 
 `Models/TabLayout.swift` turns the tab data (RC-20) into rows of bars; the playhead, taps and notes share its mapping.
-Until songs come from the cloud, Debug builds list one sample song: an original riff and its exact tab, made by
-`tools/make_sample_song.py` into `Services/Sample/` and left out of Release builds.
+With the stand-in cloud (`-uitest-signed-in`), Debug builds list one sample song: an original riff and its exact tab,
+made by `tools/make_sample_song.py` into `Services/Sample/` and left out of Release builds.
 
 ## Playback and the song clock
 
