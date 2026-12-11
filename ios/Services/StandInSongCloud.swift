@@ -6,11 +6,17 @@ import Foundation
 /// `-uitest-processing-fails`, the first song sent ends Failed a moment later, as if the service had failed it (P4-04).
 /// With `-uitest-failed-song-without-audio`, the list starts with one Failed song whose audio isn't on the phone.
 /// The list also holds the Ready sample song (`SampleSong`), unless `-uitest-empty-library` asks for a new user's empty
-/// Library. `-uitest-more-songs` adds three older songs by different artists. Folders live in memory too.
+/// Library. Edits to the sample's tab are kept for the run, so the song reopens with them. `-uitest-more-songs` adds three
+/// older songs by different artists. Folders live in memory too.
 @MainActor
 final class StandInSongCloud: SongCloud {
     private var songs: [Song] = StandInSongCloud.firstSongs()
-    private let sample = SampleSong.load()
+    /// The sample's tab, cut into 16-bar chunks as the processing service cuts it (`pipeline/function/results.py`).
+    private var sampleTab: StoredTab? = SampleSong.load().map { sample in
+        let downbeats = sample.data.downbeats
+        let starts = [0] + stride(from: 16, to: downbeats.count, by: 16).map { downbeats[$0] }
+        return StoredTab(data: sample.data, chunking: TabChunking(starts: starts))
+    }
 
     private static func firstSongs() -> [Song] {
         let arguments = ProcessInfo.processInfo.arguments
@@ -79,9 +85,14 @@ final class StandInSongCloud: SongCloud {
         setStatus(.processing, of: songID)
     }
 
-    func tab(songID: String, owner: String) async throws -> TabData {
-        guard songID == SampleSong.songID, let sample else { throw TabChunkError.notReady }
-        return sample.data
+    func tab(songID: String, owner: String) async throws -> StoredTab {
+        guard songID == SampleSong.songID, let sampleTab else { throw TabChunkError.notReady }
+        return sampleTab
+    }
+
+    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String) {
+        guard songID == SampleSong.songID, let tab = sampleTab else { return }
+        sampleTab = StoredTab(data: tab.chunking.applying(edits, to: tab.data), chunking: tab.chunking)
     }
 
     func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String) {

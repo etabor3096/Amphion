@@ -1,4 +1,5 @@
 import FirebaseAuth
+import FirebaseFirestore
 import Foundation
 
 /// Email and password, and Google, sign-in through Firebase Auth (US-01, RC-01, P2-03). Firebase keeps the password; the
@@ -7,11 +8,13 @@ import Foundation
 final class FirebaseAuthBackend: AuthBackend {
     private let auth: Auth
     private let google: GoogleAccountPicker
+    private let firestore: Firestore
 
     /// `google` defaults to Google's real sheet, or to the emulator stand-in when the app talks to the emulators.
-    init(auth: Auth, google: GoogleAccountPicker? = nil) {
+    init(auth: Auth, google: GoogleAccountPicker? = nil, firestore: Firestore? = nil) {
         self.auth = auth
         self.google = google ?? FirebaseSetup.googleAccountPicker()
+        self.firestore = firestore ?? FirebaseSetup.firestore()
     }
 
     var currentAccount: Account? { auth.currentUser.map(Self.account) }
@@ -36,7 +39,8 @@ final class FirebaseAuthBackend: AuthBackend {
         let change = user.createProfileChangeRequest()
         change.displayName = displayName
         try? await change.commitChanges()
-        return Account(id: user.uid, email: user.email, displayName: displayName)
+        saveProfile(displayName, uid: user.uid)
+        return Account(id: user.uid, email: user.email, displayName: displayName, signInMethod: .email)
     }
 
     func sendPasswordReset(email: String) async throws(AuthFailure) {
@@ -71,8 +75,68 @@ final class FirebaseAuthBackend: AuthBackend {
         }
     }
 
+    func updateDisplayName(_ name: String) async throws(AuthFailure) -> Account {
+        guard let user = auth.currentUser else { throw .other }
+        let change = user.createProfileChangeRequest()
+        change.displayName = name
+        do {
+            try await change.commitChanges()
+        } catch {
+            throw Self.failure(error)
+        }
+        saveProfile(name, uid: user.uid)
+        return Self.account(user)
+    }
+
+    /// The name also goes in `users/{uid}` (firebase/SCHEMA.md). Auth's copy is the one the app shows, so this write is
+    /// queued on the phone and not waited for, like the app's other Firestore writes.
+    private func saveProfile(_ displayName: String, uid: String) {
+        firestore.collection("users").document(uid).setData(["displayName": displayName], merge: true)
+    }
+
+    func changePassword(current: String, new: String) async throws(AuthFailure) {
+        try await reauthenticate(current: current)
+        guard let user = auth.currentUser else { throw .other }
+        do {
+            try await user.updatePassword(to: new)
+        } catch {
+            throw Self.failure(error)
+        }
+    }
+
+    func changeEmail(to newEmail: String, current: String) async throws(AuthFailure) {
+        try await reauthenticate(current: current)
+        guard let user = auth.currentUser else { throw .other }
+        do {
+            try await user.sendEmailVerification(beforeUpdatingEmail: newEmail)
+        } catch {
+            let failure = Self.failure(error)
+            throw failure == .emailInUse ? .newEmailInUse : failure
+        }
+    }
+
+    /// Signs in again with the current password, so a phone left unlocked can't change the account (US-15).
+    private func reauthenticate(current: String) async throws(AuthFailure) {
+        guard let user = auth.currentUser, let email = user.email else { throw .other }
+        do {
+            try await user.reauthenticate(with: EmailAuthProvider.credential(withEmail: email, password: current))
+        } catch {
+            let failure = Self.failure(error)
+            throw failure == .wrongEmailOrPassword ? .wrongCurrentPassword : failure
+        }
+    }
+
     private static func account(_ user: User) -> Account {
-        Account(id: user.uid, email: user.email, displayName: user.displayName)
+        Account(id: user.uid, email: user.email, displayName: user.displayName, signInMethod: signInMethod(user))
+    }
+
+    /// An account with an Amphion password counts as an email account, even if Google or Apple is linked too.
+    private static func signInMethod(_ user: User) -> SignInMethod {
+        let providers = Set(user.providerData.map(\.providerID))
+        if providers.contains(EmailAuthProvider.id) { return .email }
+        if providers.contains(GoogleAuthProvider.id) { return .google }
+        if providers.contains("apple.com") { return .apple }
+        return .email
     }
 
     static func failure(_ error: Error) -> AuthFailure {

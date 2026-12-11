@@ -33,6 +33,8 @@ final class SongsModel {
     @ObservationIgnored private var watch: SongWatch?
     @ObservationIgnored private var folderWatch: SongWatch?
     @ObservationIgnored private var resumed = false
+    /// Each opened song's tab with its undo history, for this app session only (US-11, P6-05).
+    @ObservationIgnored private var editors: [String: TabEditor] = [:]
 
     init(
         owner: String, cloud: SongCloud, defaults: UserDefaults = .standard,
@@ -139,9 +141,16 @@ final class SongsModel {
         await send(audio)
     }
 
-    /// A Ready song's tab, to open it (P7-01).
-    func tab(for song: Song) async throws -> TabData {
-        try await cloud.tab(songID: song.id, owner: owner)
+    /// A Ready song's tab, read from the cloud to open it (P7-01), ready for edits that are saved to its chunks (P6-05).
+    /// Reopened in the same session, it keeps its undo history, unless the stored tab is no longer the one it was left at.
+    func editor(for song: Song) async throws -> TabEditor {
+        let stored = try await cloud.tab(songID: song.id, owner: owner)
+        if let kept = editors[song.id], kept.data == stored.data, kept.chunking == stored.chunking { return kept }
+        let cloud = cloud
+        let owner = owner
+        let editor = TabEditor(stored) { edits in cloud.saveTab(edits, songID: song.id, owner: owner) }
+        editors[song.id] = editor
+        return editor
     }
 
     /// Saves a new name and artist (US-03). The card shows them at once; the write is kept on the phone until the cloud
@@ -160,6 +169,7 @@ final class SongsModel {
         pending.removeAll { $0 == songID }
         uploads[songID] = nil
         withoutAudio.remove(songID)
+        editors[songID] = nil
         songs.removeAll { $0.id == songID }
         try? await makeStore().delete(songID: songID)
     }

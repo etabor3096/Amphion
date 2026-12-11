@@ -1,16 +1,36 @@
 import Foundation
 
+/// How someone signs in. Apple and Google keep their own email and password; only email accounts have an Amphion
+/// password (DD-10).
+enum SignInMethod: Equatable, Sendable {
+    case email, google, apple
+
+    /// The provider that manages the email, or nil when the person manages it in Amphion.
+    var provider: String? {
+        switch self {
+        case .email: nil
+        case .google: "Google"
+        case .apple: "Apple"
+        }
+    }
+}
+
 /// The signed-in person, as the sign-in provider knows them.
 struct Account: Equatable, Sendable {
     let id: String
     let email: String?
     let displayName: String?
+    var signInMethod: SignInMethod = .email
 }
 
 /// Why a sign-in request failed, in words a beginner can act on.
 enum AuthFailure: Error, Equatable {
     case wrongEmailOrPassword
+    /// Account changes ask for the current password again (US-15).
+    case wrongCurrentPassword
     case emailInUse
+    /// Change email: the new address already belongs to another account.
+    case newEmailInUse
     case invalidEmail
     case weakPassword
     case tooManyAttempts
@@ -20,7 +40,9 @@ enum AuthFailure: Error, Equatable {
     var message: String {
         switch self {
         case .wrongEmailOrPassword: "That email and password don't match an account. Check them and try again."
+        case .wrongCurrentPassword: "That isn't your current password. Check it and try again."
         case .emailInUse: "An account with this email already exists. Sign in instead."
+        case .newEmailInUse: "Another account already uses this email."
         case .invalidEmail: "That doesn't look like an email address."
         case .weakPassword: "Choose a longer password: at least 8 characters, with a number."
         case .tooManyAttempts: "Too many tries. Wait a few minutes, then try again."
@@ -43,6 +65,13 @@ protocol AuthBackend: AnyObject {
     /// person closes the sheet: that is not an error.
     func signInWithGoogle() async throws(AuthFailure) -> Account?
     func signOut() throws(AuthFailure)
+    /// The name used in greetings only (DD-09). It is kept by the provider, so it is there after a relaunch.
+    func updateDisplayName(_ name: String) async throws(AuthFailure) -> Account
+    /// Email accounts only. Checks the current password first (US-15).
+    func changePassword(current: String, new: String) async throws(AuthFailure)
+    /// Email accounts only. Checks the current password, then emails a link to the new address. The email changes
+    /// only when that link is opened, and the provider then asks the person to sign in again with it (US-15).
+    func changeEmail(to newEmail: String, current: String) async throws(AuthFailure)
 }
 
 /// What Google's sign-in hands back: only the two tokens Firebase Auth needs. No Google password ever reaches the app.

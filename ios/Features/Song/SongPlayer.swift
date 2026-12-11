@@ -16,8 +16,9 @@ final class SongPlayer {
     }
 
     let song: Song
-    /// The tab, with the user's edits of this session (US-11). Saving them comes with P6-05.
-    private(set) var data: TabData
+    /// The tab and the user's edits: each is saved to the cloud and can be undone (US-11, P6-05).
+    let editor: TabEditor
+    var data: TabData { editor.data }
     /// The note whose editor is open.
     var editingNoteID: String?
     /// The chord whose picker is open.
@@ -65,13 +66,11 @@ final class SongPlayer {
 
     var editingNote: TabNote? { editingNoteID.flatMap { id in notes.first { $0.id == id } } }
 
-    /// Applies one edit to the shown instrument's notes. The tab redraws at once.
+    /// Applies one edit to the shown instrument's notes. The tab redraws at once, and the edit is saved.
     func edit(_ change: (NoteEdits, inout TabData) -> Void) {
         var next = data
         change(NoteEdits(instrument: instrument), &next)
-        guard next != data else { return }
-        data = next
-        layout = TabLayout(data: data, instrument: instrument)
+        apply(next)
     }
 
     var editingChord: TabChord? { editingChordID.flatMap { id in data.chords.first { $0.id == id } } }
@@ -80,8 +79,22 @@ final class SongPlayer {
     func renameChord(_ id: String, to name: String) {
         var next = data
         ChordEdits.rename(id, to: name, in: &next)
+        apply(next)
+    }
+
+    var canUndo: Bool { editor.canUndo }
+
+    /// Takes back the newest edit, of either instrument or the chords. The tab redraws, and the change is saved.
+    func undo() {
+        editingNoteID = nil
+        editingChordID = nil
+        editor.undo()
+        layout = TabLayout(data: data, instrument: instrument)
+    }
+
+    private func apply(_ next: TabData) {
         guard next != data else { return }
-        data = next
+        editor.change(to: next)
         layout = TabLayout(data: data, instrument: instrument)
     }
 
@@ -101,14 +114,14 @@ final class SongPlayer {
     private let makeStore: @Sendable () throws -> LocalAudioStore
 
     init(
-        song: Song, data: TabData, instrument: Instrument,
+        song: Song, editor: TabEditor, instrument: Instrument,
         makeStore: @escaping @Sendable () throws -> LocalAudioStore = { try LocalAudioStore.app.get() }
     ) {
         self.song = song
-        self.data = data
+        self.editor = editor
         self.instrument = instrument
         self.makeStore = makeStore
-        layout = TabLayout(data: data, instrument: instrument)
+        layout = TabLayout(data: editor.data, instrument: instrument)
     }
 
     /// Opens the song's local audio, only if its fingerprint is the one the tab was made from (rule A4).
