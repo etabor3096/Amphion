@@ -123,9 +123,11 @@ struct NoteEdits {
         let note = TabNote(
             id: id, startTime: time, duration: duration, string: string, fret: 0,
             pitch: instrument.pitch(string: string, fret: 0), confidence: 1, edited: true)
+        // In time order, then pitch, as the tab format keeps notes. The other notes keep their order, so only the
+        // stored chunk that gets the note changes (P6-05).
         modifyNotes(in: &data) { notes in
-            notes.append(note)
-            notes.sort { ($0.startTime, $0.string ?? 0) < ($1.startTime, $1.string ?? 0) }
+            let index = notes.firstIndex { ($0.startTime, $0.pitch) > (note.startTime, note.pitch) } ?? notes.count
+            notes.insert(note, at: index)
         }
         return id
     }

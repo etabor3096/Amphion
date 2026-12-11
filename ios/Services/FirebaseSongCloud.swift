@@ -67,14 +67,54 @@ final class FirebaseSongCloud: SongCloud {
 
     /// A Ready song's whole tab: its record and every chunk, read from the server and joined (P4-03, SCHEMA.md). Throws
     /// when the song isn't Ready or a chunk is missing, so a partial tab is never shown (RC-09).
-    func tab(songID: String, owner: String) async throws -> TabData {
+    func tab(songID: String, owner: String) async throws -> StoredTab {
         let record = songs(of: owner).document(songID)
         let snapshot = try await record.getDocument(source: .server)
         let result = try snapshot.data(as: SongResult.self)
         let audioSha256 = snapshot.get("audioSha256") as? String ?? ""
         let chunks = try await record.collection("tabs").getDocuments(source: .server).documents
             .map { try $0.data(as: TabChunk.self) }
-        return try TabData(result: result, chunks: chunks, audioSha256: audioSha256)
+        return try StoredTab(result: result, chunks: chunks, audioSha256: audioSha256)
+    }
+
+    /// One batch, so the chunks of one edit land together. Only `notes` or `chords` change, as the rules require
+    /// (`firebase/SCHEMA.md`). No completion: like `createSong`, Firestore applies it on the phone at once and sends it
+    /// when it can, also after a relaunch.
+    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String) {
+        guard !edits.isEmpty else { return }
+        let tabs = songs(of: owner).document(songID).collection("tabs")
+        let batch = firestore.batch()
+        for edit in edits {
+            batch.updateData(Self.fields(edit.content), forDocument: tabs.document(edit.documentID))
+        }
+        batch.commit()
+    }
+
+    /// RC-20 notes and chords as stored: every field present, with null for a value that is not there
+    /// (`pipeline/rc20.schema.json`).
+    nonisolated static func fields(_ content: ChunkEdit.Content) -> [String: Any] {
+        func value<T>(_ optional: T?) -> Any { optional.map { $0 as Any } ?? NSNull() }
+        switch content {
+        case .notes(let notes):
+            return [
+                "notes": notes.map { note -> [String: Any] in
+                    [
+                        "id": note.id, "startTime": note.startTime, "duration": note.duration,
+                        "string": value(note.string), "fret": value(note.fret), "pitch": note.pitch,
+                        "confidence": note.confidence, "edited": note.edited,
+                    ]
+                }
+            ]
+        case .chords(let chords):
+            return [
+                "chords": chords.map { chord -> [String: Any] in
+                    [
+                        "id": chord.id, "startTime": chord.startTime, "endTime": chord.endTime, "name": chord.name,
+                        "confidence": value(chord.confidence), "edited": chord.edited,
+                    ]
+                }
+            ]
+        }
     }
 
     /// Deletes the record and its tab chunks. Firestore never deletes a subcollection with its parent, so the chunks are

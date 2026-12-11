@@ -32,8 +32,12 @@ protocol SongCloud: AnyObject {
     /// Retry for a Failed song: sets it back to Processing (the only status change the rules allow the app). Returns
     /// once the server has the change, so the audio sent next never arrives while the song still reads Failed (P4-04).
     func retryProcessing(songID: String, owner: String) async throws(UploadFailure)
-    /// A Ready song's whole tab, read from the server. Throws rather than return part of a tab (RC-09).
-    func tab(songID: String, owner: String) async throws -> TabData
+    /// A Ready song's whole tab, read from the server, and how it is chunked. Throws rather than return part of a tab
+    /// (RC-09).
+    func tab(songID: String, owner: String) async throws -> StoredTab
+    /// Writes the user's edits (US-11, P6-05): the new `notes` or `chords` of each changed chunk, and nothing else. Queued
+    /// on the phone like `createSong`, so edits made offline are sent when the connection returns.
+    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String)
     /// Deletes the song's record. Queued on the phone like `createSong`.
     func deleteSong(songID: String, owner: String)
     /// The owner's songs, newest first, now and after every change.
