@@ -148,7 +148,7 @@ final class LibraryEmulatorUITests: XCTestCase {
         if app.buttons["Show password"].exists { app.buttons["Show password"].tap() }
         app.textFields["password"].tap()
         app.textFields["password"].typeText(password)
-        app.buttons["sign-in"].tap()
+        app.buttons["sign-in"].tapClearOfKeyboard(in: app)
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
     }
 }

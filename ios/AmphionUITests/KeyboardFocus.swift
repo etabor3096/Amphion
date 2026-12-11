@@ -13,3 +13,17 @@ extension XCUIElement {
         XCTFail("\(self) never got keyboard focus", file: file, line: line)
     }
 }
+
+extension XCUIElement {
+    /// Taps a button the keyboard may cover. The keyboard's height changes with its suggestion bar, and on CI it has
+    /// covered "Create account", so the tap went to the keyboard and nothing was submitted. Scrolls the form up until the
+    /// button is clear of the keyboard, for up to 3 swipes, then taps.
+    func tapClearOfKeyboard(in app: XCUIApplication) {
+        for _ in 0..<3 {
+            let keyboard = app.keyboards.firstMatch
+            guard keyboard.exists, keyboard.frame.intersects(frame) else { break }
+            app.scrollViews.firstMatch.swipeUp(velocity: .slow)
+        }
+        tap()
+    }
+}
