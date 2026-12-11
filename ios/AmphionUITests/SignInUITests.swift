@@ -47,7 +47,7 @@ final class SignInUITests: XCTestCase {
         app.tabBars.buttons["Settings"].tap()
         XCTAssertEqual(app.staticTexts["account-email"].label, email)
         screenshot("settings-account-after")
-        app.buttons["sign-out"].tap()
+        signOut()
         XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 5))
 
         type(email, into: app.textFields["email"])
@@ -89,7 +89,7 @@ final class SignInUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["account-email"].label, email)
         screenshot("google-settings-account-after")
 
-        app.buttons["sign-out"].tap()
+        signOut()
         XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 5))
         app.buttons["continue-with-google"].tap()
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
@@ -122,6 +122,13 @@ final class SignInUITests: XCTestCase {
         let settings = app.tabBars.buttons["Settings"]
         guard settings.waitForExistence(timeout: 3) else { return }
         settings.tap()
+        signOut()
+    }
+
+    /// Sign out lives on Account, behind Settings' Account card (P7-06).
+    private func signOut() {
+        app.buttons["account-card"].tap()
+        XCTAssertTrue(app.buttons["sign-out"].waitForExistence(timeout: 5))
         app.buttons["sign-out"].tap()
         XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 5))
     }

@@ -137,6 +137,46 @@ def test_a_song_deleted_during_the_job_keeps_no_chunks(clients, ids, run_upload)
     assert chunks == {}
 
 
+def test_a_duplicate_delivery_after_ready_keeps_the_tab(clients, ids, run_upload):
+    """The same upload event delivered again after the first run made the song Ready (Pub/Sub redelivery) must not
+    remove the chunks: on the real project this left a Ready song with an empty tab."""
+    from results import FirestoreResults
+
+    db = clients[0]
+    alice, _, song_id = ids
+    document = sample()
+    run_upload(alice, song_id, document)
+    _, first = stored(db, alice, song_id)
+    assert sorted(first) == ["bass_0", "chords_0", "guitar_0"]
+
+    # A late duplicate run reaches save() with the song already Ready.
+    assert FirestoreResults(db).save(alice, song_id, document) is False
+    record, chunks = stored(db, alice, song_id)
+    assert record["status"] == "ready"
+    assert chunks == first
+
+
+def test_a_duplicate_that_loses_the_race_keeps_the_tab(clients, ids, run_upload):
+    """Two runs of the same upload both saw Processing; the other one set Ready before this one's transaction."""
+    from results import FirestoreResults
+
+    class SawProcessing(FirestoreResults):
+        @staticmethod
+        def _still_processing(song) -> bool:
+            return True  # its first check ran before the winner committed
+
+    db = clients[0]
+    alice, _, song_id = ids
+    document = sample()
+    run_upload(alice, song_id, document)
+    _, first = stored(db, alice, song_id)
+
+    assert SawProcessing(db).save(alice, song_id, document) is False
+    record, chunks = stored(db, alice, song_id)
+    assert record["status"] == "ready"
+    assert chunks == first
+
+
 def test_a_second_result_replaces_the_first_without_leftover_chunks(clients, ids):
     from results import FirestoreResults, join
 
