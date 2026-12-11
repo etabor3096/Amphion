@@ -121,7 +121,7 @@ final class AccountUITests: XCTestCase {
         app.buttons["show-create-account"].tap()
         type("Ana", into: app.textFields["display-name"])
         type(email, into: app.textFields["email"])
-        if app.buttons["Show password"].exists { app.buttons["Show password"].tap() }
+        if app.buttons["Show password"].exists { app.buttons["Show password"].tapClearOfKeyboard(in: app) }
         type(password, into: app.textFields["password"])
         app.buttons["create-account"].tapClearOfKeyboard(in: app)
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
@@ -143,7 +143,7 @@ final class AccountUITests: XCTestCase {
     /// Shows the password first: the simulator's password autofill drops typed characters from a hidden password box.
     private func typePassword(_ text: String, into identifier: String, title: String) {
         let show = app.buttons["Show \(title)"]
-        if show.exists { show.tap() }
+        if show.exists { show.tapClearOfKeyboard(in: app) }
         type(text, into: app.textFields[identifier])
     }
 

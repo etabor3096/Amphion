@@ -141,7 +141,7 @@ final class SignInUITests: XCTestCase {
 
     /// Shows the password first: the simulator's password autofill drops typed characters from a hidden password box.
     private func typePassword(_ text: String) {
-        if app.buttons["Show password"].exists { app.buttons["Show password"].tap() }
+        if app.buttons["Show password"].exists { app.buttons["Show password"].tapClearOfKeyboard(in: app) }
         type(text, into: app.textFields["password"])
     }
 

@@ -6,6 +6,7 @@ extension XCUIElement {
     func tapUntilFocused(file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(waitForExistence(timeout: 10), "\(self) never appeared", file: file, line: line)
         for _ in 0..<5 {
+            scrollClearOfKeyboard(in: XCUIApplication())
             tap()
             let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: self)
             if XCTWaiter().wait(for: [focused], timeout: 3) == .completed { return }
@@ -15,23 +16,28 @@ extension XCUIElement {
 }
 
 extension XCUIElement {
-    /// Taps a button the keyboard may cover. On CI the keyboard's suggestion bar, 44 pt above the keyboard's own frame,
-    /// covered "Create account", so the tap went to the keyboard and nothing was submitted. Drags the form up until the
-    /// button is clear, for up to 3 drags, then taps.
-    ///
-    /// The drag starts just above the suggestion bar, in the left margin. A swipe on the keyboard itself is swipe typing
-    /// and adds a space to the focused field, which `swipeUp()` on the full-screen scroll view did.
+    /// Taps a control the keyboard may cover, such as a form button or a field's Show password button.
     func tapClearOfKeyboard(in app: XCUIApplication) {
+        scrollClearOfKeyboard(in: app)
+        tap()
+    }
+
+    /// Drags the form up until this element is clear of the keyboard, for up to 3 drags. On CI the keyboard's suggestion
+    /// bar, 44 pt above the keyboard's own frame, covered "Create account" and a Show password button, so taps went to
+    /// the keyboard. With no on-screen keyboard (a simulator using the Mac's keyboard) it does nothing.
+    ///
+    /// The drag starts in the left margin just above the suggestion bar. A swipe on the keyboard itself is swipe typing
+    /// and adds a space to the focused field, which `swipeUp()` on the full-screen scroll view did.
+    func scrollClearOfKeyboard(in app: XCUIApplication) {
         for _ in 0..<3 {
             let keyboard = app.keyboards.firstMatch
-            guard keyboard.exists else { break }
+            guard keyboard.exists else { return }
             let keyboardTop = keyboard.frame.minY - 44
-            guard frame.maxY > keyboardTop - 8 else { break }
+            guard frame.maxY > keyboardTop - 8 else { return }
             let origin = app.coordinate(withNormalizedOffset: .zero)
             let start = origin.withOffset(CGVector(dx: 8, dy: keyboardTop - 16))
             let end = origin.withOffset(CGVector(dx: 8, dy: max(80, keyboardTop - 16 - (frame.maxY - keyboardTop) - 120)))
             start.press(forDuration: 0.05, thenDragTo: end)
         }
-        tap()
     }
 }
