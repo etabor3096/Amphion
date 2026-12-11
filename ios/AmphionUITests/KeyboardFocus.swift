@@ -37,7 +37,9 @@ extension XCUIElement {
             let origin = app.coordinate(withNormalizedOffset: .zero)
             let start = origin.withOffset(CGVector(dx: 8, dy: keyboardTop - 16))
             let end = origin.withOffset(CGVector(dx: 8, dy: max(80, keyboardTop - 16 - (frame.maxY - keyboardTop) - 120)))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            // Slow, then held before lifting, so the form doesn't keep scrolling: a tap during that glide only stops
+            // the scroll and never reaches the button.
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.5)
         }
     }
 }
