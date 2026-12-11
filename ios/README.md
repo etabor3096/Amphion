@@ -78,6 +78,12 @@ Each card's More button (or a long press) offers Edit details and Delete (P7-02,
 song's record, so it lands when the phone is back online and lasts after a relaunch. Delete asks first, then removes the
 record, its tab chunks, its artwork and any upload left in Storage (`SongCloud.deleteSong`), and the audio on this phone.
 
+Folders (P7-03, US-16, `Features/Library/FolderChips.swift`): chips for All Songs and each folder, with song counts, and
+New Folder. A chip narrows the list to its folder; the folder's menu (or a long press on its chip) renames or deletes it.
+Deleting asks first and, in one Firestore batch, deletes the folder and moves its songs back to All Songs, so no song is
+ever deleted. A song's More menu has Move to Folder (one folder per song, DD-11), and the review step offers the folders
+too. Folder names are 1 to 60 characters, and two folders can't share a name.
+
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
 It replaces the microphone only: the permission prompt, the screens and the local audio store are real. The same tests save

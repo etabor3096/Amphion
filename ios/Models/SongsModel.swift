@@ -23,12 +23,15 @@ final class SongsModel {
     private(set) var withoutAudio: Set<String> = []
     /// True once the first list has arrived, so an empty Library means no songs rather than not loaded yet.
     private(set) var hasLoaded = false
+    /// The user's folders, oldest first (US-16).
+    private(set) var folders: [SongFolder] = []
 
     let owner: String
     @ObservationIgnored private let cloud: SongCloud
     @ObservationIgnored private let makeStore: @Sendable () throws -> LocalAudioStore
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var watch: SongWatch?
+    @ObservationIgnored private var folderWatch: SongWatch?
     @ObservationIgnored private var resumed = false
 
     init(
@@ -53,11 +56,14 @@ final class SongsModel {
     func start() {
         guard watch == nil else { return }
         watch = cloud.watchSongs(owner: owner) { [weak self] songs in self?.received(songs) }
+        folderWatch = cloud.watchFolders(owner: owner) { [weak self] folders in self?.folders = folders }
     }
 
     func stop() {
         watch?.stop()
         watch = nil
+        folderWatch?.stop()
+        folderWatch = nil
     }
 
     private func received(_ songs: [Song]) {
@@ -156,6 +162,53 @@ final class SongsModel {
         withoutAudio.remove(songID)
         songs.removeAll { $0.id == songID }
         try? await makeStore().delete(songID: songID)
+    }
+
+    // MARK: Folders (US-16, DD-11). Each change shows at once; the write reaches the cloud when it can.
+
+    /// How many songs are in the folder; `nil` counts every song (All Songs).
+    func count(in folderID: String?) -> Int {
+        guard let folderID else { return songs.count }
+        return songs.filter { $0.folderID == folderID }.count
+    }
+
+    /// Whether another folder already has this name, ignoring capitals, so two chips never read the same.
+    func hasFolder(named name: String, except folderID: String? = nil) -> Bool {
+        folders.contains { $0.id != folderID && $0.name.caseInsensitiveCompare(name) == .orderedSame }
+    }
+
+    /// Makes a folder and returns its ID, or `nil` when the name is blank, too long or taken.
+    @discardableResult
+    func createFolder(named text: String) -> String? {
+        guard let name = SongFolder.validName(text), !hasFolder(named: name) else { return nil }
+        let folderID = cloud.createFolder(named: name, owner: owner)
+        if !folders.contains(where: { $0.id == folderID }) { folders.append(SongFolder(id: folderID, name: name)) }
+        return folderID
+    }
+
+    func renameFolder(_ folderID: String, to text: String) {
+        guard let name = SongFolder.validName(text), !hasFolder(named: name, except: folderID),
+            let index = folders.firstIndex(where: { $0.id == folderID })
+        else { return }
+        cloud.renameFolder(folderID, to: name, owner: owner)
+        folders[index].name = name
+    }
+
+    /// Deletes the folder. Its songs move back to All Songs; none is deleted (US-16).
+    func deleteFolder(_ folderID: String) {
+        let songIDs = songs.filter { $0.folderID == folderID }.map(\.id)
+        cloud.deleteFolder(folderID, movingOut: songIDs, owner: owner)
+        folders.removeAll { $0.id == folderID }
+        for index in songs.indices where songs[index].folderID == folderID {
+            songs[index].folderID = nil
+        }
+    }
+
+    /// Puts the song in a folder, or back in All Songs only with `nil`.
+    func move(_ songID: String, to folderID: String?) {
+        guard let index = songs.firstIndex(where: { $0.id == songID }), songs[index].folderID != folderID else { return }
+        cloud.moveSong(songID, to: folderID, owner: owner)
+        songs[index].folderID = folderID
     }
 
     private func send(_ audio: StoredAudio) async {

@@ -41,6 +41,18 @@ protocol SongCloud: AnyObject {
     func deleteSong(songID: String, owner: String)
     /// The owner's songs, newest first, now and after every change.
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch
+
+    // Folders (US-16, P7-03). Every write is queued on the phone like `createSong`.
+
+    /// The owner's folders, oldest first, now and after every change.
+    func watchFolders(owner: String, onChange: @escaping @MainActor ([SongFolder]) -> Void) -> SongWatch
+    /// Creates `users/{owner}/folders/{id}` and returns the new folder's ID.
+    func createFolder(named name: String, owner: String) -> String
+    func renameFolder(_ folderID: String, to name: String, owner: String)
+    /// Deletes the folder and, in the same write, moves the given songs out of it to All Songs. Songs are never deleted.
+    func deleteFolder(_ folderID: String, movingOut songIDs: [String], owner: String)
+    /// Puts the song in the folder, or in none for `nil` (DD-11: one folder per song).
+    func moveSong(_ songID: String, to folderID: String?, owner: String)
 }
 
 extension StoredAudio {

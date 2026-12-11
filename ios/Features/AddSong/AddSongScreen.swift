@@ -18,7 +18,7 @@ struct AddSongScreen: View {
                 // A file's name is a good start for the song's name; a recording has none yet.
                 suggestedName: imported.isRecording ? "" : imported.name,
                 isRecording: imported.isRecording,
-                folders: [],
+                folders: songs.folders,
                 onSubmit: { draft in
                     model.submit(draft)
                     Task { await songs.submit(draft) }

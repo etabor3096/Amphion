@@ -33,7 +33,7 @@ final class StandInSongCloud: SongCloud {
     func createSong(_ draft: SongDraft, owner: String) {
         let song = Song(
             id: draft.audio.songID, title: draft.name, artist: draft.artist, status: .processing,
-            duration: draft.audio.duration, audioSha256: draft.audio.sha256, createdAt: Date())
+            duration: draft.audio.duration, audioSha256: draft.audio.sha256, createdAt: Date(), folderID: draft.folderID)
         songs.insert(song, at: 0)
         publish()
     }
@@ -94,6 +94,50 @@ final class StandInSongCloud: SongCloud {
         watchers[id] = onChange
         onChange(songs)
         return StandInWatch { [weak self] in self?.watchers[id] = nil }
+    }
+
+    // Folders, in memory for the run like the songs.
+
+    private var folders: [SongFolder] = []
+    private var folderWatchers: [UUID: @MainActor ([SongFolder]) -> Void] = [:]
+
+    private func publishFolders() {
+        for watcher in folderWatchers.values { watcher(folders) }
+    }
+
+    func watchFolders(owner: String, onChange: @escaping @MainActor ([SongFolder]) -> Void) -> SongWatch {
+        let id = UUID()
+        folderWatchers[id] = onChange
+        onChange(folders)
+        return StandInWatch { [weak self] in self?.folderWatchers[id] = nil }
+    }
+
+    func createFolder(named name: String, owner: String) -> String {
+        let folder = SongFolder(id: UUID().uuidString, name: name)
+        folders.append(folder)
+        publishFolders()
+        return folder.id
+    }
+
+    func renameFolder(_ folderID: String, to name: String, owner: String) {
+        guard let index = folders.firstIndex(where: { $0.id == folderID }) else { return }
+        folders[index].name = name
+        publishFolders()
+    }
+
+    func deleteFolder(_ folderID: String, movingOut songIDs: [String], owner: String) {
+        folders.removeAll { $0.id == folderID }
+        for index in songs.indices where songIDs.contains(songs[index].id) {
+            songs[index].folderID = nil
+        }
+        publishFolders()
+        publish()
+    }
+
+    func moveSong(_ songID: String, to folderID: String?, owner: String) {
+        guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
+        songs[index].folderID = folderID
+        publish()
     }
 }
 

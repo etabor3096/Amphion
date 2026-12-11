@@ -164,6 +164,38 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         try await Emulator.waitUntilStorageGone("uploads/\(owner)/\(songID)")
     }
 
+    /// P7-03 (US-16, DD-11): folders against the real rules. A folder is made and renamed, a song moves in, and deleting
+    /// the folder moves the song back to All Songs in the same write, without deleting it.
+    func testFoldersReachTheServerAndDeletingOneKeepsItsSongs() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        var folders: [SongFolder] = []
+        let watch = cloud.watchFolders(owner: owner) { folders = $0 }
+        defer { watch.stop() }
+
+        let folderID = cloud.createFolder(named: "Worship Set", owner: owner)
+        try await waitUntil { folders == [SongFolder(id: folderID, name: "Worship Set")] }
+        let folderPath = "users/\(owner)/folders/\(folderID)"
+        let made = try await Emulator.firestoreDocument(folderPath)
+        XCTAssertEqual(made["name"]?["stringValue"] as? String, "Worship Set")
+        XCTAssertNotNil(made["createdAt"]?["timestampValue"])
+        cloud.renameFolder(folderID, to: "Sunday", owner: owner)
+        try await Emulator.waitUntil(folderPath, field: "name", is: ["stringValue": "Sunday"])
+
+        let draft = try await storedDraft()
+        let songPath = "users/\(owner)/songs/\(draft.audio.songID)"
+        cloud.createSong(draft, owner: owner)
+        _ = try await Emulator.firestoreDocument(songPath)
+        cloud.moveSong(draft.audio.songID, to: folderID, owner: owner)
+        try await Emulator.waitUntil(songPath, field: "folderId", is: ["stringValue": folderID])
+
+        cloud.deleteFolder(folderID, movingOut: [draft.audio.songID], owner: owner)
+        try await Emulator.waitUntilGone(folderPath)
+        try await Emulator.waitUntil(songPath, field: "folderId", is: ["nullValue": NSNull()])
+        let song = try await Emulator.firestoreDocument(songPath)
+        XCTAssertEqual(song["title"]?["stringValue"] as? String, "Sunday riff", "the song is kept")
+        try await waitUntil { folders.isEmpty }
+    }
+
     /// P4-03: a Ready song's tab, stored exactly as the processing function stores it (the fixture), is read by its owner
     /// through the real security rules and joins back into the tab the analysis wrote.
     func testAReadySongsTabLoadsFromItsChunks() async throws {
@@ -291,6 +323,19 @@ extension Emulator {
         case let map as [String: Any]: return ["mapValue": ["fields": map.mapValues(restValue)]]
         default: return ["stringValue": "\(value)"]
         }
+    }
+
+    /// Waits up to 10 s for a field to hold a value on the server, in the REST API's typed form such as
+    /// `["stringValue": "x"]` or `["nullValue": NSNull()]`.
+    static func waitUntil(_ path: String, field: String, is value: [String: Any]) async throws {
+        let expected = value as NSDictionary
+        for _ in 0..<50 {
+            if let fields = try await firestoreFields(path), let found = fields[field], expected.isEqual(to: found) {
+                return
+            }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("\(path) never had \(field) = \(value)")
     }
 
     /// Waits up to 10 s for a document to be gone from the server.
