@@ -29,8 +29,8 @@ enum ArtworkImage {
     static let side = 1024
     /// The most the stored picture may weigh, as the security rules allow.
     static let maxBytes = 1024 * 1024
-    /// The biggest photo accepted. Every photo an iPhone camera takes is smaller; a bigger file is refused with a message
-    /// rather than opened, so it never takes up the phone's memory.
+    /// The biggest photo accepted. Typical iPhone photos (HEIC, and most JPEGs) are well under it; a bigger file is refused
+    /// with a message before it is decoded. The Issue sets no number, so this is a default for Elijah to confirm.
     static let maxSourceMegabytes = 15
     static let maxSourceBytes = maxSourceMegabytes * 1024 * 1024
     /// The longest side of the working copy shown in the crop step: big enough that a square zoomed in to a third of the
