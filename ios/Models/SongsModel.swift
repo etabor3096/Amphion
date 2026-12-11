@@ -147,7 +147,17 @@ final class SongsModel {
         return editor
     }
 
-    /// Deletes the song from the cloud and its audio from this phone.
+    /// Saves a new name and artist (US-03). The card shows them at once; the write is kept on the phone until the cloud
+    /// has it, so the new name is still there after a relaunch.
+    func editDetails(of songID: String, to details: SongDetailsEdit) {
+        cloud.updateDetails(details, songID: songID, owner: owner)
+        if let index = songs.firstIndex(where: { $0.id == songID }) {
+            songs[index].title = details.title
+            songs[index].artist = details.artist
+        }
+    }
+
+    /// Deletes the song from the cloud (its record, tab, artwork and any upload) and its audio from this phone (US-03).
     func delete(_ songID: String) async {
         cloud.deleteSong(songID: songID, owner: owner)
         pending.removeAll { $0 == songID }

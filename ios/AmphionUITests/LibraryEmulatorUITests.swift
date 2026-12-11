@@ -74,6 +74,61 @@ final class LibraryEmulatorUITests: XCTestCase {
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'song-'")).count, 1)
     }
 
+    /// P7-02 (US-03): a rename is on the server and on the card after a relaunch; a deleted song, with its tab, is gone
+    /// from the server and from the Library after a relaunch.
+    func testARenameLastsAfterARelaunchAndADeletedSongIsGoneFromTheCloud() async throws {
+        let email = "player-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let owner = try await EmulatorREST.signUp(email: email, password: password)
+        let fixture = try EmulatorREST.fixture()
+        let id = "rename-\(UUID().uuidString.prefix(8).lowercased())"
+        let path = "users/\(owner)/songs/\(id)"
+        for (chunk, fields) in fixture.tabs {
+            try await EmulatorREST.put("\(path)/tabs/\(chunk)", fields: fields)
+        }
+        var record = fixture.song
+        record["title"] = "Old name"
+        record["artist"] = NSNull()
+        record["folderId"] = NSNull()
+        record["createdAt"] = Date()
+        try await EmulatorREST.put(path, fields: record)
+
+        app.launch()
+        signIn(email: email)
+        let card = app.buttons["song-\(id)"]
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        app.buttons["more-\(id)"].tap()
+        app.buttons["Edit details"].tap()
+        let name = app.textFields["edit-song-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 12) + "New name")
+        app.buttons["edit-details-save"].tap()
+        XCTAssertTrue(card.staticTexts["New name"].waitForExistence(timeout: 5))
+        try await EmulatorREST.waitUntil(path, title: "New name")
+
+        app.terminate()
+        app.launch()
+        let renamed = app.buttons["song-\(id)"]
+        XCTAssertTrue(renamed.waitForExistence(timeout: 15))
+        XCTAssertTrue(renamed.staticTexts["New name"].exists, "the rename is kept after a relaunch")
+
+        app.buttons["more-\(id)"].tap()
+        app.buttons["Delete"].tap()
+        let confirm = app.buttons.matching(identifier: "confirm-delete-song").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.otherElements["empty-library"].waitForExistence(timeout: 10))
+        try await EmulatorREST.waitUntilGone(path)
+        for chunk in fixture.tabs.keys {
+            try await EmulatorREST.waitUntilGone("\(path)/tabs/\(chunk)")
+        }
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.otherElements["empty-library"].waitForExistence(timeout: 15), "still gone after a relaunch")
+        XCTAssertFalse(app.buttons["song-\(id)"].exists)
+    }
+
     private func signIn(email: String) {
         if app.tabBars.buttons["Settings"].waitForExistence(timeout: 3) {
             app.tabBars.buttons["Settings"].tap()
@@ -122,6 +177,35 @@ enum EmulatorREST {
         request.httpBody = try JSONSerialization.data(withJSONObject: ["fields": fields.mapValues(value)])
         let (data, response) = try await URLSession.shared.data(for: request)
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, String(decoding: data, as: UTF8.self))
+    }
+
+    /// A document's fields as the server holds them, read as the emulator's admin; `nil` when it isn't there.
+    static func get(_ path: String) async throws -> [String: [String: Any]]? {
+        let url = URL(
+            string: "http://127.0.0.1:8080/v1/projects/\(project)/databases/(default)/documents/\(path)")!
+        var request = URLRequest(url: url)
+        request.setValue("Bearer owner", forHTTPHeaderField: "Authorization")
+        let (data, _) = try await URLSession.shared.data(for: request)
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return json?["fields"] as? [String: [String: Any]]
+    }
+
+    /// Waits up to 10 s for a song's title to reach the server.
+    static func waitUntil(_ path: String, title: String) async throws {
+        for _ in 0..<50 {
+            if try await get(path)?["title"]?["stringValue"] as? String == title { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("\(path) never got the title \(title)")
+    }
+
+    /// Waits up to 10 s for a document to be gone from the server.
+    static func waitUntilGone(_ path: String) async throws {
+        for _ in 0..<50 {
+            if try await get(path) == nil { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("\(path) is still on the server")
     }
 
     /// The record and chunks the processing function writes for the sample song.
