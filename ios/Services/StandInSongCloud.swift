@@ -6,7 +6,8 @@ import Foundation
 /// `-uitest-processing-fails`, the first song sent ends Failed a moment later, as if the service had failed it (P4-04).
 /// With `-uitest-failed-song-without-audio`, the list starts with one Failed song whose audio isn't on the phone.
 /// The list also holds the Ready sample song (`SampleSong`), unless `-uitest-empty-library` asks for a new user's empty
-/// Library. `-uitest-more-songs` adds three older songs by different artists. Folders live in memory too.
+/// Library. `-uitest-more-songs` adds three older songs by different artists. Folders and artwork live in memory too;
+/// with `-uitest-artwork-upload-fails`, the first artwork upload fails as if the connection dropped.
 @MainActor
 final class StandInSongCloud: SongCloud {
     private var songs: [Song] = StandInSongCloud.firstSongs()
@@ -46,6 +47,9 @@ final class StandInSongCloud: SongCloud {
     private var watchers: [UUID: @MainActor ([Song]) -> Void] = [:]
     private var failNextUpload = ProcessInfo.processInfo.arguments.contains("-uitest-upload-fails")
     private var failNextProcessing = ProcessInfo.processInfo.arguments.contains("-uitest-processing-fails")
+    fileprivate var failNextArtwork = ProcessInfo.processInfo.arguments.contains("-uitest-artwork-upload-fails")
+    /// Each song's stored picture.
+    fileprivate var artworks: [String: Data] = [:]
 
     func createSong(_ draft: SongDraft, owner: String) {
         let song = Song(
@@ -93,6 +97,13 @@ final class StandInSongCloud: SongCloud {
 
     func deleteSong(songID: String, owner: String) {
         songs.removeAll { $0.id == songID }
+        artworks[songID] = nil
+        publish()
+    }
+
+    private func setArtworkDate(_ date: Date?, of songID: String) {
+        guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
+        songs[index].artworkUpdatedAt = date
         publish()
     }
 
@@ -155,6 +166,28 @@ final class StandInSongCloud: SongCloud {
         guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
         songs[index].folderID = folderID
         publish()
+    }
+}
+
+extension StandInSongCloud {
+    func uploadArtwork(_ jpeg: Data, songID: String, owner: String, updatedAt: Date) async throws(UploadFailure) {
+        try? await Task.sleep(for: .milliseconds(300))
+        if failNextArtwork {
+            failNextArtwork = false
+            throw .offline
+        }
+        artworks[songID] = jpeg
+        setArtworkDate(updatedAt, of: songID)
+    }
+
+    func resetArtwork(songID: String, owner: String) {
+        artworks[songID] = nil
+        setArtworkDate(nil, of: songID)
+    }
+
+    func artwork(songID: String, owner: String) async throws -> Data {
+        guard let data = artworks[songID] else { throw URLError(.fileDoesNotExist) }
+        return data
     }
 }
 

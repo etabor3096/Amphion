@@ -428,6 +428,11 @@ private final class FakeCloud: SongCloud {
         calls.append("move \(songID) to \(folderID ?? "-")")
     }
 
+    // Artwork is tested on the stand-in cloud (`SongArtworkTests`).
+    func uploadArtwork(_ jpeg: Data, songID: String, owner: String, updatedAt: Date) async throws(UploadFailure) {}
+    func resetArtwork(songID: String, owner: String) {}
+    func artwork(songID: String, owner: String) async throws -> Data { throw URLError(.fileDoesNotExist) }
+
     private final class Watch: SongWatch {
         let onStop: () -> Void
         init(onStop: @escaping () -> Void) { self.onStop = onStop }

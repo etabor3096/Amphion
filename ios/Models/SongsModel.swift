@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// The signed-in user's songs and the uploads still on their way (P3-05, P4-04).
 ///
@@ -25,6 +26,11 @@ final class SongsModel {
     private(set) var hasLoaded = false
     /// The user's folders, oldest first (US-16).
     private(set) var folders: [SongFolder] = []
+    /// Songs' own pictures this phone has, by song (US-18). Each is shown only while it matches its song's
+    /// `artworkVersion`, so a newer picture chosen on another iPhone replaces it.
+    private(set) var pictures: [String: ArtworkPicture] = [:]
+    /// Songs whose new picture is still on its way to the cloud.
+    private(set) var savingArtwork: Set<String> = []
 
     let owner: String
     @ObservationIgnored private let cloud: SongCloud
@@ -33,15 +39,23 @@ final class SongsModel {
     @ObservationIgnored private var watch: SongWatch?
     @ObservationIgnored private var folderWatch: SongWatch?
     @ObservationIgnored private var resumed = false
+    @ObservationIgnored private let artworkCache: ArtworkCache
+    /// The artwork date each song shows while its new picture uploads, so a list from the cloud that doesn't have it
+    /// yet doesn't put the old picture back.
+    @ObservationIgnored private var artworkOverrides: [String: Date] = [:]
+    /// Pictures being fetched, by song and version.
+    @ObservationIgnored private var fetchingArtwork: Set<String> = []
 
     init(
         owner: String, cloud: SongCloud, defaults: UserDefaults = .standard,
-        makeStore: @escaping @Sendable () throws -> LocalAudioStore = { try LocalAudioStore.app.get() }
+        makeStore: @escaping @Sendable () throws -> LocalAudioStore = { try LocalAudioStore.app.get() },
+        artworkCache: ArtworkCache? = nil
     ) {
         self.owner = owner
         self.cloud = cloud
         self.defaults = defaults
         self.makeStore = makeStore
+        self.artworkCache = artworkCache ?? .app(owner: owner)
     }
 
     private var pendingKey: String { "pendingUploads.\(owner)" }
@@ -67,6 +81,10 @@ final class SongsModel {
     }
 
     private func received(_ songs: [Song]) {
+        var songs = songs
+        for (songID, date) in artworkOverrides {
+            if let index = songs.firstIndex(where: { $0.id == songID }) { songs[index].artworkUpdatedAt = date }
+        }
         self.songs = songs
         hasLoaded = true
         let status = Dictionary(songs.map { ($0.id, $0.status) }, uniquingKeysWith: { first, _ in first })
@@ -161,6 +179,8 @@ final class SongsModel {
         uploads[songID] = nil
         withoutAudio.remove(songID)
         songs.removeAll { $0.id == songID }
+        pictures[songID] = nil
+        artworkCache.remove(songID: songID)
         try? await makeStore().delete(songID: songID)
     }
 
@@ -211,6 +231,84 @@ final class SongsModel {
         songs[index].folderID = folderID
     }
 
+    // MARK: Artwork (US-18, RC-17, DD-13)
+
+    /// The song's own picture, when this phone has the one the song shows now; otherwise it shows its generated art.
+    func picture(for song: Song) -> UIImage? {
+        guard let version = song.artworkVersion, let picture = pictures[song.id], picture.version == version else {
+            return nil
+        }
+        return picture.image
+    }
+
+    /// Gets the song's picture from this phone's cache or, failing that, from the cloud. Nothing happens for a song with
+    /// generated art, or when the picture is already here. If it can't be fetched, the song keeps its generated art.
+    func loadArtwork(for song: Song) async {
+        guard let version = song.artworkVersion, pictures[song.id]?.version != version else { return }
+        if let data = artworkCache.read(songID: song.id, version: version), let image = UIImage(data: data) {
+            pictures[song.id] = ArtworkPicture(version: version, image: image)
+            return
+        }
+        let key = "\(song.id)-\(version)"
+        guard !fetchingArtwork.contains(key) else { return }
+        fetchingArtwork.insert(key)
+        defer { fetchingArtwork.remove(key) }
+        guard let data = try? await cloud.artwork(songID: song.id, owner: owner), let image = UIImage(data: data) else {
+            return
+        }
+        // A newer picture may have been chosen meanwhile; this one would only be shown in its place.
+        let current = songs.first { $0.id == song.id }?.artworkVersion ?? version
+        guard current == version else { return }
+        artworkCache.write(data, songID: song.id, version: version)
+        pictures[song.id] = ArtworkPicture(version: version, image: image)
+    }
+
+    /// The user chose a new picture (already cropped and compressed, `ArtworkImage`). It shows at once on the Song
+    /// screen and the Library card, then goes to the cloud. If that fails, the old picture comes back and the failure is
+    /// returned for the screen to explain.
+    func setArtwork(_ jpeg: Data, for songID: String) async -> UploadFailure? {
+        guard let image = UIImage(data: jpeg), let index = songs.firstIndex(where: { $0.id == songID }),
+            !savingArtwork.contains(songID)
+        else { return .other }
+        let previous = (date: songs[index].artworkUpdatedAt, picture: pictures[songID])
+        // Whole milliseconds, so the date reads back from the cloud as the same version.
+        let date = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 * 1000).rounded() / 1000)
+        var song = songs[index]
+        song.artworkUpdatedAt = date
+        guard let version = song.artworkVersion else { return .other }
+        pictures[songID] = ArtworkPicture(version: version, image: image)
+        setArtworkDate(date, of: songID)
+        artworkOverrides[songID] = date
+        savingArtwork.insert(songID)
+        defer {
+            savingArtwork.remove(songID)
+            artworkOverrides[songID] = nil
+        }
+        do throws(UploadFailure) {
+            try await cloud.uploadArtwork(jpeg, songID: songID, owner: owner, updatedAt: date)
+            artworkCache.write(jpeg, songID: songID, version: version)
+            return nil
+        } catch {
+            setArtworkDate(previous.date, of: songID)
+            pictures[songID] = previous.picture
+            return error
+        }
+    }
+
+    /// Back to the song's generated art, here at once and in the cloud.
+    func resetArtwork(of songID: String) {
+        guard !savingArtwork.contains(songID) else { return }
+        cloud.resetArtwork(songID: songID, owner: owner)
+        pictures[songID] = nil
+        artworkCache.remove(songID: songID)
+        setArtworkDate(nil, of: songID)
+    }
+
+    private func setArtworkDate(_ date: Date?, of songID: String) {
+        guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
+        songs[index].artworkUpdatedAt = date
+    }
+
     private func send(_ audio: StoredAudio) async {
         let songID = audio.songID
         uploads[songID] = .sending(0)
@@ -224,4 +322,10 @@ final class SongsModel {
             uploads[songID] = .failed(error)
         }
     }
+}
+
+/// A song's own picture and the version (`Song.artworkVersion`) it belongs to.
+struct ArtworkPicture {
+    let version: Int64
+    let image: UIImage
 }
