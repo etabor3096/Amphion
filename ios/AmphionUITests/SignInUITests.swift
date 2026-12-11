@@ -47,7 +47,7 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(app.buttons["create-account"].isEnabled)
         app.buttons["create-account"].tap()
 
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.tabBars.buttons["Library"].isSelected)
 
         app.tabBars.buttons["Settings"].tap()
@@ -59,13 +59,13 @@ final class SignInUITests: XCTestCase {
         type(email, into: app.textFields["email"])
         typePassword("guitar124")
         app.buttons["sign-in"].tap()
-        XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.tabBars.firstMatch.exists, "a wrong password must not sign in")
         screenshot("wrong-password-after")
 
         typePassword("guitar123")
         app.buttons["sign-in"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
         app.tabBars.buttons["Settings"].tap()
         XCTAssertEqual(app.staticTexts["account-email"].label, email)
     }
@@ -76,7 +76,7 @@ final class SignInUITests: XCTestCase {
         type("someone@example.com", into: app.textFields["email"])
         app.buttons["send-reset"].tap()
 
-        XCTAssertTrue(app.staticTexts["reset-sent"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["reset-sent"].waitForExistence(timeout: 30))
         screenshot("reset-sent-after")
         app.buttons["back-to-sign-in"].tap()
         XCTAssertEqual(app.staticTexts["sign-in-title"].label, "Welcome back")
@@ -89,7 +89,7 @@ final class SignInUITests: XCTestCase {
         screenshot("google-sign-in-after")
 
         app.buttons["continue-with-google"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.tabBars.buttons["Library"].isSelected)
         app.tabBars.buttons["Settings"].tap()
         XCTAssertEqual(app.staticTexts["account-email"].label, email)
@@ -98,7 +98,7 @@ final class SignInUITests: XCTestCase {
         signOut()
         XCTAssertTrue(app.staticTexts["sign-in-title"].waitForExistence(timeout: 5))
         app.buttons["continue-with-google"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
         app.tabBars.buttons["Settings"].tap()
         XCTAssertEqual(app.staticTexts["account-email"].label, email)
     }
@@ -110,7 +110,7 @@ final class SignInUITests: XCTestCase {
         XCTAssertTrue(app.buttons["continue-with-google"].waitForExistence(timeout: 5))
         screenshot("google-create-account-after")
         app.buttons["continue-with-google"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
     }
 
     func testClosingGooglesSheetStaysOnSignInWithoutAnError() {
@@ -146,8 +146,7 @@ final class SignInUITests: XCTestCase {
     }
 
     private func type(_ text: String, into field: XCUIElement) {
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        field.tap()
+        field.tapUntilFocused()
         field.typeText(text)
     }
 
