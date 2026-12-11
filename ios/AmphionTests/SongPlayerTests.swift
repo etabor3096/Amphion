@@ -21,7 +21,8 @@ final class SongPlayerTests: XCTestCase {
 
     private func player(for song: Song, _ data: TabData) -> SongPlayer {
         let store = store!
-        return SongPlayer(song: song, data: data, instrument: .guitar, makeStore: { store })
+        let editor = TabEditor(StoredTab(data: data, chunking: TabChunking(starts: [0]))) { _ in }
+        return SongPlayer(song: song, editor: editor, instrument: .guitar, makeStore: { store })
     }
 
     func testTheSamplesAudioOpens() async throws {
@@ -78,6 +79,32 @@ final class SongPlayerTests: XCTestCase {
         await player.load()
 
         XCTAssertEqual(player.audio, .unavailable)
+    }
+
+    /// US-11: Undo takes edits back newest first, across the notes and the chords, and is off when there is none.
+    func testUndoTakesEditsBackInOrder() throws {
+        let player = player(for: sample.song, sample.data)
+        let note = try XCTUnwrap(player.notes.first)
+        let chord = try XCTUnwrap(player.data.chords.first)
+        let fret = try XCTUnwrap(note.fret)
+        XCTAssertFalse(player.canUndo)
+
+        player.edit { edits, data in edits.setFret(fret + 1, of: note.id, in: &data) }
+        let afterFret = player.data
+        player.renameChord(chord.id, to: chord.name == "C" ? "D" : "C")
+        player.edit { edits, data in edits.delete(note.id, in: &data) }
+        XCTAssertFalse(player.notes.contains { $0.id == note.id })
+
+        player.undo()
+        XCTAssertEqual(player.notes.first { $0.id == note.id }?.fret, fret + 1, "the delete is undone first")
+        player.undo()
+        XCTAssertEqual(player.data, afterFret, "then the chord")
+        XCTAssertEqual(player.layout, TabLayout(data: afterFret, instrument: .guitar), "and the tab redraws")
+        player.undo()
+        XCTAssertEqual(player.data, sample.data, "then the fret")
+        XCTAssertFalse(player.canUndo)
+        player.undo()
+        XCTAssertEqual(player.data, sample.data)
     }
 
     func testTheNotesSoundingAtATime() throws {

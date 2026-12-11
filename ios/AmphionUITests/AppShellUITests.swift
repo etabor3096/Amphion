@@ -151,7 +151,9 @@ final class AppShellUITests: XCTestCase {
     private func choose(_ name: String) {
         XCTAssertTrue(appearanceButton(name).waitForExistence(timeout: 5))
         appearanceButton(name).tap()
-        XCTAssertTrue(appearanceButton(name).isSelected)
+        // The selection shows a frame later now that Settings sits in a navigation stack, so wait for it.
+        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: appearanceButton(name))
+        wait(for: [selected], timeout: 5)
     }
 
     /// Reads a pixel at the left edge, halfway down, where only the screen's background is drawn.

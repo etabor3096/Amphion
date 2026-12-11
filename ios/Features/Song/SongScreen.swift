@@ -5,10 +5,10 @@ struct SongScreen: View {
     @State private var player: SongPlayer
     @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
 
-    init(song: Song, data: TabData) {
+    init(song: Song, editor: TabEditor) {
         let saved = UserDefaults.standard.string(forKey: Instrument.defaultStorageKey)
         _player = State(
-            initialValue: SongPlayer(song: song, data: data, instrument: saved.flatMap(Instrument.init) ?? .guitar))
+            initialValue: SongPlayer(song: song, editor: editor, instrument: saved.flatMap(Instrument.init) ?? .guitar))
     }
 
     var body: some View {
@@ -125,12 +125,36 @@ struct SongScreen: View {
         }
     }
 
+    /// Takes back the newest edit to the tab or the chords, one at a time (US-11). Off until there is an edit.
+    private var undoButton: some View {
+        Button { player.undo() } label: {
+            Label("Undo", systemImage: "arrow.uturn.backward")
+                .amphionType(.label)
+                .padding(.horizontal, 11)
+                .frame(minHeight: 36)
+                .background(ColorToken.primary.color.opacity(0.09), in: RoundedRectangle(cornerRadius: 10))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10).strokeBorder(ColorToken.primary.color.opacity(0.28)))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .foregroundStyle(ColorToken.primary.color)
+        .disabled(!player.canUndo)
+        .opacity(player.canUndo ? 1 : 0.4)
+        .accessibilityLabel("Undo last tab edit")
+        .accessibilityIdentifier("undo-edit")
+    }
+
     private func tabHeading(hasNotes: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(player.instrument.title) tab")
-                .amphionType(.subheading)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("tab-heading")
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(player.instrument.title) tab")
+                    .amphionType(.subheading)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("tab-heading")
+                Spacer(minLength: 12)
+                undoButton
+            }
             Picker("Instrument", selection: $player.instrument) {
                 ForEach(Instrument.allCases) { instrument in
                     Text(instrument.title).tag(instrument)

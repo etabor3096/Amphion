@@ -235,13 +235,13 @@ private struct EmptyLibrary: View {
 private struct CloudSongScreen: View {
     @Environment(SongsModel.self) private var cloud
     let song: Song
-    @State private var data: TabData?
+    @State private var editor: TabEditor?
     @State private var failed = false
 
     var body: some View {
         Group {
-            if let data {
-                SongScreen(song: song, data: data)
+            if let editor {
+                SongScreen(song: song, editor: editor)
             } else if failed {
                 VStack(spacing: 14) {
                     Text("Couldn't open this tab. Check your connection and try again.")
@@ -264,13 +264,13 @@ private struct CloudSongScreen: View {
                     .accessibilityIdentifier("tab-loading")
             }
         }
-        .task { if data == nil { await load() } }
+        .task { if editor == nil { await load() } }
     }
 
     private func load() async {
         failed = false
         do {
-            data = try await cloud.tab(for: song)
+            editor = try await cloud.editor(for: song)
         } catch {
             failed = true
         }
