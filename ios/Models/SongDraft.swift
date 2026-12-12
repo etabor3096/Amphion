@@ -1,9 +1,18 @@
 import Foundation
 
-/// A folder the user made. Folders are built in P7-03; until then the review step has none to offer.
-struct SongFolder: Equatable, Identifiable, Sendable {
+/// A folder the user made (US-16, P7-03): `users/{uid}/folders/{id}`. A song is in at most one folder (DD-11).
+struct SongFolder: Equatable, Hashable, Identifiable, Sendable {
     let id: String
-    let name: String
+    var name: String
+
+    /// The longest name the security rules accept (`firebase/SCHEMA.md`).
+    static let maxNameLength = 60
+
+    /// The name as it would be saved: trimmed, 1 to 60 characters. `nil` otherwise.
+    static func validName(_ text: String) -> String? {
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty || name.count > maxNameLength ? nil : name
+    }
 }
 
 /// What the review step hands to the upload step (P3-05): the stored audio and what the user typed. Nothing has been

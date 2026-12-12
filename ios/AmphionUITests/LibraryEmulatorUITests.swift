@@ -135,6 +135,61 @@ final class LibraryEmulatorUITests: XCTestCase {
         XCTAssertFalse(app.buttons["song-\(id)"].exists)
     }
 
+    /// P7-03 (US-16): a new folder and a song moved into it are there after a relaunch, with the right counts; deleting
+    /// the folder keeps the song, also after a relaunch.
+    func testFoldersLastAfterARelaunchAndDeletingOneKeepsItsSong() async throws {
+        let email = "player-\(UUID().uuidString.prefix(8).lowercased())@example.com"
+        let owner = try await EmulatorREST.signUp(email: email, password: password)
+        let fixture = try EmulatorREST.fixture()
+        let id = "folder-song-\(UUID().uuidString.prefix(8).lowercased())"
+        var record = fixture.song
+        record["artist"] = NSNull()
+        record["folderId"] = NSNull()
+        record["createdAt"] = Date()
+        try await EmulatorREST.put("users/\(owner)/songs/\(id)", fields: record)
+
+        app.launch()
+        signIn(email: email)
+        XCTAssertTrue(app.buttons["song-\(id)"].waitForExistence(timeout: 15))
+        app.buttons["new-folder"].tap()
+        let name = app.textFields["folder-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Gigs")
+        app.buttons["folder-name-save"].tap()
+        XCTAssertTrue(app.buttons["folder-Gigs"].waitForExistence(timeout: 5))
+        app.buttons["folder-all"].tap()
+        app.buttons["more-\(id)"].tap()
+        app.buttons["Move to Folder"].tap()
+        app.buttons["Gigs"].tap()
+        XCTAssertTrue(app.buttons["folder-Gigs"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["folder-Gigs"].label, "Gigs, 1 song")
+        try await EmulatorREST.waitUntilSongIsInAFolder("users/\(owner)/songs/\(id)")
+
+        app.terminate()
+        app.launch()
+        let chip = app.buttons["folder-Gigs"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 15), "the folder is kept after a relaunch")
+        XCTAssertEqual(chip.label, "Gigs, 1 song")
+        XCTAssertEqual(app.buttons["folder-all"].label, "All Songs, 1 song")
+
+        chip.tap()
+        app.buttons["folder-more"].tap()
+        app.buttons["Delete folder"].tap()
+        let confirm = app.buttons.matching(identifier: "confirm-delete-folder").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["song-\(id)"].waitForExistence(timeout: 10))
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["song-\(id)"].waitForExistence(timeout: 15), "the song is kept after a relaunch")
+        XCTAssertFalse(app.buttons["folder-Gigs"].exists)
+        XCTAssertEqual(app.buttons["folder-all"].label, "All Songs, 1 song")
+        let song = try await EmulatorREST.get("users/\(owner)/songs/\(id)")
+        XCTAssertNotNil(song?["folderId"]?["nullValue"], "the song is back in All Songs on the server")
+    }
+
     private func signIn(email: String) {
         if app.tabBars.buttons["Settings"].waitForExistence(timeout: 3) {
             app.tabBars.buttons["Settings"].tap()
@@ -203,6 +258,15 @@ enum EmulatorREST {
             try await Task.sleep(for: .milliseconds(200))
         }
         XCTFail("\(path) never got the title \(title)")
+    }
+
+    /// Waits up to 10 s for a song to have a folder on the server.
+    static func waitUntilSongIsInAFolder(_ path: String) async throws {
+        for _ in 0..<50 {
+            if try await get(path)?["folderId"]?["stringValue"] != nil { return }
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        XCTFail("\(path) never got a folder")
     }
 
     /// Waits up to 10 s for a document to be gone from the server.

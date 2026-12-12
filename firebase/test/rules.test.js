@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc,
+  collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch,
 } from 'firebase/firestore';
 import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 
@@ -190,6 +190,17 @@ describe('the owner, profile and folders', () => {
     await assertSucceeds(updateDoc(doc(db, FOLDER), { name: 'Gigs' }));
     await assertFails(updateDoc(doc(db, FOLDER), { name: '' }));
     await assertSucceeds(deleteDoc(doc(db, FOLDER)));
+  });
+
+  it('deletes a folder and moves its songs to All Songs in one write (US-16)', async () => {
+    await seed();
+    await asService((db) => updateDoc(doc(db, SONG), { folderId: 'f1' }));
+    const db = alice().firestore();
+    const batch = writeBatch(db);
+    batch.update(doc(db, SONG), { folderId: null });
+    batch.delete(doc(db, FOLDER));
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDoc(doc(db, SONG)));
   });
 
   it('has nothing outside its own user path', async () => {

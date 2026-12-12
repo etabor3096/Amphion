@@ -2,22 +2,50 @@ import SwiftUI
 
 /// The user's songs, newest first, live from Firestore (US-02, US-06, P7-01). Processing, Ready and Failed change on
 /// the card as the service works, with no refresh. A Ready song opens its tab, read from the cloud. Each card's More
-/// menu, or a long press on the card, offers Edit details and Delete (US-03, P7-02).
+/// menu, or a long press on the card, offers Edit details, Move to Folder and Delete (US-03, P7-02). Folder chips with
+/// song counts narrow the list to one folder (US-16, P7-03).
 struct LibraryScreen: View {
     @Environment(SongsModel.self) private var cloud
     /// Opens Add Song, from the empty Library.
     var onAddSong: () -> Void = {}
     @State private var editing: Song?
     @State private var deleting: Song?
+    /// The chosen folder chip; `nil` is All Songs.
+    @State private var chosenFolderID: String?
+    @State private var namingFolder: FolderNaming?
+    @State private var deletingFolder: SongFolder?
+
+    /// The chosen folder, while it still exists.
+    private var folder: SongFolder? {
+        chosenFolderID.flatMap { id in cloud.folders.first { $0.id == id } }
+    }
+
+    private var shown: [Song] {
+        guard let folder else { return cloud.songs }
+        return cloud.songs.filter { $0.folderID == folder.id }
+    }
 
     var body: some View {
         NavigationStack {
             TabScreen(tab: .library) {
-                if cloud.hasLoaded, cloud.songs.isEmpty {
+                if cloud.hasLoaded, cloud.songs.isEmpty, cloud.folders.isEmpty {
                     EmptyLibrary(onAddSong: onAddSong)
+                } else if cloud.hasLoaded {
+                    FolderChips(
+                        chosen: folder, choose: { chosenFolderID = $0?.id },
+                        onNew: { namingFolder = .new },
+                        onRename: { namingFolder = .rename($0) }, onDelete: { deletingFolder = $0 })
+                    if let folder {
+                        FolderHeader(
+                            folder: folder, onRename: { namingFolder = .rename(folder) },
+                            onDelete: { deletingFolder = folder })
+                        if shown.isEmpty { EmptyFolder() }
+                    } else if cloud.songs.isEmpty {
+                        EmptyLibrary(onAddSong: onAddSong)
+                    }
                 }
                 VStack(spacing: 12) {
-                    ForEach(cloud.songs) { song in
+                    ForEach(shown) { song in
                         card(for: song)
                             .contextMenu { actions(for: song) }
                             // Laid over the card rather than inside it, so a tap on it never opens the song.
@@ -31,6 +59,29 @@ struct LibraryScreen: View {
             }
             .sheet(item: $editing) { song in
                 EditDetailsSheet(song: song) { details in cloud.editDetails(of: song.id, to: details) }
+            }
+            .sheet(item: $namingFolder) { naming in
+                switch naming {
+                case .new:
+                    FolderNameSheet(title: "New folder", isTaken: { cloud.hasFolder(named: $0) }) { name in
+                        if let id = cloud.createFolder(named: name) { chosenFolderID = id }
+                    }
+                case .rename(let folder):
+                    FolderNameSheet(
+                        title: "Rename folder", name: folder.name,
+                        isTaken: { cloud.hasFolder(named: $0, except: folder.id) }
+                    ) { name in cloud.renameFolder(folder.id, to: name) }
+                }
+            }
+            .confirmationDialog(
+                deletingFolder.map { "Delete \u{201C}\($0.name)\u{201D}?" } ?? "",
+                isPresented: Binding(get: { deletingFolder != nil }, set: { if !$0 { deletingFolder = nil } }),
+                titleVisibility: .visible, presenting: deletingFolder
+            ) { folder in
+                Button("Delete folder", role: .destructive) { cloud.deleteFolder(folder.id) }
+                    .accessibilityIdentifier("confirm-delete-folder")
+            } message: { _ in
+                Text("Its songs move to All Songs. No songs are deleted.")
             }
             .confirmationDialog(
                 deleting.map { "Delete \u{201C}\($0.title)\u{201D}?" } ?? "",
@@ -49,13 +100,13 @@ struct LibraryScreen: View {
     private func card(for song: Song) -> some View {
         if song.status == .ready {
             NavigationLink(value: song) {
-                SongCard(song: song)
+                SongCard(song: song, folder: folderName(of: song))
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("song-\(song.id)")
         } else {
             SongCard(
-                song: song, upload: cloud.uploads[song.id],
+                song: song, folder: folderName(of: song), upload: cloud.uploads[song.id],
                 hasAudio: !cloud.withoutAudio.contains(song.id),
                 onRetry: {
                     // A song the service failed goes back to Processing first; otherwise only the audio is sent again.
@@ -90,13 +141,42 @@ struct LibraryScreen: View {
         .accessibilityIdentifier("more-\(song.id)")
     }
 
-    /// The More menu (demo `03-library`). Delete asks first.
+    private func folderName(of song: Song) -> String? {
+        song.folderID.flatMap { id in cloud.folders.first { $0.id == id }?.name }
+    }
+
+    /// The More menu (demo `03-library`). Move to Folder shows once there is a folder; Delete asks first.
     @ViewBuilder
     private func actions(for song: Song) -> some View {
         Button("Edit details", systemImage: "pencil") { editing = song }
             .accessibilityIdentifier("edit-details")
+        if !cloud.folders.isEmpty {
+            Picker(selection: Binding(get: { song.folderID }, set: { cloud.move(song.id, to: $0) })) {
+                Text("All Songs (no folder)").tag(String?.none)
+                ForEach(cloud.folders) { folder in
+                    Text(folder.name).tag(Optional(folder.id))
+                }
+            } label: {
+                Label("Move to Folder", systemImage: "folder")
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("move-to-folder")
+        }
         Button("Delete", systemImage: "trash", role: .destructive) { deleting = song }
             .accessibilityIdentifier("delete-song")
+    }
+}
+
+/// Which folder sheet is open.
+private enum FolderNaming: Identifiable {
+    case new
+    case rename(SongFolder)
+
+    var id: String {
+        switch self {
+        case .new: "new"
+        case .rename(let folder): "rename-\(folder.id)"
+        }
     }
 }
 
@@ -184,6 +264,8 @@ private struct CloudSongScreen: View {
 
 private struct SongCard: View {
     let song: Song
+    /// The name of the folder the song is in.
+    var folder: String? = nil
     var upload: SongsModel.Upload? = nil
     var hasAudio = true
     var onRetry: () -> Void = {}
@@ -204,6 +286,13 @@ private struct SongCard: View {
                 .amphionType(.caption)
                 .foregroundStyle(ColorToken.muted.color)
                 .accessibilityIdentifier("song-status")
+                if let folder {
+                    Label(folder, systemImage: "folder")
+                        .amphionType(.caption)
+                        .foregroundStyle(ColorToken.muted.color)
+                        .accessibilityLabel("Folder: \(folder)")
+                        .accessibilityIdentifier("song-folder")
+                }
                 if song.status == .ready { readyDetails }
                 uploadState
                 failedState
