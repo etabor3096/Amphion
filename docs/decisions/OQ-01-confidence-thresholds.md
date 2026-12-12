@@ -1,7 +1,7 @@
 # OQ-01: the low-confidence thresholds for notes and chord names
 
-**Proposed by the dev agent on 2026-12-10 (Issue #79, P6-01). Elijah approves the final values; until then they are a
-proposal.** The values are in `pipeline/confidence.json`. The full tables are in
+**Proposed by the dev agent on 2026-12-10 (Issue #79, P6-01). Approved by Elijah on 2026-12-12: note 0.4, chord
+0.75.** The values are in `pipeline/confidence.json`. The full tables are in
 `benchmark/reports/2026-12-10-confidence.md`.
 
 | Threshold | Value | A note or chord is marked "?" when |
