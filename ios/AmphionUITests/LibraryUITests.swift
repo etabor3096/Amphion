@@ -186,7 +186,7 @@ final class LibrarySearchUITests: XCTestCase {
 
     func testSearchMatchesTitleOrArtistIgnoringCapitalsAndSaysWhenNothingMatches() {
         let search = app.textFields["library-search"]
-        search.tap()
+        search.tapUntilFocused()
         search.typeText("BEATLES")
         let hidden = expectation(
             for: NSPredicate(format: "exists == false"), evaluatedWith: app.buttons["song-wonderwall"])
