@@ -148,6 +148,15 @@ describe('the owner and songs', () => {
     await assertSucceeds(deleteDoc(doc(db, SONG)));
   });
 
+  it('sets a song\'s artwork date from the phone, resets it, and keeps it a date (US-18)', async () => {
+    await seed();
+    const db = alice().firestore();
+    await assertSucceeds(updateDoc(doc(db, SONG), { artworkUpdatedAt: Timestamp.fromMillis(1765000000123) }));
+    await assertSucceeds(updateDoc(doc(db, SONG), { artworkUpdatedAt: null }));
+    await assertFails(updateDoc(doc(db, SONG), { artworkUpdatedAt: 'yesterday' }));
+    await assertFails(updateDoc(doc(bob().firestore(), SONG), { artworkUpdatedAt: Timestamp.now() }));
+  });
+
   it('cannot change what the audio or the analysis said', async () => {
     await seed();
     const db = alice().firestore();

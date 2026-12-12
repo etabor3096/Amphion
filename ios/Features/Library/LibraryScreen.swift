@@ -289,7 +289,7 @@ private struct SongCard: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            SongArtwork(size: 56)
+            SongArtwork(song: song, size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 Text(song.title).amphionType(.bodyLarge)
                 if let artist = song.artist {

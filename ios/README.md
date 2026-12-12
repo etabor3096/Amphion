@@ -97,6 +97,19 @@ days) and by one or more artists, and sorts by Newest, Oldest, Song name A–Z o
 Active filters show as chips that remove themselves when tapped, with Clear all; nothing matching says "No songs match".
 `-uitest-more-songs` gives the stand-in cloud three more songs to search.
 
+Artwork (P7-05, US-18, RC-17, `Features/Artwork/`): every song shows generated art (four designs from the demo, picked
+from the song's ID) until the user changes it. Change Photo on the Song screen offers Choose from Photos (the system photo
+picker, so Amphion never asks for the photo library), Take Photo (the camera permission is asked only then), and Reset to
+Default. A photo must be JPEG, PNG or HEIC and at most 15 MB, or it is refused with a message. The crop step ("Move and
+scale") keeps a square, which is stored as a JPEG of at most 1024 × 1024 pixels and 1 MB (`Models/ArtworkImage.swift`) at
+`artwork/{uid}/{songId}`; then the song's `artworkUpdatedAt` is set, and other iPhones fetch the new picture when their
+live list shows the new date. The picture shows on the Song screen and the Library card at once, while it uploads; a
+failed upload puts the old picture back and says so. Fetched pictures are kept in the phone's Caches folder
+(`Services/ArtworkCache.swift`), so they show after a relaunch without the network. With the stand-in cloud,
+`-uitest-artwork-photo png|gif|large` hands Choose from Photos a made-up photo instead of opening the system picker,
+and `-uitest-artwork-upload-fails` makes the first artwork upload fail. Taking a photo is checked by hand on an iPhone,
+as the simulator has no camera.
+
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
 It replaces the microphone only: the permission prompt, the screens and the local audio store are real. The same tests save

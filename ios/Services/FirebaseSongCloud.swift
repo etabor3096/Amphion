@@ -192,6 +192,48 @@ final class FirebaseSongCloud: SongCloud {
         songs(of: owner).document(songID).updateData(["folderId": folderID as Any? ?? NSNull()])
     }
 
+    private func artworkReference(songID: String, owner: String) -> StorageReference {
+        storage.reference(withPath: "artwork/\(owner)/\(songID)")
+    }
+
+    func uploadArtwork(_ jpeg: Data, songID: String, owner: String, updatedAt: Date) async throws(UploadFailure) {
+        let metadata = StorageMetadata()
+        metadata.contentType = "image/jpeg"
+        let reference = artworkReference(songID: songID, owner: owner)
+        let error: Error? = await withCheckedContinuation { continuation in
+            reference.putData(jpeg, metadata: metadata) { _, error in continuation.resume(returning: error) }
+        }
+        if let error { throw Self.failure(error) }
+        // The picture is in place before the record points at it, so another iPhone never fetches the old one for the
+        // new date. No completion, like `updateDetails`.
+        writeArtworkDate(Timestamp(date: updatedAt), songID: songID, owner: owner)
+    }
+
+    /// The record first, so other iPhones go back to the generated art before the picture is gone. Like `deleteSong`,
+    /// the Storage delete isn't queued across a relaunch; a picture left behind is never shown and goes with the song.
+    func resetArtwork(songID: String, owner: String) {
+        writeArtworkDate(NSNull(), songID: songID, owner: owner)
+        artworkReference(songID: songID, owner: owner).delete { _ in }
+    }
+
+    /// Queued on the phone, with no completion, like `updateDetails`.
+    private func writeArtworkDate(_ value: Any, songID: String, owner: String) {
+        songs(of: owner).document(songID).updateData(["artworkUpdatedAt": value])
+    }
+
+    func artwork(songID: String, owner: String) async throws -> Data {
+        let reference = artworkReference(songID: songID, owner: owner)
+        return try await withCheckedThrowingContinuation { continuation in
+            reference.getData(maxSize: Int64(ArtworkImage.maxBytes)) { data, error in
+                if let data {
+                    continuation.resume(returning: data)
+                } else {
+                    continuation.resume(throwing: error ?? URLError(.badServerResponse))
+                }
+            }
+        }
+    }
+
     /// A record the app can't read, such as one from a newer format, is left out rather than shown wrong.
     static func song(id: String, _ data: [String: Any]) -> Song? {
         guard let title = data["title"] as? String,
@@ -203,7 +245,8 @@ final class FirebaseSongCloud: SongCloud {
             id: id, title: title, artist: data["artist"] as? String, status: status, duration: duration,
             audioSha256: sha256, createdAt: (data["createdAt"] as? Timestamp)?.dateValue() ?? Date(),
             key: data["key"] as? String, bpm: (data["bpm"] as? NSNumber)?.doubleValue,
-            folderID: data["folderId"] as? String)
+            folderID: data["folderId"] as? String,
+            artworkUpdatedAt: (data["artworkUpdatedAt"] as? Timestamp)?.dateValue())
     }
 
     private static func failure(_ error: Error?) -> UploadFailure {
