@@ -90,6 +90,13 @@ Deleting asks first and, in one Firestore batch, deletes the folder and moves it
 ever deleted. A song's More menu has Move to Folder (one folder per song, DD-11), and the review step offers the folders
 too. Folder names are 1 to 60 characters, and two folders can't share a name.
 
+Search, filter and sort (P7-04, US-17, `Models/LibraryQuery.swift`, `Features/Library/LibrarySearch.swift` and
+`FilterSortSheet.swift`) work on the songs already on the phone, inside the chosen folder. Search matches the title or
+artist, ignoring capitals. The filter menu limits by date saved (Last 7 days, Last 30 days or a custom range of whole
+days) and by one or more artists, and sorts by Newest, Oldest, Song name A–Z or Artist A–Z (no artist goes last).
+Active filters show as chips that remove themselves when tapped, with Clear all; nothing matching says "No songs match".
+`-uitest-more-songs` gives the stand-in cloud three more songs to search.
+
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
 It replaces the microphone only: the permission prompt, the screens and the local audio store are real. The same tests save

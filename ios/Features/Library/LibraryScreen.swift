@@ -3,7 +3,8 @@ import SwiftUI
 /// The user's songs, newest first, live from Firestore (US-02, US-06, P7-01). Processing, Ready and Failed change on
 /// the card as the service works, with no refresh. A Ready song opens its tab, read from the cloud. Each card's More
 /// menu, or a long press on the card, offers Edit details, Move to Folder and Delete (US-03, P7-02). Folder chips with
-/// song counts narrow the list to one folder (US-16, P7-03).
+/// song counts narrow the list to one folder (US-16, P7-03). Search, a filter menu and sort narrow and order it further
+/// (US-17, P7-04).
 struct LibraryScreen: View {
     @Environment(SongsModel.self) private var cloud
     /// Opens Add Song, from the empty Library.
@@ -14,16 +15,20 @@ struct LibraryScreen: View {
     @State private var chosenFolderID: String?
     @State private var namingFolder: FolderNaming?
     @State private var deletingFolder: SongFolder?
+    @State private var query = LibraryQuery()
+    @State private var choosingFilters = false
 
     /// The chosen folder, while it still exists.
     private var folder: SongFolder? {
         chosenFolderID.flatMap { id in cloud.folders.first { $0.id == id } }
     }
 
-    private var shown: [Song] {
+    private var inFolder: [Song] {
         guard let folder else { return cloud.songs }
         return cloud.songs.filter { $0.folderID == folder.id }
     }
+
+    private var shown: [Song] { query.apply(to: inFolder) }
 
     var body: some View {
         NavigationStack {
@@ -31,6 +36,9 @@ struct LibraryScreen: View {
                 if cloud.hasLoaded, cloud.songs.isEmpty, cloud.folders.isEmpty {
                     EmptyLibrary(onAddSong: onAddSong)
                 } else if cloud.hasLoaded {
+                    if !cloud.songs.isEmpty {
+                        LibrarySearch(query: $query, onFilters: { choosingFilters = true })
+                    }
                     FolderChips(
                         chosen: folder, choose: { chosenFolderID = $0?.id },
                         onNew: { namingFolder = .new },
@@ -39,9 +47,13 @@ struct LibraryScreen: View {
                         FolderHeader(
                             folder: folder, onRename: { namingFolder = .rename(folder) },
                             onDelete: { deletingFolder = folder })
-                        if shown.isEmpty { EmptyFolder() }
+                    }
+                    if folder != nil, inFolder.isEmpty {
+                        EmptyFolder()
                     } else if cloud.songs.isEmpty {
                         EmptyLibrary(onAddSong: onAddSong)
+                    } else if shown.isEmpty {
+                        NoMatches(search: query.search)
                     }
                 }
                 VStack(spacing: 12) {
@@ -56,6 +68,9 @@ struct LibraryScreen: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Song.self) { song in
                 CloudSongScreen(song: song)
+            }
+            .sheet(isPresented: $choosingFilters) {
+                FilterSortSheet(query: query, artists: LibraryQuery.artists(in: cloud.songs)) { query = $0 }
             }
             .sheet(item: $editing) { song in
                 EditDetailsSheet(song: song) { details in cloud.editDetails(of: song.id, to: details) }
