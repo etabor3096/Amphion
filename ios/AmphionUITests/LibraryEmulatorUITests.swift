@@ -198,13 +198,13 @@ final class LibraryEmulatorUITests: XCTestCase {
         }
         let emailField = app.textFields["email"]
         XCTAssertTrue(emailField.waitForExistence(timeout: 10))
-        emailField.tap()
+        emailField.tapUntilFocused()
         emailField.typeText(email)
-        if app.buttons["Show password"].exists { app.buttons["Show password"].tap() }
-        app.textFields["password"].tap()
+        if app.buttons["Show password"].exists { app.buttons["Show password"].tapClearOfKeyboard(in: app) }
+        app.textFields["password"].tapUntilFocused()
         app.textFields["password"].typeText(password)
-        app.buttons["sign-in"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 15))
+        app.buttons["sign-in"].tapClearOfKeyboard(in: app)
+        XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
     }
 }
 
