@@ -18,6 +18,7 @@ struct SettingsScreen: View {
                     case .account: AccountScreen(notice: $accountNotice)
                     case .changeEmail: ChangeEmailScreen()
                     case .changePassword: ChangePasswordScreen(notice: $accountNotice)
+                    case .legal(let page): LegalScreen(page: page)
                     }
                 }
         }
@@ -66,6 +67,26 @@ struct SettingsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("account-card")
+            SettingsCard(title: "About") {
+                VStack(spacing: 0) {
+                    ForEach(LegalPage.allCases) { page in
+                        if page != LegalPage.allCases.first { Divider() }
+                        NavigationLink(value: SettingsRoute.legal(page)) {
+                            HStack {
+                                Text(page.title).amphionType(.bodyLarge)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .foregroundStyle(ColorToken.muted.color)
+                                    .accessibilityHidden(true)
+                            }
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("legal-row-\(page.rawValue)")
+                    }
+                }
+            }
         }
     }
 }

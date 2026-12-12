@@ -20,8 +20,8 @@ PROJECT="${PROJECT:-amphion-e368e}"
 REGION="${REGION:-us-central1}"
 : "${BUCKET:?Set BUCKET to the Firebase Storage bucket name, shown in the Firebase console under Storage}"
 : "${SERVICE_ACCOUNT:?Set SERVICE_ACCOUNT to the service account email the function runs as}"
-MEMORY="${MEMORY:-8Gi}"    # peak 2.9 to 4.1 GB measured (docs/decisions/RC-07-song-limit-4-05.md), plus /tmp, which is in memory
-CPU="${CPU:-4}"            # the pipeline overlaps its stages on 4 threads (pipeline/README.md, run time)
+MEMORY="${MEMORY:-16Gi}"   # peak 2.9 to 4.1 GB measured (RC-07-song-limit-4-05.md), plus /tmp in memory; 16 GiB as tested with 8 vCPU
+CPU="${CPU:-8}"            # 4 vCPU would time out on a 4:05 song (docs/decisions/RC-08-cloud-processing-time.md)
 TIMEOUT="${TIMEOUT:-540}"  # seconds; a run killed at the timeout is failed by the watchdog (deploy_watchdog.sh, P4-04)
 
 here="$(cd "$(dirname "$0")" && pwd)"

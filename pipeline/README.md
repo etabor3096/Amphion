@@ -179,7 +179,8 @@ a cost check and Elijah's approval):
 2. A GPU for Demucs (cost check and approval first).
 3. Relax RC-08 (Elijah's decision).
 
-P4-06 repeats this on the deployed service, which is the measurement that counts.
+P4-06 repeats this on the deployed service, which is the measurement that counts: 4 to 6 minutes from upload to Ready at
+8 vCPU (`../docs/decisions/RC-08-cloud-processing-time.md`).
 
 ### A 4:05 song (measured 2026-12-01, #128)
 
