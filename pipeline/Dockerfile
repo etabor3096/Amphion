@@ -36,7 +36,7 @@ RUN python -c "from demucs.pretrained import get_model; get_model('htdemucs_6s')
 # real uploads).
 ENV HF_HUB_OFFLINE=1
 
-COPY rc20.schema.json ./
+COPY rc20.schema.json confidence.json ./
 COPY amphion_pipeline ./amphion_pipeline
 COPY function/*.py ./
 

@@ -47,7 +47,8 @@ checked local copy. The copy is renamed with its real type (read from its bytes)
   separated parts stay in memory. Any pipeline error marks the song Failed, with no result (RC-09).
 - **Storing it (P4-03, `results.py`).** The document is split into chunks of 16 bars per part (`firebase/SCHEMA.md`). Every
   chunk is written in one batch, which Firestore applies all together or not at all, and any chunk left from an earlier
-  result is removed in the same batch. Then a transaction sets the record to `ready` with the key, tempo, tuning,
+  result is removed in the same batch. Then a transaction sets the record to `ready` with the key, tempo, tuning, `flaggedCount`
+  (notes and chords below the thresholds in `../confidence.json`, P6-01),
   `chunkCount` and `parts`, only if it is still `processing`. A song deleted (or failed by the watchdog) during the job gets
   its new chunks removed again. A run that finds the song no longer `processing` before writing stores nothing. If another run of
   the same upload (a duplicate event) set it Ready between this run's check and its transaction, the chunks are kept: they
