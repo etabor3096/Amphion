@@ -21,7 +21,7 @@ final class SongPlayerTests: XCTestCase {
 
     private func player(for song: Song, _ data: TabData) -> SongPlayer {
         let store = store!
-        let editor = TabEditor(StoredTab(data: data, chunking: TabChunking(starts: [0]))) { _ in }
+        let editor = TabEditor(StoredTab(data: data, chunking: TabChunking(starts: [0]))) { _, _ in }
         return SongPlayer(song: song, editor: editor, instrument: .guitar, makeStore: { store })
     }
 

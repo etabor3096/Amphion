@@ -148,7 +148,13 @@ final class SongsModel {
         if let kept = editors[song.id], kept.data == stored.data, kept.chunking == stored.chunking { return kept }
         let cloud = cloud
         let owner = owner
-        let editor = TabEditor(stored) { edits in cloud.saveTab(edits, songID: song.id, owner: owner) }
+        let editor = TabEditor(stored) { [weak self] edits, flaggedCount in
+            cloud.saveTab(edits, flaggedCount: flaggedCount, songID: song.id, owner: owner)
+            // The card shows the new count at once, like a new name; the live list confirms it.
+            if let index = self?.songs.firstIndex(where: { $0.id == song.id }) {
+                self?.songs[index].flaggedCount = flaggedCount
+            }
+        }
         editors[song.id] = editor
         return editor
     }

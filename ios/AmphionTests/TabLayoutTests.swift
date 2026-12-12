@@ -216,6 +216,22 @@ final class TabLayoutTests: XCTestCase {
             layout.spokenText(for: row.bars[1], in: row, instrument: .guitar, beatsPerBar: 4), "Bar 2. No notes.")
     }
 
+    /// P6-02: a note or chord with a "?" says so, in plain words (RC-12).
+    func testVoiceOverSaysWhenANoteOrChordIsUnsure() {
+        let chord = TabChord(id: "c", startTime: 0, endTime: 2, name: "G", confidence: 0.5, edited: false)
+        var unsure = note("a", at: 0, string: 6, fret: 3)
+        unsure.confidence = 0.2
+        var checked = note("b", at: 0.75, string: 1, fret: 0)
+        checked.confidence = 0.2
+        checked.edited = true
+        let layout = TabLayout(data: data(notes: [unsure, checked], chords: [chord]), instrument: .guitar)
+        let row = layout.rows[0]
+
+        XCTAssertEqual(
+            layout.spokenText(for: row.bars[0], in: row, instrument: .guitar, beatsPerBar: 4),
+            "Bar 1. Chord G, not sure. Beat 1: Low E string, fret 3, not sure. Beat 2 and: High E string, open.")
+    }
+
     func testTheSampleSongMatchesItsAudio() throws {
         let sample = try XCTUnwrap(SampleSong.load())
         let audio = try XCTUnwrap(Bundle.main.url(forResource: "sample-song", withExtension: "m4a"))

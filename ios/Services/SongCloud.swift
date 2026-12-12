@@ -35,9 +35,10 @@ protocol SongCloud: AnyObject {
     /// A Ready song's whole tab, read from the server, and how it is chunked. Throws rather than return part of a tab
     /// (RC-09).
     func tab(songID: String, owner: String) async throws -> StoredTab
-    /// Writes the user's edits (US-11, P6-05): the new `notes` or `chords` of each changed chunk, and nothing else. Queued
-    /// on the phone like `createSong`, so edits made offline are sent when the connection returns.
-    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String)
+    /// Writes the user's edits (US-11, P6-05): the new `notes` or `chords` of each changed chunk, and the song's new
+    /// `flaggedCount` (how many notes and chords still show a "?", `TabData.flaggedCount`), in one write. Queued on the
+    /// phone like `createSong`, so edits made offline are sent when the connection returns.
+    func saveTab(_ edits: [ChunkEdit], flaggedCount: Int, songID: String, owner: String)
     /// Saves a new name and artist (US-03). Queued on the phone like `createSong`.
     func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String)
     /// Deletes the song's record and its tab, and its artwork and any upload left in Storage (US-03, RC-17). The record

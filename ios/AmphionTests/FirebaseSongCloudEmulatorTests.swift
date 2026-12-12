@@ -245,7 +245,9 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         var times: [String: String] = [:]
         for id in stored.tabs.keys { times[id] = try await Emulator.updateTime("\(path)/tabs/\(id)") }
         let songCloud = try XCTUnwrap(cloud)
-        let editor = TabEditor(tab) { songCloud.saveTab($0, songID: songID, owner: owner) }
+        let editor = TabEditor(tab) {
+            songCloud.saveTab($0, flaggedCount: $1, songID: songID, owner: owner)
+        }
         let note = try XCTUnwrap(sample.guitar?.notes.last)
         XCTAssertGreaterThanOrEqual(note.startTime, middle, "the note is in the second chunk")
         let fret = try XCTUnwrap(note.fret)
@@ -267,6 +269,50 @@ final class FirebaseSongCloudEmulatorTests: XCTestCase {
         _ = try await Emulator.waitForChange("\(path)/tabs/guitar_1", since: changed)
         let undone = try await cloud.tab(songID: songID, owner: owner)
         XCTAssertEqual(undone.data, sample)
+    }
+
+    /// P6-02: confirming an unsure note writes the song's new `flaggedCount` through the real rules, in the same batch as
+    /// its chunk, and the live Library list shows it. Undo writes the old count back.
+    func testConfirmingAnUnsureNoteLowersTheSongsCountToCheck() async throws {
+        let owner = try await auth.createAccount(displayName: "Ana", email: Emulator.newEmail(), password: "guitar123").id
+        let songID = UUID().uuidString
+        let sample = try TabChunkTests.sample()
+        XCTAssertGreaterThan(sample.flaggedCount, 0, "the fixture has notes to check")
+        let stored = TabChunkingTests.stored(sample, starts: [0])
+        let path = "users/\(owner)/songs/\(songID)"
+        var record = stored.song
+        record["createdAt"] = Date()
+        record["flaggedCount"] = sample.flaggedCount
+        try await Emulator.putDocument(path, fields: record)
+        for (id, chunk) in stored.tabs {
+            try await Emulator.putDocument("\(path)/tabs/\(id)", fields: chunk)
+        }
+        var seen: [Song] = []
+        let watch = cloud.watchSongs(owner: owner) { seen = $0 }
+        defer { watch.stop() }
+        try await waitUntil { seen.first?.flaggedCount == sample.flaggedCount }
+
+        let tab = try await cloud.tab(songID: songID, owner: owner)
+        let songCloud = try XCTUnwrap(cloud)
+        let editor = TabEditor(tab) { songCloud.saveTab($0, flaggedCount: $1, songID: songID, owner: owner) }
+        let unsure = try XCTUnwrap(sample.guitar?.notes.first(where: \.isUnsure))
+        var confirmed = sample
+        NoteEdits(instrument: .guitar).confirm(unsure.id, in: &confirmed)
+        let songTime = try await Emulator.updateTime(path)
+
+        editor.change(to: confirmed)
+
+        try await waitUntil { seen.first?.flaggedCount == sample.flaggedCount - 1 }
+        let changed = try await Emulator.waitForChange(path, since: songTime)
+        let fields = try await Emulator.firestoreDocument(path)
+        XCTAssertEqual(fields["flaggedCount"]?["integerValue"] as? String, "\(sample.flaggedCount - 1)")
+
+        editor.undo()
+
+        _ = try await Emulator.waitForChange(path, since: changed)
+        let undone = try await Emulator.firestoreDocument(path)
+        XCTAssertEqual(undone["flaggedCount"]?["integerValue"] as? String, "\(sample.flaggedCount)")
+        try await waitUntil { seen.first?.flaggedCount == sample.flaggedCount }
     }
 
     func testAChunkMissingOnTheServerGivesNoTab() async throws {

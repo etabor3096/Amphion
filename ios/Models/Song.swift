@@ -29,6 +29,9 @@ struct Song: Identifiable, Hashable, Sendable {
     var bpm: Double? = nil
     /// The one folder the song is in, or `nil` for none: All Songs only (DD-11).
     var folderID: String? = nil
+    /// How many notes and chords still show a "?" (`TabData.flaggedCount`). Set by the service with Ready, then kept
+    /// current by the app as the user edits. `nil` for a song stored without it.
+    var flaggedCount: Int? = nil
 }
 
 /// A song's name and artist as the user edits them (US-03, DD-12). The name is required and the artist optional; both

@@ -11,10 +11,11 @@ final class TabEditor {
     /// The tab before each edit, oldest first.
     private(set) var history: [TabData] = []
     let chunking: TabChunking
-    @ObservationIgnored private let write: @MainActor ([ChunkEdit]) -> Void
+    @ObservationIgnored private let write: @MainActor ([ChunkEdit], Int) -> Void
 
-    /// `write` stores the changed chunks. It is called once per edit or undo, with the chunks that changed.
-    init(_ tab: StoredTab, write: @escaping @MainActor ([ChunkEdit]) -> Void) {
+    /// `write` stores the changed chunks. It is called once per edit or undo, with the chunks that changed and the tab's
+    /// new `flaggedCount`, so the Library card's "to check" count stays the same as the Song screen's markers.
+    init(_ tab: StoredTab, write: @escaping @MainActor (_ edits: [ChunkEdit], _ flaggedCount: Int) -> Void) {
         data = tab.data
         chunking = tab.chunking
         self.write = write
@@ -38,6 +39,6 @@ final class TabEditor {
     private func save(_ next: TabData) {
         let edits = chunking.edits(from: data, to: next)
         data = next
-        if !edits.isEmpty { write(edits) }
+        if !edits.isEmpty { write(edits, next.flaggedCount) }
     }
 }

@@ -153,9 +153,21 @@ format allows (`pipeline/rc20.schema.json`); `Models/ChordEdits.swift` renames t
 
 Every edit is saved at once (P6-05, US-11): `Models/TabEditor.swift` works out which stored chunks the edit changed
 (`Models/TabChunking.swift`, the same "chunk where it starts" rule as the service) and `SongCloud.saveTab` rewrites only
-their `notes` or `chords`, the only fields the rules let the app change (`../firebase/SCHEMA.md`). Firestore queues the
+their `notes` or `chords`, the only fields the rules let the app change (`../firebase/SCHEMA.md`), plus the song's
+`flaggedCount`. Firestore queues the
 write on the phone, so an edit made offline is sent when the connection returns, also after a relaunch. **Undo** next to
 the tab heading takes edits back one at a time, newest first, and saves that too. The undo history lasts for the app
 session, also when the song is closed and opened again, and is never saved. With the stand-in cloud, edits are kept in
 memory for the run.
+
+## Notes to check
+
+A note or chord name Amphion isn't sure about (below the thresholds in `LowConfidence`, `Models/NoteEdits.swift`, and
+not edited or confirmed) gets a dotted outline and a "?" badge on the tab (P6-02, US-10), so the marker never relies on
+color alone (RC-12); VoiceOver adds "not sure" to it. The first time a song has one, an explainer above the tab says what
+"?" means (`Features/Song/UnsureExplainer.swift`); closing it hides it for good on this phone. The Library card shows
+the song's `flaggedCount` as "N to check" (notes and chords together: the record doesn't count them apart). Every edit
+or undo saves the new count with the edited chunks, so the card matches the Song screen. With the stand-in cloud,
+`-uitest-unsure-chord` adds an unsure chord to the sample song (which has three unsure notes), `-uitest-no-flags` gives
+it none, and `-uitest-reset-explainer` shows the explainer again.
 
