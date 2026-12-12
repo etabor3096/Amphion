@@ -32,9 +32,10 @@ struct TabRowView: View {
             GeometryReader { proxy in
                 Color.clear
                     .contentShape(Rectangle())
-                    .onTapGesture { point in tapped(at: point.x, width: proxy.size.width) }
                     .gesture(
-                        // A hold that ends where it started. Moving first lets the tab scroll instead.
+                        // A hold that ends where it started. Moving first lets the tab scroll instead. The hold comes
+                        // first and a tap counts only if it fails: a tap has no time limit, so on its own it also fired
+                        // at the end of a hold and started the song under the chord picker.
                         LongPressGesture(minimumDuration: 0.45)
                             .sequenced(before: DragGesture(minimumDistance: 0))
                             .onEnded { value in
@@ -44,6 +45,10 @@ struct TabRowView: View {
                                 else { return }
                                 onHold(target)
                             }
+                            .exclusively(
+                                before: SpatialTapGesture().onEnded { tap in
+                                    tapped(at: tap.location.x, width: proxy.size.width)
+                                })
                     )
             }
         }

@@ -117,14 +117,28 @@ final class FirebaseSongCloud: SongCloud {
         }
     }
 
-    /// Deletes the record and its tab chunks. Firestore never deletes a subcollection with its parent, so the chunks are
-    /// deleted one by one first (they go with their song, ARCHITECTURE.md Data layout). Known gap: offline, or when the
-    /// listing fails, only the chunks this phone has cached are deleted, so chunks it never saw stay on the server.
+    func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String) {
+        // No completion, like `createSong`: the Library shows the new name at once and the write lands when it can.
+        songs(of: owner).document(songID).updateData([
+            "title": details.title,
+            "artist": details.artist as Any? ?? NSNull(),
+        ])
+    }
+
+    /// Deletes the record and its tab chunks, then the song's artwork and any upload still in Storage (RC-17, RC-03).
+    /// Firestore never deletes a subcollection with its parent, so the chunks are deleted one by one first (they go with
+    /// their song, ARCHITECTURE.md Data layout). Most songs have no artwork and no upload left; deleting a file that
+    /// isn't there fails harmlessly. Known gaps: offline, or when the listing fails, only the chunks this phone has
+    /// cached are deleted, so chunks it never saw stay on the server; and Storage deletes are not queued across a
+    /// relaunch the way Firestore writes are.
     func deleteSong(songID: String, owner: String) {
         let record = songs(of: owner).document(songID)
         record.collection("tabs").getDocuments { snapshot, _ in
             for chunk in snapshot?.documents ?? [] { chunk.reference.delete() }
             record.delete()
+        }
+        for path in ["artwork/\(owner)/\(songID)", "uploads/\(owner)/\(songID)"] {
+            storage.reference(withPath: path).delete { _ in }
         }
     }
 
@@ -138,6 +152,46 @@ final class FirebaseSongCloud: SongCloud {
         return FirestoreWatch(registration: registration)
     }
 
+    private func folders(of owner: String) -> CollectionReference {
+        firestore.collection("users").document(owner).collection("folders")
+    }
+
+    func watchFolders(owner: String, onChange: @escaping @MainActor ([SongFolder]) -> Void) -> SongWatch {
+        let registration = folders(of: owner).order(by: "createdAt")
+            .addSnapshotListener(includeMetadataChanges: false) { snapshot, _ in
+                guard let snapshot else { return }
+                let folders = snapshot.documents.compactMap { document in
+                    (document.data(with: .estimate)["name"] as? String).map { SongFolder(id: document.documentID, name: $0) }
+                }
+                MainActor.assumeIsolated { onChange(folders) }
+            }
+        return FirestoreWatch(registration: registration)
+    }
+
+    func createFolder(named name: String, owner: String) -> String {
+        let document = folders(of: owner).document()
+        document.setData(["name": name, "createdAt": FieldValue.serverTimestamp()])
+        return document.documentID
+    }
+
+    func renameFolder(_ folderID: String, to name: String, owner: String) {
+        folders(of: owner).document(folderID).updateData(["name": name])
+    }
+
+    /// One batch, so the folder is never gone while songs still point at it, or the other way round.
+    func deleteFolder(_ folderID: String, movingOut songIDs: [String], owner: String) {
+        let batch = firestore.batch()
+        for songID in songIDs {
+            batch.updateData(["folderId": NSNull()], forDocument: songs(of: owner).document(songID))
+        }
+        batch.deleteDocument(folders(of: owner).document(folderID))
+        batch.commit()
+    }
+
+    func moveSong(_ songID: String, to folderID: String?, owner: String) {
+        songs(of: owner).document(songID).updateData(["folderId": folderID as Any? ?? NSNull()])
+    }
+
     /// A record the app can't read, such as one from a newer format, is left out rather than shown wrong.
     static func song(id: String, _ data: [String: Any]) -> Song? {
         guard let title = data["title"] as? String,
@@ -148,7 +202,8 @@ final class FirebaseSongCloud: SongCloud {
         return Song(
             id: id, title: title, artist: data["artist"] as? String, status: status, duration: duration,
             audioSha256: sha256, createdAt: (data["createdAt"] as? Timestamp)?.dateValue() ?? Date(),
-            key: data["key"] as? String, bpm: (data["bpm"] as? NSNumber)?.doubleValue)
+            key: data["key"] as? String, bpm: (data["bpm"] as? NSNumber)?.doubleValue,
+            folderID: data["folderId"] as? String)
     }
 
     private static func failure(_ error: Error?) -> UploadFailure {

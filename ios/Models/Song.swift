@@ -27,6 +27,27 @@ struct Song: Identifiable, Hashable, Sendable {
     /// Set by the service with Ready. Nil is Unknown (RC-11).
     var key: String? = nil
     var bpm: Double? = nil
+    /// The one folder the song is in, or `nil` for none: All Songs only (DD-11).
+    var folderID: String? = nil
+}
+
+/// A song's name and artist as the user edits them (US-03, DD-12). The name is required and the artist optional; both
+/// are trimmed and at most 200 characters, the limit the security rules hold them to (`firebase/SCHEMA.md`).
+struct SongDetailsEdit: Equatable, Sendable {
+    static let maxLength = 200
+
+    let title: String
+    /// `nil` when left blank.
+    let artist: String?
+
+    /// `nil` when the name is blank or either text is too long.
+    init?(title: String, artist: String) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let artist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, title.count <= Self.maxLength, artist.count <= Self.maxLength else { return nil }
+        self.title = title
+        self.artist = artist.isEmpty ? nil : artist
+    }
 }
 
 /// When a song was added, as the Library shows it: Today, Yesterday, or the date (demo `addedLabel`).

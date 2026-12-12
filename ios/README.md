@@ -79,6 +79,24 @@ the title, artist, status, the date added (Today, Yesterday or the date) and len
 (Unknown when the service couldn't find them) and opens its tab, read from the server's chunks (`SongCloud.tab`). A new
 user sees "No songs yet" with buttons to Add Song.
 
+Each card's More button (or a long press) offers Edit details and Delete (P7-02, US-03). Edit details
+(`Features/Library/EditDetailsSheet.swift`) changes the name and artist; the write is queued on the phone like a new
+song's record, so it lands when the phone is back online and lasts after a relaunch. Delete asks first, then removes the
+record, its tab chunks, its artwork and any upload left in Storage (`SongCloud.deleteSong`), and the audio on this phone.
+
+Folders (P7-03, US-16, `Features/Library/FolderChips.swift`): chips for All Songs and each folder, with song counts, and
+New Folder. A chip narrows the list to its folder; the folder's menu (or a long press on its chip) renames or deletes it.
+Deleting asks first and, in one Firestore batch, deletes the folder and moves its songs back to All Songs, so no song is
+ever deleted. A song's More menu has Move to Folder (one folder per song, DD-11), and the review step offers the folders
+too. Folder names are 1 to 60 characters, and two folders can't share a name.
+
+Search, filter and sort (P7-04, US-17, `Models/LibraryQuery.swift`, `Features/Library/LibrarySearch.swift` and
+`FilterSortSheet.swift`) work on the songs already on the phone, inside the chosen folder. Search matches the title or
+artist, ignoring capitals. The filter menu limits by date saved (Last 7 days, Last 30 days or a custom range of whole
+days) and by one or more artists, and sorts by Newest, Oldest, Song name A–Z or Artist A–Z (no artist goes last).
+Active filters show as chips that remove themselves when tapped, with Clear all; nothing matching says "No songs match".
+`-uitest-more-songs` gives the stand-in cloud three more songs to search.
+
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
 It replaces the microphone only: the permission prompt, the screens and the local audio store are real. The same tests save

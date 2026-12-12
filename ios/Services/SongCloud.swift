@@ -38,10 +38,25 @@ protocol SongCloud: AnyObject {
     /// Writes the user's edits (US-11, P6-05): the new `notes` or `chords` of each changed chunk, and nothing else. Queued
     /// on the phone like `createSong`, so edits made offline are sent when the connection returns.
     func saveTab(_ edits: [ChunkEdit], songID: String, owner: String)
-    /// Deletes the song's record. Queued on the phone like `createSong`.
+    /// Saves a new name and artist (US-03). Queued on the phone like `createSong`.
+    func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String)
+    /// Deletes the song's record and its tab, and its artwork and any upload left in Storage (US-03, RC-17). The record
+    /// is queued on the phone like `createSong`.
     func deleteSong(songID: String, owner: String)
     /// The owner's songs, newest first, now and after every change.
     func watchSongs(owner: String, onChange: @escaping @MainActor ([Song]) -> Void) -> SongWatch
+
+    // Folders (US-16, P7-03). Every write is queued on the phone like `createSong`.
+
+    /// The owner's folders, oldest first, now and after every change.
+    func watchFolders(owner: String, onChange: @escaping @MainActor ([SongFolder]) -> Void) -> SongWatch
+    /// Creates `users/{owner}/folders/{id}` and returns the new folder's ID.
+    func createFolder(named name: String, owner: String) -> String
+    func renameFolder(_ folderID: String, to name: String, owner: String)
+    /// Deletes the folder and, in the same write, moves the given songs out of it to All Songs. Songs are never deleted.
+    func deleteFolder(_ folderID: String, movingOut songIDs: [String], owner: String)
+    /// Puts the song in the folder, or in none for `nil` (DD-11: one folder per song).
+    func moveSong(_ songID: String, to folderID: String?, owner: String)
 }
 
 extension StoredAudio {

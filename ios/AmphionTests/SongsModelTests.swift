@@ -246,6 +246,115 @@ final class SongsModelTests: XCTestCase {
         XCTAssertTrue(songs.pending.isEmpty)
     }
 
+    /// US-03: a rename shows at once and is written to the cloud, which keeps it after a relaunch.
+    func testEditingDetailsShowsAtOnceAndWritesThemToTheCloud() throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        cloud.send([song("song-1", .ready), song("song-2", .ready)])
+
+        let details = try XCTUnwrap(SongDetailsEdit(title: "  Sunday riff ", artist: " Ana "))
+        songs.editDetails(of: "song-1", to: details)
+
+        XCTAssertEqual(cloud.calls, ["details song-1 Sunday riff Ana"])
+        XCTAssertEqual(songs.songs.first?.title, "Sunday riff")
+        XCTAssertEqual(songs.songs.first?.artist, "Ana")
+        XCTAssertEqual(songs.songs.last?.title, "Riff", "only that song changes")
+
+        songs.editDetails(of: "song-1", to: try XCTUnwrap(SongDetailsEdit(title: "Sunday riff", artist: "  ")))
+        XCTAssertNil(songs.songs.first?.artist, "a blank artist removes it")
+        XCTAssertEqual(cloud.calls.last, "details song-1 Sunday riff -")
+    }
+
+    /// US-03: delete removes the song from the list, from the cloud and its audio from this phone, for a Ready song too.
+    func testDeletingAReadySongRemovesItEverywhere() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        await songs.submit(try await draft())
+        cloud.send([song("song-1", .ready), song("other", .ready)])
+        cloud.calls = []
+
+        await songs.delete("song-1")
+
+        XCTAssertEqual(cloud.calls, ["delete song-1"])
+        XCTAssertEqual(songs.songs.map(\.id), ["other"])
+        let left = try await store.lookup(songID: "song-1")
+        XCTAssertNil(left)
+    }
+
+    /// US-16: folders come live from the cloud, and a folder is made, renamed and counted.
+    func testFoldersAreMadeRenamedAndCounted() throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        XCTAssertTrue(cloud.watchingFolders)
+        cloud.send([song("a", .ready, folder: "f9"), song("b", .ready, folder: "f9"), song("c", .ready)])
+        cloud.sendFolders([SongFolder(id: "f9", name: "Worship Set")])
+        XCTAssertEqual(songs.folders.map(\.name), ["Worship Set"])
+
+        XCTAssertNil(songs.createFolder(named: "  "), "a folder needs a name")
+        XCTAssertNil(songs.createFolder(named: String(repeating: "a", count: 61)), "at most 60 characters")
+        XCTAssertNil(songs.createFolder(named: "worship set"), "two folders never share a name")
+        let made = try XCTUnwrap(songs.createFolder(named: " Student: Maya "))
+        XCTAssertEqual(songs.folders.map(\.name), ["Worship Set", "Student: Maya"])
+
+        songs.renameFolder(made, to: "Student: Sam")
+        songs.renameFolder(made, to: "Worship set")
+        XCTAssertEqual(songs.folders.last?.name, "Student: Sam")
+        XCTAssertEqual(cloud.calls, ["create folder f1 Student: Maya", "rename folder f1 Student: Sam"])
+
+        XCTAssertEqual(songs.count(in: nil), 3)
+        XCTAssertEqual(songs.count(in: "f9"), 2)
+        XCTAssertEqual(songs.count(in: made), 0)
+
+        songs.stop()
+        XCTAssertFalse(cloud.watchingFolders)
+    }
+
+    /// US-16, DD-11: a song moves into one folder at a time and back out, and the counts follow.
+    func testMovingASongChangesItsOneFolderAndTheCounts() {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        cloud.send([song("a", .ready), song("b", .processing)])
+        cloud.sendFolders([SongFolder(id: "f1", name: "Gigs"), SongFolder(id: "f2", name: "Practice")])
+
+        songs.move("a", to: "f1")
+        songs.move("a", to: "f2")
+        songs.move("a", to: "f2")
+        XCTAssertEqual(songs.count(in: "f1"), 0)
+        XCTAssertEqual(songs.count(in: "f2"), 1)
+        songs.move("a", to: nil)
+        XCTAssertEqual(songs.count(in: "f2"), 0)
+        XCTAssertEqual(songs.count(in: nil), 2)
+        XCTAssertEqual(cloud.calls, ["move a to f1", "move a to f2", "move a to -"])
+    }
+
+    /// US-16: deleting a folder moves its songs back to All Songs and never deletes them.
+    func testDeletingAFolderMovesItsSongsToAllSongs() {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        cloud.send([song("a", .ready, folder: "f1"), song("b", .failed, folder: "f1"), song("c", .ready, folder: "f2")])
+        cloud.sendFolders([SongFolder(id: "f1", name: "Gigs"), SongFolder(id: "f2", name: "Practice")])
+
+        songs.deleteFolder("f1")
+
+        XCTAssertEqual(cloud.calls, ["delete folder f1 moving a,b"])
+        XCTAssertFalse(cloud.calls.contains { $0.hasPrefix("delete a") || $0.hasPrefix("delete b") })
+        XCTAssertEqual(songs.songs.map(\.id), ["a", "b", "c"])
+        XCTAssertEqual(songs.songs.map(\.folderID), [nil, nil, "f2"])
+        XCTAssertEqual(songs.folders.map(\.id), ["f2"])
+        XCTAssertEqual(songs.count(in: nil), 3)
+    }
+
+    private func song(_ id: String, _ status: SongStatus, folder: String?) -> Song {
+        var song = song(id, status)
+        song.folderID = folder
+        return song
+    }
+
     private func song(_ id: String, _ status: SongStatus) -> Song {
         Song(id: id, title: "Riff", artist: nil, status: status, duration: 1, audioSha256: "", createdAt: Date())
     }
@@ -297,6 +406,10 @@ private final class FakeCloud: SongCloud {
         if let retryFailure { throw retryFailure }
     }
 
+    func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String) {
+        calls.append("details \(songID) \(details.title) \(details.artist ?? "-")")
+    }
+
     func deleteSong(songID: String, owner: String) {
         calls.append("delete \(songID)")
     }
@@ -323,10 +436,56 @@ private final class FakeCloud: SongCloud {
 
     func send(_ songs: [Song]) { onChange?(songs) }
 
+    private var onFolders: (@MainActor ([SongFolder]) -> Void)?
+    var watchingFolders = false
+    private var nextFolder = 0
+
+    func watchFolders(owner: String, onChange: @escaping @MainActor ([SongFolder]) -> Void) -> SongWatch {
+        watchingFolders = true
+        onFolders = onChange
+        return Watch { [weak self] in self?.watchingFolders = false }
+    }
+
+    func sendFolders(_ folders: [SongFolder]) { onFolders?(folders) }
+
+    func createFolder(named name: String, owner: String) -> String {
+        nextFolder += 1
+        calls.append("create folder f\(nextFolder) \(name)")
+        return "f\(nextFolder)"
+    }
+
+    func renameFolder(_ folderID: String, to name: String, owner: String) {
+        calls.append("rename folder \(folderID) \(name)")
+    }
+
+    func deleteFolder(_ folderID: String, movingOut songIDs: [String], owner: String) {
+        calls.append("delete folder \(folderID) moving \(songIDs.joined(separator: ","))")
+    }
+
+    func moveSong(_ songID: String, to folderID: String?, owner: String) {
+        calls.append("move \(songID) to \(folderID ?? "-")")
+    }
+
     private final class Watch: SongWatch {
         let onStop: () -> Void
         init(onStop: @escaping () -> Void) { self.onStop = onStop }
         func stop() { onStop() }
+    }
+}
+
+final class SongDetailsEditTests: XCTestCase {
+    func testTheNameIsRequiredAndBothAreTrimmed() {
+        XCTAssertNil(SongDetailsEdit(title: "   ", artist: "Ana"))
+        let details = SongDetailsEdit(title: " Riff\n", artist: "  ")
+        XCTAssertEqual(details?.title, "Riff")
+        XCTAssertNil(details?.artist)
+    }
+
+    func testNamesOverTheStoredLimitAreRefused() {
+        let limit = String(repeating: "a", count: SongDetailsEdit.maxLength)
+        XCTAssertNotNil(SongDetailsEdit(title: limit, artist: limit))
+        XCTAssertNil(SongDetailsEdit(title: limit + "a", artist: ""))
+        XCTAssertNil(SongDetailsEdit(title: "Riff", artist: limit + "a"))
     }
 }
 

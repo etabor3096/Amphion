@@ -5,7 +5,7 @@ import SwiftUI
 struct ReviewScreen: View {
     let audio: StoredAudio
     let isRecording: Bool
-    /// The user's folders. Empty until folders are built (P7-03); the folder choice then isn't shown.
+    /// The user's folders (P7-03). With none, the folder choice isn't shown.
     let folders: [SongFolder]
     let onSubmit: (SongDraft) -> Void
     /// Cancel. The caller removes the audio.
