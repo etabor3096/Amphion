@@ -27,7 +27,8 @@ jobs:
   ios-tests:
     name: ios-tests
     runs-on: macos-26
-    timeout-minutes: 45
+    # The full suite took about 44 min on a slow macos-26 runner on 2026-12-12 and hit the old 45-min limit.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
