@@ -45,7 +45,7 @@ final class SignInUITests: XCTestCase {
         typePassword("guitar123")
         screenshot("create-account-after")
         XCTAssertTrue(app.buttons["create-account"].isEnabled)
-        app.buttons["create-account"].tap()
+        app.buttons["create-account"].tapClearOfKeyboard(in: app)
 
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
         XCTAssertTrue(app.tabBars.buttons["Library"].isSelected)
@@ -58,13 +58,13 @@ final class SignInUITests: XCTestCase {
 
         type(email, into: app.textFields["email"])
         typePassword("guitar124")
-        app.buttons["sign-in"].tap()
+        app.buttons["sign-in"].tapClearOfKeyboard(in: app)
         XCTAssertTrue(app.staticTexts["auth-error"].waitForExistence(timeout: 30))
         XCTAssertFalse(app.tabBars.firstMatch.exists, "a wrong password must not sign in")
         screenshot("wrong-password-after")
 
         typePassword("guitar123")
-        app.buttons["sign-in"].tap()
+        app.buttons["sign-in"].tapClearOfKeyboard(in: app)
         XCTAssertTrue(app.tabBars.buttons["Library"].waitForExistence(timeout: 30))
         app.tabBars.buttons["Settings"].tap()
         XCTAssertEqual(app.staticTexts["account-email"].label, email)
@@ -74,7 +74,7 @@ final class SignInUITests: XCTestCase {
         launch()
         app.buttons["forgot-password"].tap()
         type("someone@example.com", into: app.textFields["email"])
-        app.buttons["send-reset"].tap()
+        app.buttons["send-reset"].tapClearOfKeyboard(in: app)
 
         XCTAssertTrue(app.staticTexts["reset-sent"].waitForExistence(timeout: 30))
         screenshot("reset-sent-after")
@@ -141,7 +141,7 @@ final class SignInUITests: XCTestCase {
 
     /// Shows the password first: the simulator's password autofill drops typed characters from a hidden password box.
     private func typePassword(_ text: String) {
-        if app.buttons["Show password"].exists { app.buttons["Show password"].tap() }
+        if app.buttons["Show password"].exists { app.buttons["Show password"].tapClearOfKeyboard(in: app) }
         type(text, into: app.textFields["password"])
     }
 
