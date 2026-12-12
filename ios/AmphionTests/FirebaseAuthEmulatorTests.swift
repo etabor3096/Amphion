@@ -1,4 +1,5 @@
 import XCTest
+import FirebaseFirestore
 @testable import Amphion
 
 /// The real Firebase Auth client against the Auth emulator on this Mac (US-01).
@@ -150,13 +151,21 @@ final class FirebaseAuthEmulatorTests: XCTestCase {
         let renamed = try await backend.updateDisplayName("Ana B")
         XCTAssertEqual(renamed.displayName, "Ana B")
         try await Emulator.requireRunning(port: FirebaseSetup.firestorePort)
-        let profile = try await FirebaseSetup.firestore().collection("users").document(renamed.id)
-            .getDocument(source: .server)
+        let profile = try await serverRead(FirebaseSetup.firestore().collection("users").document(renamed.id))
         XCTAssertEqual(profile.get("displayName") as? String, "Ana B", "users/{uid} holds the name too")
         try backend.signOut()
 
         let again = try await backend.signIn(email: email, password: password)
         XCTAssertEqual(again.displayName, "Ana B")
+    }
+
+    /// Reads a document from the server, trying up to 3 times: a busy CI runner's emulator has answered UNAVAILABLE once.
+    private func serverRead(_ document: DocumentReference) async throws -> DocumentSnapshot {
+        for _ in 0..<2 {
+            if let snapshot = try? await document.getDocument(source: .server) { return snapshot }
+            try await Task.sleep(for: .seconds(2))
+        }
+        return try await document.getDocument(source: .server)
     }
 
     func testChangingThePasswordNeedsTheCurrentOne() async throws {
