@@ -27,6 +27,8 @@ struct Song: Identifiable, Hashable, Sendable {
     /// Set by the service with Ready. Nil is Unknown (RC-11).
     var key: String? = nil
     var bpm: Double? = nil
+    /// The one folder the song is in, or `nil` for none: All Songs only (DD-11).
+    var folderID: String? = nil
 }
 
 /// A song's name and artist as the user edits them (US-03, DD-12). The name is required and the artist optional; both
