@@ -159,11 +159,13 @@ final class FirebaseAuthEmulatorTests: XCTestCase {
         XCTAssertEqual(again.displayName, "Ana B")
     }
 
-    /// Reads a document from the server, trying up to 3 times: a busy CI runner's emulator has answered UNAVAILABLE once.
+    /// Reads a document from the server, trying for about 30 s. A busy CI runner's emulator has answered UNAVAILABLE
+    /// for longer than the old 3 tries over 4 s (twice on 2026-12-12), and after UNAVAILABLE the client waits before
+    /// reconnecting, so the waits grow.
     private func serverRead(_ document: DocumentReference) async throws -> DocumentSnapshot {
-        for _ in 0..<2 {
+        for wait in [1, 2, 3, 4, 5, 6, 8] {
             if let snapshot = try? await document.getDocument(source: .server) { return snapshot }
-            try await Task.sleep(for: .seconds(2))
+            try await Task.sleep(for: .seconds(wait))
         }
         return try await document.getDocument(source: .server)
     }
