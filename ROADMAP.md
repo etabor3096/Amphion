@@ -71,7 +71,7 @@ Items on one line can run at the same time. The Project's Sequence field follows
 4. P3-01 to P3-05, alongside P4-01.
 5. P4-02 to P4-06. These need G1 and P3-05.
 6. P5-01 (it can start on fixture data right after P1-05), then #29, P5-02 to P5-05, #30, #31, P5-06 to P5-09. P5-10
-   waits on OQ-06.
+   follows OQ-06 (decided 2026-12-12).
 7. P6-01 to P6-05, with P7-01 to P7-07 in parallel.
 8. P8-01 to P8-04, then MVP sign-off.
 
@@ -93,7 +93,7 @@ decision is made, update this table and the Issues it blocks.
 | OQ-03 | Playback on a second iPhone | Show the tab and a message; no playback | P5-09 |
 | OQ-04 | Songs longer than the 4:05 limit (full-length, about 6 minutes) | Decided 2026-12-01: the limit is 4:05 (RC-07, `docs/decisions/RC-07-song-limit-4-05.md`). Longer than that stays out; revisit after P8 | Stretch only |
 | OQ-05 | Wording of the tuning offset | Plain wording, final approval in P8-02 | P5-03, P8-02 |
-| OQ-06 | Chord display redesign | Chord line above the tab; diagram work waits | P5-10, P6-04 |
+| OQ-06 | Chord display redesign | Decided 2026-12-12: keep the chord line above the tab; tapping a chord name opens the demo's diagram popover (`12-chord-popover`) | P5-10, P6-04 |
 | OQ-07 | Whether 60% is the right accuracy bar | Confirmed on 2 or 3 songs inside P1-06 | G1 |
 
 ## How work is picked up
