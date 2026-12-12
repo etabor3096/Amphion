@@ -60,6 +60,10 @@ to return to the app (`Config/Info.plist`). With the emulators, Google's sheet c
 in (`Services/EmulatorGoogleAccountPicker.swift`, Debug only): `-uitest-google-email <email>` picks its email and
 `-uitest-google-cancels` acts as if the sheet was closed.
 
+**Terms of Use and Privacy Policy** (P2-05, RC-16, `Features/Settings/LegalScreen.swift`) open from Settings' About card.
+The text is in `Models/LegalText.swift`: the demo's `legalText.ts`, marked draft on screen until OD-07 is decided. The
+Terms state that users need the right to use the audio they record or upload (RISK-05).
+
 **Account** (P7-06, `Features/Settings/AccountScreen.swift`) opens from Settings' Account card. It shows how the person
 signs in and their email, edits the display name (kept by Firebase Auth and in `users/{uid}`, so it is there after a
 relaunch), and has Sign out. Email accounts can change their password or email; both ask for the current password first,

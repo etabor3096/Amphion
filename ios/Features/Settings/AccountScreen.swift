@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The screens pushed from Settings.
-enum SettingsRoute: Hashable { case account, changeEmail, changePassword }
+enum SettingsRoute: Hashable { case account, changeEmail, changePassword, legal(LegalPage) }
 
 /// The person's account: display name, how they sign in, and sign out (US-15, P7-06, demo screen `09-account`).
 /// Email accounts can change their email or password here. Google and Apple manage those themselves, so their users
