@@ -57,6 +57,17 @@ protocol SongCloud: AnyObject {
     func deleteFolder(_ folderID: String, movingOut songIDs: [String], owner: String)
     /// Puts the song in the folder, or in none for `nil` (DD-11: one folder per song).
     func moveSong(_ songID: String, to folderID: String?, owner: String)
+
+    // Artwork (US-18, RC-17, DD-13).
+
+    /// Stores the song's picture, a JPEG of at most 1 MB, at `artwork/{owner}/{songID}`, then sets the record's
+    /// `artworkUpdatedAt` to `updatedAt` (queued on the phone like `createSong`), so another iPhone fetches the picture
+    /// only once it is there.
+    func uploadArtwork(_ jpeg: Data, songID: String, owner: String, updatedAt: Date) async throws(UploadFailure)
+    /// Back to the generated art: clears `artworkUpdatedAt` (queued) and deletes the stored picture.
+    func resetArtwork(songID: String, owner: String)
+    /// The song's stored picture.
+    func artwork(songID: String, owner: String) async throws -> Data
 }
 
 extension StoredAudio {
