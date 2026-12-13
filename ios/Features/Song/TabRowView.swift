@@ -13,6 +13,8 @@ struct TabRowView: View {
     var onJump: (Double) -> Void = { _ in }
     /// Called with a chord's ID when VoiceOver asks to change it (US-11).
     var onChangeChord: (String) -> Void = { _ in }
+    /// Called with a chord's ID when the user taps its name, or VoiceOver asks for its diagram (US-08).
+    var onShowChord: (String) -> Void = { _ in }
     /// Called when the user presses and holds on a chord name, a note, or an empty spot of a string (US-11).
     var onHold: (HoldTarget) -> Void = { _ in }
 
@@ -47,7 +49,12 @@ struct TabRowView: View {
                             }
                             .exclusively(
                                 before: SpatialTapGesture().onEnded { tap in
-                                    tapped(at: tap.location.x, width: proxy.size.width)
+                                    // A tap on a chord name opens its diagram; anywhere else jumps there.
+                                    if case .chord(let id)? = chordTarget(at: tap.location, width: proxy.size.width) {
+                                        onShowChord(id)
+                                    } else {
+                                        tapped(at: tap.location.x, width: proxy.size.width)
+                                    }
                                 })
                     )
             }
@@ -65,6 +72,7 @@ struct TabRowView: View {
                         .accessibilityAction { onJump(row.bars[index].start) }
                         .accessibilityActions {
                             ForEach(chords(in: row.bars[index])) { chord in
+                                Button("Show chord \(TabLayout.spoken(chord: chord.name))") { onShowChord(chord.id) }
                                 Button("Change chord \(TabLayout.spoken(chord: chord.name))") { onChangeChord(chord.id) }
                             }
                         }
@@ -82,12 +90,7 @@ struct TabRowView: View {
     /// the strings away from a chord name.
     func holdTarget(at point: CGPoint, width: CGFloat) -> HoldTarget? {
         if point.y < geometry.stringY(1) - geometry.stringSpacing / 2 {
-            // A chord name is drawn centered on its time; a finger reaches about 22 points either side.
-            let nearest = row.chords
-                .map { chord in (chord, abs(geometry.x(of: chord.startTime, in: row, width: width) - point.x)) }
-                .min { $0.1 < $1.1 }
-            guard let nearest, nearest.1 <= 22 else { return nil }
-            return .chord(id: nearest.0.id)
+            return chordTarget(at: point, width: width)
         }
         let count = instrument.stringLabels.count
         let half = geometry.stringSpacing / 2
@@ -104,6 +107,17 @@ struct TabRowView: View {
         }
         let bars = width - geometry.labelWidth
         return .empty(string: string, time: layout.time(atX: Double((point.x - geometry.labelWidth) / bars), in: row))
+    }
+
+    /// The chord name under the finger, above the strings. A chord name is drawn centered on its time; a finger
+    /// reaches about 22 points either side.
+    func chordTarget(at point: CGPoint, width: CGFloat) -> HoldTarget? {
+        guard point.y < geometry.stringY(1) - geometry.stringSpacing / 2 else { return nil }
+        let nearest = row.chords
+            .map { chord in (chord, abs(geometry.x(of: chord.startTime, in: row, width: width) - point.x)) }
+            .min { $0.1 < $1.1 }
+        guard let nearest, nearest.1 <= 22 else { return nil }
+        return .chord(id: nearest.0.id)
     }
 
     private func tapped(at x: CGFloat, width: CGFloat) {

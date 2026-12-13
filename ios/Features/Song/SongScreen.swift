@@ -3,6 +3,8 @@ import SwiftUI
 /// A Ready song: its header and details, and its tab with synced playback (US-07, US-12).
 struct SongScreen: View {
     @State private var player: SongPlayer
+    /// The chord whose picker opens once its diagram sheet has closed (Change chord in the diagram).
+    @State private var pickAfterDiagram: String?
     @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
 
     init(song: Song, editor: TabEditor) {
@@ -44,6 +46,21 @@ struct SongScreen: View {
         )) {
             ChordPickerSheet(player: player)
         }
+        .sheet(
+            isPresented: Binding(
+                get: { player.viewingChordID != nil },
+                set: { if !$0 { player.viewingChordID = nil } }
+            ),
+            onDismiss: {
+                // One sheet at a time: the picker opens after the diagram has gone.
+                if let id = pickAfterDiagram {
+                    pickAfterDiagram = nil
+                    player.editingChordID = id
+                }
+            }
+        ) {
+            ChordDiagramSheet(player: player) { pickAfterDiagram = $0 }
+        }
         .task { await player.load() }
         .onDisappear { player.close() }
     }
@@ -76,6 +93,7 @@ struct SongScreen: View {
             row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry,
             onJump: { player.jump(to: $0) },
             onChangeChord: { player.editingChordID = $0 },
+            onShowChord: { player.viewingChordID = $0 },
             onHold: { target in
                 switch target {
                 case .note(let id): player.editingNoteID = id

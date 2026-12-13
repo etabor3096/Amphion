@@ -23,11 +23,14 @@ final class SongPlayer {
     var editingNoteID: String?
     /// The chord whose picker is open.
     var editingChordID: String?
+    /// The chord whose finger diagram is open (US-08).
+    var viewingChordID: String?
 
     var instrument: Instrument {
         didSet {
             editingNoteID = nil
             editingChordID = nil
+            viewingChordID = nil
             layout = TabLayout(data: data, instrument: instrument)
             activeRow = layout.rowIndex(at: time)
         }
@@ -74,6 +77,7 @@ final class SongPlayer {
     }
 
     var editingChord: TabChord? { editingChordID.flatMap { id in data.chords.first { $0.id == id } } }
+    var viewingChord: TabChord? { viewingChordID.flatMap { id in data.chords.first { $0.id == id } } }
 
     /// Gives a chord a new name. The chord line above the tab shows it at once.
     func renameChord(_ id: String, to name: String) {

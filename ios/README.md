@@ -164,6 +164,11 @@ the fret, move the note to another string at the same pitch (only strings that c
 are offered), or delete it. Press and hold an empty spot on a string to add an open-string note on the nearest beat. The
 edit functions are in `Models/NoteEdits.swift`; every edit marks the note user-edited (RC-20), so it never shows a "?".
 
+Tap a chord name above the tab to see its finger diagram (`Features/Song/ChordDiagramSheet.swift`, US-08, P5-10,
+OQ-06). Guitar shows one common shape for each of the 24 major and minor chords; bass shows where the chord's root is in
+the first five frets (`Models/ChordShapes.swift`). VoiceOver reads a text alternative such as "G major, open position",
+and each bar offers "Show chord" as an action. The sheet has Play from here and Change chord.
+
 Press and hold a chord name above the tab to pick the right chord (`Features/Song/ChordPickerSheet.swift`, US-11). VoiceOver
 offers the same as a "Change chord" action on each bar. The list is every major and minor chord, the only names the tab
 format allows (`pipeline/rc20.schema.json`); `Models/ChordEdits.swift` renames the chord and marks it user-edited.
