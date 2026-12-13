@@ -47,6 +47,9 @@ final class SongPlayer {
     /// True while the user has scrolled away and the tab is not following.
     var followPaused = false
 
+    /// Counts the times song time leapt between two refreshes while playing (a tap to jump, a loop starting over), so
+    /// the tab can bring the playhead back with one scroll instead of following it smoothly (#184).
+    private(set) var leaps = 0
     /// Counts jumps made with the slider, so the tab can scroll to where it landed.
     private(set) var jumps = 0
     private var resumeAfterScrub = false
@@ -159,7 +162,10 @@ final class SongPlayer {
     /// Reads the clock. The view calls this once per screen refresh while playing, and after anything that moves it.
     func tick() {
         guard let engine else { return }
+        let previous = time
         time = engine.currentSongTime()
+        // Between two refreshes playing moves song time a few hundredths of a second forward; more is a leap.
+        if engine.isPlaying, time < previous - 0.05 || time > previous + 0.5 { leaps += 1 }
         let row = layout.rowIndex(at: time)
         if row != activeRow { activeRow = row }
     }

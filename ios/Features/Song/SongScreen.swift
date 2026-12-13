@@ -12,6 +12,8 @@ struct SongScreen: View {
     @State private var rowFrames: [String: CGRect] = [:]
     /// True while an animated scroll brings the playhead back into view; the follower waits for it to finish.
     @State private var catchingUp = false
+    /// Which catch-up scroll is the latest, so an earlier one finishing doesn't end it.
+    @State private var catchUp = 0
     private static let rowSpacing: CGFloat = 18
 
     init(song: Song, editor: TabEditor) {
@@ -24,11 +26,10 @@ struct SongScreen: View {
         ScrollViewReader { scroll in
             tab(scroll: scroll)
                 .onUserScroll { if player.isPlaying { player.followPaused = true } }
-                .onChange(of: player.activeRow) { old, new in
-                    // Moving on to the next row is the follower's job; anything else (a loop starting over, a jump
-                    // while playing) brings the playhead back with one scroll. Reduce Motion moves a row at a time.
-                    if reduceMotion || new != old + 1 { follow(scroll) }
-                }
+                // Reduce Motion moves the tab a row at a time; otherwise `PlayheadFollower` moves it with the song.
+                .onChange(of: player.activeRow) { if reduceMotion { follow(scroll) } }
+                // A tap to jump or a loop starting over brings the playhead back with one scroll.
+                .onChange(of: player.leaps) { follow(scroll) }
                 .onChange(of: player.followPaused) { follow(scroll) }
                 .onChange(of: player.jumps) { scrollToPlayhead(scroll) }
                 .onChange(of: player.isPlaying) {
@@ -194,9 +195,12 @@ struct SongScreen: View {
             return
         }
         catchingUp = true
+        catchUp += 1
+        let this = catchUp
         withAnimation(.easeInOut(duration: 0.35)) {
             scroll.scrollTo(target, anchor: PlayheadFollower.anchor)
         } completion: {
+            guard this == catchUp else { return }
             catchingUp = false
             // A row far away is laid out once scrolled to; one more scroll puts it where the follower keeps it.
             if target != PlayheadFollower.markerID, retry { scrollToPlayhead(scroll, retry: false) }
