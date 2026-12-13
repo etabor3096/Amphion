@@ -33,8 +33,8 @@ struct ChordPickerSheet: View {
             VStack(alignment: .leading, spacing: 22) {
                 summary(chord: chord)
                 if chord.isUnsure { unsure }
-                options("Major", names: ChordNames.major, chord: chord)
-                options("Minor", names: ChordNames.minor, chord: chord)
+                options(String(localized: "Major"), names: ChordNames.major, chord: chord)
+                options(String(localized: "Minor"), names: ChordNames.minor, chord: chord)
             }
             .padding(20)
         }
@@ -110,6 +110,7 @@ struct ChordPickerSheet: View {
     }
 
     private func position(of chord: TabChord) -> String {
-        player.layout.bar(at: chord.startTime).number.map { "Bar \($0)" } ?? "Before the first bar"
+        player.layout.bar(at: chord.startTime).number.map { String(localized: "Bar \($0)") }
+            ?? String(localized: "Before the first bar")
     }
 }

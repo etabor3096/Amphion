@@ -100,7 +100,7 @@ struct NoteEditorSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Fret").amphionType(.label).accessibilityAddTraits(.isHeader)
             HStack(spacing: 0) {
-                stepButton("minus", label: "One fret lower", enabled: fret > 0, identifier: "fret-lower") {
+                stepButton("minus", label: String(localized: "One fret lower"), enabled: fret > 0, identifier: "fret-lower") {
                     player.edit { edits, data in edits.setFret(fret - 1, of: note.id, in: &data) }
                 }
                 Text("\(fret)")
@@ -109,7 +109,7 @@ struct NoteEditorSheet: View {
                     .accessibilityLabel("Fret \(fret)")
                     .accessibilityIdentifier("fret-value")
                 stepButton(
-                    "plus", label: "One fret higher", enabled: fret < Instrument.maxFret, identifier: "fret-higher"
+                    "plus", label: String(localized: "One fret higher"), enabled: fret < Instrument.maxFret, identifier: "fret-higher"
                 ) {
                     player.edit { edits, data in edits.setFret(fret + 1, of: note.id, in: &data) }
                 }
@@ -148,7 +148,7 @@ struct NoteEditorSheet: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(label(option.string)) string").amphionType(.label)
-                            Text(option.blocked?.reason ?? "Fret \(option.fret)")
+                            Text(option.blocked?.reason ?? String(localized: "Fret \(option.fret)"))
                                 .amphionType(.caption)
                                 .foregroundStyle(ColorToken.muted.color)
                         }
@@ -161,8 +161,8 @@ struct NoteEditorSheet: View {
                     .disabled(option.blocked != nil)
                     .opacity(option.blocked == nil ? 1 : 0.5)
                     .accessibilityLabel(
-                        option.blocked.map { "\(spoken(option.string)) string: \($0.reason)" }
-                            ?? "Move to \(spoken(option.string)) string, fret \(option.fret)")
+                        option.blocked.map { String(localized: "\(spoken(option.string)) string: \($0.reason)") }
+                            ?? String(localized: "Move to \(spoken(option.string)) string, fret \(option.fret)"))
                     .accessibilityIdentifier("move-to-string-\(option.string)")
                 }
             }
@@ -173,8 +173,9 @@ struct NoteEditorSheet: View {
     private func spoken(_ string: Int) -> String { player.instrument.stringNames[string - 1] }
 
     private func position(of note: TabNote) -> String {
-        let bar = player.layout.bar(at: note.startTime).number.map { "Bar \($0) · " } ?? ""
-        return "\(bar)note \(Self.pitchName(note.pitch))"
+        let pitch = Self.pitchName(note.pitch)
+        return player.layout.bar(at: note.startTime).number.map { String(localized: "Bar \($0) · note \(pitch)") }
+            ?? String(localized: "note \(pitch)")
     }
 
     static func pitchName(_ pitch: Int) -> String {

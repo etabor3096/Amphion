@@ -67,7 +67,7 @@ struct RecordScreen: View {
     private var explainer: some View {
         Group {
             iconTile("mic.fill")
-            heading(eyebrow: "Microphone", title: "Record only when you choose")
+            heading(eyebrow: String(localized: "Microphone"), title: String(localized: "Record only when you choose"))
             Text("Amphion uses your microphone only while you're recording a song. It never listens in the background.")
                 .amphionType(.bodyLarge)
                 .foregroundStyle(ColorToken.muted.color)
@@ -86,7 +86,7 @@ struct RecordScreen: View {
     private var microphoneOff: some View {
         Group {
             iconTile("mic.slash.fill")
-            heading(eyebrow: "Record", title: "Microphone is off")
+            heading(eyebrow: String(localized: "Record"), title: String(localized: "Microphone is off"))
             Text("Turn on microphone access in iPhone Settings when you're ready to record.")
                 .amphionType(.bodyLarge)
                 .foregroundStyle(ColorToken.muted.color)
@@ -104,7 +104,9 @@ struct RecordScreen: View {
 
     private var recorder: some View {
         Group {
-            heading(eyebrow: "Record", title: model.isRecording ? "Listening…" : "Ready to record")
+            heading(
+                eyebrow: String(localized: "Record"),
+                title: model.isRecording ? String(localized: "Listening…") : String(localized: "Ready to record"))
             Label("The mic only listens while you're recording.", systemImage: "lock")
                 .amphionType(.body)
                 .foregroundStyle(ColorToken.muted.color)
@@ -134,7 +136,7 @@ struct RecordScreen: View {
 
     private var saving: some View {
         Group {
-            heading(eyebrow: "Record", title: "Saving…")
+            heading(eyebrow: String(localized: "Record"), title: String(localized: "Saving…"))
             ProgressView()
                 .accessibilityLabel("Saving your recording")
         }
@@ -142,7 +144,7 @@ struct RecordScreen: View {
 
     private func recorded(_ audio: StoredAudio) -> some View {
         Group {
-            heading(eyebrow: "Record", title: "Recording done")
+            heading(eyebrow: String(localized: "Record"), title: String(localized: "Recording done"))
             if let notice = model.notice {
                 Notice(text: notice)
             }
@@ -164,7 +166,7 @@ struct RecordScreen: View {
     private var failed: some View {
         Group {
             iconTile("exclamationmark.triangle.fill")
-            heading(eyebrow: "Record", title: "Couldn't record")
+            heading(eyebrow: String(localized: "Record"), title: String(localized: "Couldn't record"))
             if let notice = model.notice {
                 Text(notice)
                     .amphionType(.bodyLarge)
@@ -254,9 +256,11 @@ struct RecordScreen: View {
     private func announce(_ step: RecordingModel.Step) {
         let message: String? =
             switch step {
-            case .recording: "Recording started"
-            case .recorded(let audio): "\(model.notice ?? "Recording stopped.") \(SongLength.text(audio.duration))."
-            case .microphoneOff: "Microphone is off"
+            case .recording: String(localized: "Recording started")
+            case .recorded(let audio):
+                String(
+                    localized: "\(model.notice ?? String(localized: "Recording stopped.")) \(SongLength.text(audio.duration)).")
+            case .microphoneOff: String(localized: "Microphone is off")
             case .failed: model.notice
             default: nil
             }

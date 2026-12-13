@@ -14,7 +14,7 @@ final class TabEditor {
     @ObservationIgnored private let write: @MainActor ([ChunkEdit], Int) -> Void
 
     /// `write` stores the changed chunks. It is called once per edit or undo, with the chunks that changed and the tab's
-    /// new `flaggedCount`, so the Library card's "to check" count stays the same as the Song screen's markers.
+    /// new `flaggedCount`, so the Library card's "notes to check" count stays the same as the Song screen's markers.
     init(_ tab: StoredTab, write: @escaping @MainActor (_ edits: [ChunkEdit], _ flaggedCount: Int) -> Void) {
         data = tab.data
         chunking = tab.chunking

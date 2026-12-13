@@ -14,19 +14,19 @@ enum LegalPage: String, CaseIterable, Identifiable, Hashable {
     }
 
     /// Shown at the top of both pages until OD-07 is decided.
-    static let draftNotice = "Draft: this text is not final yet and may change before Amphion's release."
+    static let draftNotice = String(localized: "Draft: this text is not final yet and may change before Amphion's release.")
 
     var title: String {
         switch self {
-        case .terms: "Terms of Use"
-        case .privacy: "Privacy Policy"
+        case .terms: String(localized: "Terms of Use")
+        case .privacy: String(localized: "Privacy Policy")
         }
     }
 
     var intro: String {
         switch self {
-        case .terms: "The rules for using Amphion, in plain words."
-        case .privacy: "What Amphion keeps, and what it doesn't."
+        case .terms: String(localized: "The rules for using Amphion, in plain words.")
+        case .privacy: String(localized: "What Amphion keeps, and what it doesn't.")
         }
     }
 
@@ -34,42 +34,65 @@ enum LegalPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .terms: [
             Section(
-                heading: "Use audio you have the right to use",
-                body: "You must have the right to use any audio you record or upload to Amphion. That means songs you "
-                    + "wrote or played yourself, or recordings you have permission to use."),
+                heading: String(localized: "Use audio you have the right to use"),
+                body: String(
+                    localized: """
+                        You must have the right to use any audio you record or upload to Amphion. That means songs you \
+                        wrote or played yourself, or recordings you have permission to use.
+                        """)),
             Section(
-                heading: "Your tabs are just for you",
-                body: "The tabs you make are private to your account. Amphion has no way to share or publish them."),
+                heading: String(localized: "Your tabs are just for you"),
+                body: String(
+                    localized: """
+                        The tabs you make are private to your account. Amphion has no way to share or publish them.
+                        """)),
             Section(
-                heading: "Tabs are a best guess",
-                body: "Amphion listens closely, but it can get notes wrong. A ? marks a note Amphion isn't sure about. "
-                    + "Check those by ear and fix them if you need to."),
+                heading: String(localized: "Tabs are a best guess"),
+                body: String(
+                    localized: """
+                        Amphion listens closely, but it can get notes wrong. A ? marks a note Amphion isn't sure about. \
+                        Check those by ear and fix them if you need to.
+                        """)),
             Section(
-                heading: "Your account",
-                body: "Keep your sign-in details to yourself. You can delete your account at any time in Settings > "
-                    + "Account."),
+                heading: String(localized: "Your account"),
+                body: String(
+                    localized: """
+                        Keep your sign-in details to yourself. You can delete your account at any time in Settings > \
+                        Account.
+                        """)),
         ]
         case .privacy: [
             Section(
-                heading: "Your song audio",
-                body: "When you make a tab, your audio is sent to Amphion only so it can work out the notes. As soon as "
-                    + "that's done, or if it fails, the audio is deleted from our servers. The guitar and bass parts "
-                    + "Amphion picks out of it are never saved either. The copy on your iPhone stays there so you can "
-                    + "play the song back."),
+                heading: String(localized: "Your song audio"),
+                body: String(
+                    localized: """
+                        When you make a tab, your audio is sent to Amphion only so it can work out the notes. As soon as \
+                        that's done, or if it fails, the audio is deleted from our servers. The guitar and bass parts \
+                        Amphion picks out of it are never saved either. The copy on your iPhone stays there so you can \
+                        play the song back.
+                        """)),
             Section(
-                heading: "What we keep",
-                body: "We keep only your tab results: the notes with their string and fret, the beats, chord names, "
-                    + "song details such as name and artist, and any edits you make. If you pick your own photo as a "
-                    + "song's artwork, we keep that too, so it shows on every iPhone you sign in on."),
+                heading: String(localized: "What we keep"),
+                body: String(
+                    localized: """
+                        We keep only your tab results: the notes with their string and fret, the beats, chord names, song \
+                        details such as name and artist, and any edits you make. If you pick your own photo as a song's \
+                        artwork, we keep that too, so it shows on every iPhone you sign in on.
+                        """)),
             Section(
-                heading: "Private to you",
-                body: "Your library is private. Nobody else can see your songs or tabs, and Amphion has no sharing "
-                    + "features."),
+                heading: String(localized: "Private to you"),
+                body: String(
+                    localized: """
+                        Your library is private. Nobody else can see your songs or tabs, and Amphion has no sharing \
+                        features.
+                        """)),
             Section(
-                heading: "Your microphone",
-                body: "Amphion uses your microphone only while you're recording: from when you tap Record until you "
-                    + "tap Stop or reach the \(SongLength.text(SongLength.limit)) limit. It never listens in the "
-                    + "background."),
+                heading: String(localized: "Your microphone"),
+                body: String(
+                    localized: """
+                        Amphion uses your microphone only while you're recording: from when you tap Record until you tap \
+                        Stop or reach the \(SongLength.text(SongLength.limit)) limit. It never listens in the background.
+                        """)),
         ]
         }
     }

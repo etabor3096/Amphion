@@ -39,7 +39,8 @@ final class AddSongModel {
     var message: String? {
         switch outcome {
         case nil, .checking: nil
-        case .added: imported.map { "\($0.name) (\(SongLength.text($0.audio.duration))) is saved on this iPhone." }
+        case .added:
+            imported.map { String(localized: "\($0.name) (\(SongLength.text($0.audio.duration))) is saved on this iPhone.") }
         case .rejected(let error): error.message
         }
     }
@@ -76,7 +77,7 @@ final class AddSongModel {
         if let previous = imported, previous.audio.songID != audio.songID {
             try? await makeStore().delete(songID: previous.audio.songID)
         }
-        imported = ImportedSong(name: "Recording", audio: audio, isRecording: true)
+        imported = ImportedSong(name: String(localized: "Recording"), audio: audio, isRecording: true)
         outcome = .added
     }
 

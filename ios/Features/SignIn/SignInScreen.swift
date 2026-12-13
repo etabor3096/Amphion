@@ -56,19 +56,19 @@ struct SignInScreen: View {
 
     private var title: String {
         switch step {
-        case .signIn: "Welcome back"
-        case .createAccount: "Create your account"
-        case .forgotPassword: "Reset your password"
-        case .resetSent: "Check your inbox"
+        case .signIn: String(localized: "Welcome back")
+        case .createAccount: String(localized: "Create your account")
+        case .forgotPassword: String(localized: "Reset your password")
+        case .resetSent: String(localized: "Check your inbox")
         }
     }
 
     private var subtitle: String {
         switch step {
-        case .signIn: "Sign in to keep learning songs by ear, one note at a time."
-        case .createAccount: "Save every song you transcribe to your own library."
-        case .forgotPassword: "Enter the email you use for Amphion."
-        case .resetSent: "Check your inbox for a reset link."
+        case .signIn: String(localized: "Sign in to keep learning songs by ear, one note at a time.")
+        case .createAccount: String(localized: "Save every song you turn into a tab to your own library.")
+        case .forgotPassword: String(localized: "Enter the email you use for Amphion.")
+        case .resetSent: String(localized: "Check your inbox for a reset link.")
         }
     }
 
@@ -101,14 +101,17 @@ struct SignInScreen: View {
                     .foregroundStyle(ColorToken.primary.color)
                     .accessibilityIdentifier("forgot-password")
             }
-            passwordBox(prompt: "Enter your password", isNew: false)
+            passwordBox(prompt: String(localized: "Enter your password"), isNew: false)
         }
         emailFailureText
         Button("Continue") { submit() }
             .buttonStyle(PrimaryButtonStyle())
             .disabled(email.isEmpty || password.isEmpty || session.isWorking)
             .accessibilityIdentifier("sign-in")
-        switchLine("New to Amphion?", action: "Create an account", identifier: "show-create-account") {
+        switchLine(
+            String(localized: "New to Amphion?"), action: String(localized: "Create an account"),
+            identifier: "show-create-account"
+        ) {
             go(to: .createAccount)
         }
     }
@@ -116,7 +119,7 @@ struct SignInScreen: View {
     @ViewBuilder
     private var createAccountFields: some View {
         googleButton
-        labeled("Display name") {
+        labeled(String(localized: "Display name")) {
             box(TextField("What should we call you?", text: $displayName), field: .displayName)
                 .textContentType(.nickname)
                 .textInputAutocapitalization(.words)
@@ -124,12 +127,12 @@ struct SignInScreen: View {
                 .accessibilityIdentifier("display-name")
         }
         emailField
-        labeled("Password") {
-            passwordBox(prompt: "Create a password", isNew: true)
+        labeled(String(localized: "Password")) {
+            passwordBox(prompt: String(localized: "Create a password"), isNew: true)
         }
         VStack(alignment: .leading, spacing: 4) {
-            rule("At least 8 characters", met: PasswordRules.isLongEnough(password))
-            rule("Includes a number", met: PasswordRules.hasNumber(password))
+            rule(String(localized: "At least 8 characters"), met: PasswordRules.isLongEnough(password))
+            rule(String(localized: "Includes a number"), met: PasswordRules.hasNumber(password))
         }
         emailFailureText
         Button("Create account") { submit() }
@@ -139,7 +142,9 @@ struct SignInScreen: View {
         Text("By creating an account, you agree to Amphion's **Terms of Use**.")
             .amphionType(.caption)
             .foregroundStyle(ColorToken.muted.color)
-        switchLine("Already have an account?", action: "Sign in", identifier: "show-sign-in") {
+        switchLine(
+            String(localized: "Already have an account?"), action: String(localized: "Sign in"), identifier: "show-sign-in"
+        ) {
             go(to: .signIn)
         }
     }
@@ -205,7 +210,7 @@ struct SignInScreen: View {
     }
 
     private var emailField: some View {
-        labeled("Email") {
+        labeled(String(localized: "Email")) {
             box(TextField("you@example.com", text: $email), field: .email)
                 .textContentType(.username)
                 .keyboardType(.emailAddress)

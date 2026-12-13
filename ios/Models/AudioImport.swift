@@ -57,14 +57,14 @@ enum AudioImportError: Error, Equatable {
     var message: String {
         switch self {
         case .unsupportedType:
-            return "Amphion can't open this file. Try an MP3, M4A, or WAV up to 4:05."
+            return String(localized: "Amphion can't open this file. Try an MP3, M4A, or WAV up to 4:05.")
         case .tooLong(let duration):
             // A rejected song is over the limit, so it is never shown as 4:05.
             let shown = SongLength.text(max(duration, SongLength.limit + 1))
-            return "This song is \(shown). Amphion can take songs up to 4:05 right now. "
-                + "Choose a shorter MP3, M4A, or WAV."
+            return String(
+                localized: "This song is \(shown). Amphion can take songs up to 4:05 right now. Choose a shorter MP3, M4A, or WAV.")
         case .couldNotAdd:
-            return "Amphion couldn't add this file. Try choosing it again."
+            return String(localized: "Amphion couldn't add this file. Try choosing it again.")
         }
     }
 }

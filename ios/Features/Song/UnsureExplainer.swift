@@ -46,9 +46,9 @@ struct UnsureExplainer: View {
     /// The word for what is marked: notes in the tab shown, chord names, or both.
     static func thing(notes: Bool, chords: Bool) -> String {
         switch (notes, chords) {
-        case (true, true): "note or chord"
-        case (false, true): "chord"
-        default: "note"
+        case (true, true): String(localized: "note or chord")
+        case (false, true): String(localized: "chord")
+        default: String(localized: "note")
         }
     }
 }

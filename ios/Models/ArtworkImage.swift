@@ -14,9 +14,9 @@ enum ArtworkRejection: Error, Equatable, Sendable {
 
     var message: String {
         switch self {
-        case .unsupported: "Amphion can't use this kind of picture. Choose a JPEG, PNG or HEIC photo."
-        case .tooLarge: "This photo is over \(ArtworkImage.maxSourceMegabytes) MB, which is too big to use. Choose a smaller photo."
-        case .unreadable: "Amphion couldn't open this photo. Try a different one."
+        case .unsupported: String(localized: "Amphion can't use this kind of picture. Choose a JPEG, PNG or HEIC photo.")
+        case .tooLarge: String(localized: "This photo is over \(ArtworkImage.maxSourceMegabytes) MB, which is too big to use. Choose a smaller photo.")
+        case .unreadable: String(localized: "Amphion couldn't open this photo. Try a different one.")
         }
     }
 }

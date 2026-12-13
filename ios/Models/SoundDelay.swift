@@ -13,6 +13,6 @@ enum SoundDelay {
 
     static func label(_ milliseconds: Double) -> String {
         let value = Int(milliseconds.rounded())
-        return value == 0 ? "0 ms" : String(format: "%+d ms", value)
+        return value > 0 ? String(localized: "+\(value) ms") : String(localized: "\(value) ms")
     }
 }

@@ -31,7 +31,7 @@ extension TabNote {
 
 extension TabData {
     /// How many notes (guitar and bass) and chords show a "?": the song's `flaggedCount`, counted the way the service
-    /// counts it (`pipeline/function/results.py`, `flagged_count`). The Library card shows it as "N to check" (US-10).
+    /// counts it (`pipeline/function/results.py`, `flagged_count`). The Library card shows it as "N notes to check" (US-10).
     var flaggedCount: Int {
         let notes = (guitar?.notes ?? []) + (bass?.notes ?? [])
         return notes.count(where: \.isUnsure) + chords.count(where: \.isUnsure)
@@ -45,9 +45,9 @@ struct StringOption: Equatable, Identifiable {
 
         var reason: String {
             switch self {
-            case .tooLow: "Too low for this string"
-            case .tooHigh: "Too high for this string"
-            case .busy: "Another note is playing on it"
+            case .tooLow: String(localized: "Too low for this string")
+            case .tooHigh: String(localized: "Too high for this string")
+            case .busy: String(localized: "Another note is playing on it")
             }
         }
     }

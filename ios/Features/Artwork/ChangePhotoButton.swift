@@ -153,9 +153,9 @@ private enum ArtworkProblem {
 
     var title: String {
         switch self {
-        case .rejected: "Can't use this photo"
-        case .camera: "Can't open the camera"
-        case .notSaved: "Photo not saved"
+        case .rejected: String(localized: "Can't use this photo")
+        case .camera: String(localized: "Can't open the camera")
+        case .notSaved: String(localized: "Photo not saved")
         }
     }
 
@@ -164,7 +164,7 @@ private enum ArtworkProblem {
         case .rejected(let rejection): rejection.message
         case .camera(let message): message
         case .notSaved:
-            "Amphion couldn't save the new photo, so the song keeps its old picture. Check your connection and try again."
+            String(localized: "Amphion couldn't save the new photo, so the song keeps its old picture. Check your connection and try again.")
         }
     }
 }

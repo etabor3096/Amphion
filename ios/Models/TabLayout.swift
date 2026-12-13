@@ -192,40 +192,48 @@ struct TabLayout: Equatable, Sendable {
     /// What VoiceOver reads for one bar (RC-12), for example "Bar 3. Chord G. Beat 1: A string, fret 2." A note or
     /// chord with a "?" marker adds "not sure" (US-10), for example "Chord G, not sure".
     func spokenText(for bar: TabBar, in row: TabRow, instrument: Instrument, beatsPerBar: Int?) -> String {
-        var parts = [bar.number.map { "Bar \($0)" } ?? "Between bars"]
+        var parts = [bar.number.map { String(localized: "Bar \($0)") } ?? String(localized: "Between bars")]
         let chords = row.chords.filter { $0.startTime >= bar.start && $0.startTime < bar.end }
-        parts += chords.map { "Chord \(Self.spoken(chord: $0.name))\($0.isUnsure ? Self.unsure : "")" }
+        parts += chords.map {
+            String(localized: "Chord \(Self.spoken(chord: $0.name))") + ($0.isUnsure ? Self.unsure : "")
+        }
         let columns = row.columns.filter { $0.time >= bar.start && $0.time < bar.end }
         for column in columns {
             let notes = column.notes
                 .sorted { ($0.string ?? 0) > ($1.string ?? 0) }
                 .compactMap { note -> String? in
                     guard let string = note.string, let fret = note.fret else { return nil }
-                    let position = fret == 0 ? "open" : "fret \(fret)"
-                    return "\(instrument.stringNames[string - 1]) string, \(position)\(note.isUnsure ? Self.unsure : "")"
+                    let position = fret == 0 ? String(localized: "open") : String(localized: "fret \(fret)")
+                    let name = instrument.stringNames[string - 1]
+                    return String(localized: "\(name) string, \(position)") + (note.isUnsure ? Self.unsure : "")
                 }
-                .joined(separator: " and ")
+                .joined(separator: String(localized: " and "))
             if let beatsPerBar, bar.number != nil {
                 let beats = (column.time - bar.start) / (bar.end - bar.start) * Double(beatsPerBar)
                 // Rounded to the nearest eighth note, as a player would count it.
                 let halves = min(Int((beats * 2).rounded()), beatsPerBar * 2 - 1)
-                parts.append("Beat \(halves / 2 + 1)\(halves % 2 == 1 ? " and" : ""): \(notes)")
+                let beat = halves / 2 + 1
+                parts.append(
+                    halves % 2 == 1
+                        ? String(localized: "Beat \(beat) and: \(notes)") : String(localized: "Beat \(beat): \(notes)"))
             } else {
                 parts.append(notes)
             }
         }
-        if columns.isEmpty { parts.append("No notes") }
+        if columns.isEmpty { parts.append(String(localized: "No notes")) }
         return parts.joined(separator: ". ") + "."
     }
 
     /// Added to a note or chord VoiceOver reads when it has a "?" marker.
-    static let unsure = ", not sure"
+    static var unsure: String { String(localized: ", not sure") }
 
     /// A chord name as VoiceOver should say it, for example "C sharp minor".
     static func spoken(chord name: String) -> String {
-        var spoken = name.hasSuffix("m") ? String(name.dropLast()) + " minor" : name
-        spoken = spoken.replacingOccurrences(of: "#", with: " sharp")
-        if spoken.dropFirst().first == "b" { spoken = String(spoken.prefix(1)) + " flat" + spoken.dropFirst(2) }
+        var spoken = name.hasSuffix("m") ? String(name.dropLast()) + String(localized: " minor") : name
+        spoken = spoken.replacingOccurrences(of: "#", with: String(localized: " sharp"))
+        if spoken.dropFirst().first == "b" {
+            spoken = String(spoken.prefix(1)) + String(localized: " flat") + spoken.dropFirst(2)
+        }
         return spoken
     }
 }
