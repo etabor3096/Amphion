@@ -74,3 +74,64 @@ extension UIColor {
         )
     }
 }
+
+/// Shades of the demo's orange and status colors that keep text readable (RC-12, P8-01). Text needs a contrast of at
+/// least 4.5:1 with what is behind it. The demo's orange on cream reaches about 3.4:1, and white on either look's orange
+/// less, so text in these colors, and fills behind white text, use these shades. Lines, tints and large shapes keep the
+/// demo's colors. The orange text also stays readable on the gray glass of system bar buttons, which tint with it.
+/// `DesignSystemTests` checks every pair.
+enum ReadableColor: CaseIterable, Sendable {
+    /// Orange text on the background or a surface.
+    case primary
+    /// Orange behind white text or symbols, such as the main buttons.
+    case primaryFill
+    /// Error text.
+    case error
+    /// Warning text, and the fill behind a white "?".
+    case warning
+    case warningFill
+    /// Success text.
+    case success
+
+    var light: UInt32 {
+        switch self {
+        case .primary, .primaryFill: 0xA8400C
+        case .error: 0xB23A2F
+        case .warning, .warningFill: 0x8F520D
+        case .success: 0x276B4E
+        }
+    }
+
+    var dark: UInt32 {
+        switch self {
+        case .primary: 0xFF9A5C
+        case .primaryFill: 0xA8400C
+        case .error: ColorToken.error.dark
+        case .warning: ColorToken.warning.dark
+        case .warningFill: 0x8F520D
+        case .success: ColorToken.success.dark
+        }
+    }
+
+    var uiColor: UIColor {
+        let (light, dark) = (light, dark)
+        return UIColor { traits in
+            UIColor(rgb: traits.userInterfaceStyle == .dark ? dark : light)
+        }
+    }
+
+    var color: Color { Color(uiColor: uiColor) }
+
+    /// The WCAG contrast ratio between two colors, from 1 to 21.
+    static func contrast(_ first: UInt32, _ second: UInt32) -> Double {
+        func luminance(_ rgb: UInt32) -> Double {
+            func channel(_ shift: UInt32) -> Double {
+                let value = Double((rgb >> shift) & 0xFF) / 255
+                return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+        }
+        let (a, b) = (luminance(first), luminance(second))
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+}
