@@ -7,7 +7,17 @@ import os
 
 import pytest
 
-from results import BARS_PER_CHUNK, MAX_CHUNK_BYTES, SECONDS_PER_CHUNK, ChunkTooLarge, document_size, join, split
+from results import (
+    BARS_PER_CHUNK,
+    MAX_CHUNK_BYTES,
+    SECONDS_PER_CHUNK,
+    ChunkTooLarge,
+    document_size,
+    flagged_count,
+    join,
+    load_thresholds,
+    split,
+)
 
 SAMPLE = os.path.join(os.path.dirname(__file__), "..", "..", "..", "ios", "Services", "Sample", "sample-song.json")
 
@@ -98,7 +108,47 @@ def test_the_ready_record_has_the_details_and_counts_with_unknowns_kept():
     assert record == {
         "status": "ready", "schemaVersion": 1, "key": None, "bpm": document["bpm"], "tuningOffsetCents": None,
         "beatsPerBar": document["beatsPerBar"], "chunkCount": 1, "parts": ["guitar", "bass"],
+        "flaggedCount": flagged_count(document, load_thresholds()),
     }
+
+
+def test_the_thresholds_come_from_the_pipeline_config():
+    config_path = os.path.join(os.path.dirname(__file__), "..", "..", "confidence.json")
+    with open(config_path) as f:
+        config = json.load(f)
+    assert load_thresholds() == {"note": config["noteThreshold"], "chord": config["chordThreshold"]}
+
+
+def test_flagged_count_counts_notes_and_chords_below_their_thresholds():
+    document = sample()
+    thresholds = {"note": 0.5, "chord": 0.7}
+    notes = document["guitar"]["notes"] + document["bass"]["notes"]
+    for i, note in enumerate(notes):
+        note["confidence"], note["edited"] = [0.2, 0.5, 0.9][i % 3], False
+    for i, chord in enumerate(document["chords"]):
+        chord["confidence"], chord["edited"] = [0.6, 0.7, None][i % 3], False
+    low_notes = sum(1 for i in range(len(notes)) if i % 3 == 0)  # 0.5 is at the threshold, not below it
+    low_chords = sum(1 for i in range(len(document["chords"])) if i % 3 == 0)  # a chord with no score is never flagged
+    assert flagged_count(document, thresholds) == low_notes + low_chords
+    assert split(document, thresholds)[1]["flaggedCount"] == low_notes + low_chords
+
+
+def test_edited_notes_and_chords_are_never_counted_as_flagged():
+    document = sample()
+    for note in document["guitar"]["notes"] + document["bass"]["notes"]:
+        note["confidence"], note["edited"] = 0.1, True
+    for chord in document["chords"]:
+        chord["confidence"], chord["edited"] = 0.1, True
+    assert flagged_count(document, {"note": 0.5, "chord": 0.5}) == 0
+
+
+def test_a_part_that_was_not_found_adds_no_flags():
+    document = sample()
+    document["bass"] = None
+    document["chords"] = []
+    for note in document["guitar"]["notes"]:
+        note["confidence"], note["edited"] = 0.1, False
+    assert flagged_count(document, {"note": 0.5, "chord": 0.5}) == len(document["guitar"]["notes"])
 
 
 def test_an_oversized_chunk_fails_the_job_instead_of_being_written():

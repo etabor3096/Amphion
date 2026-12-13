@@ -15,12 +15,17 @@ Order (ARCHITECTURE.md A5, RC-09): every chunk is written in one batch, which Fi
 all. Only then is the record set to `ready`, in a transaction that checks it is still `processing`, with the key, tempo,
 tuning and the counts the app needs to know it has every chunk. A song deleted meanwhile gets its chunks removed again.
 
+The same update sets `flaggedCount`: how many notes and chords are below their low-confidence threshold (P6-01, OQ-01).
+The thresholds are read from `confidence.json` (`pipeline/confidence.json`, copied next to this file in the container).
+
 This module needs no Google library to split and join; `FirestoreResults` is the one class that talks to Firestore.
 """
 from __future__ import annotations
 
 import bisect
+import json
 import logging
+from pathlib import Path
 
 log = logging.getLogger("amphion.results")
 
@@ -30,6 +35,37 @@ SECONDS_PER_CHUNK = 30.0  # when the song has no bars
 MAX_CHUNK_BYTES = 500 * 1000  # the Issue's limit, well under Firestore's 1 MiB document limit
 NOTE_PARTS = ("guitar", "bass")
 CHORDS = "chords"
+
+
+_CONFIDENCE_FILE = "confidence.json"
+
+
+def load_thresholds() -> dict[str, float]:
+    """The low-confidence thresholds, `{"note": ..., "chord": ...}`, from `confidence.json`.
+
+    In the container the file sits next to this module; in the repo it is `pipeline/confidence.json`, one folder up.
+    """
+    here = Path(__file__).resolve().parent
+    for folder in (here, here.parent):
+        path = folder / _CONFIDENCE_FILE
+        if path.is_file():
+            config = json.loads(path.read_text())
+            return {"note": float(config["noteThreshold"]), "chord": float(config["chordThreshold"])}
+    raise FileNotFoundError(f"{_CONFIDENCE_FILE} not found next to {__file__} or one folder up")
+
+
+def is_low_confidence(item: dict, threshold: float) -> bool:
+    """A note or chord the app marks "?": below its threshold and not edited or confirmed by the user (RC-20).
+    A chord with no confidence (stored before P6-01) is never marked."""
+    return not item["edited"] and item["confidence"] is not None and item["confidence"] < threshold
+
+
+def flagged_count(document: dict, thresholds: dict[str, float]) -> int:
+    """How many notes (both parts) and chords of an RC-20 document are low-confidence."""
+    notes = [n for p in NOTE_PARTS if document[p] is not None for n in document[p]["notes"]]
+    return sum(is_low_confidence(n, thresholds["note"]) for n in notes) + sum(
+        is_low_confidence(c, thresholds["chord"]) for c in document["chords"]
+    )
 
 
 class ChunkTooLarge(Exception):
@@ -51,8 +87,11 @@ def _index(starts: list[float], time: float) -> int:
     return max(0, bisect.bisect_right(starts, time) - 1)
 
 
-def split(document: dict) -> tuple[dict[str, dict], dict]:
-    """Split an RC-20 document into `{chunk id: fields}` and the fields the record gets when it becomes Ready."""
+def split(document: dict, thresholds: dict[str, float] | None = None) -> tuple[dict[str, dict], dict]:
+    """Split an RC-20 document into `{chunk id: fields}` and the fields the record gets when it becomes Ready.
+
+    `thresholds` defaults to `load_thresholds()`."""
+    thresholds = load_thresholds() if thresholds is None else thresholds
     starts = chunk_starts(document)
     ends = starts[1:] + [float(document["duration"])]
     has_bars = bool(document["downbeats"])
@@ -97,6 +136,7 @@ def split(document: dict) -> tuple[dict[str, dict], dict]:
         "beatsPerBar": document["beatsPerBar"],
         "chunkCount": len(starts),
         "parts": parts,
+        "flaggedCount": flagged_count(document, thresholds),
     }
     return chunks, record
 

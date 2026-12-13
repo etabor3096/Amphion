@@ -77,8 +77,16 @@ types have to accept null before a result loads unchanged. Decisions worth knowi
 - **A missing part is null.** `bass` (or `guitar`) is null when no notes were found in that part. The app then says
   "No bass part found" (US-08). The threshold is "no notes at all" for now; the benchmark may tune it.
 - **Other failures stop the run.** If separation, note detection, beats or chords fail, nothing is written (RC-09).
-- **`confidence` on a note** is Basic Pitch's note amplitude (0 to 1). **On a chord it is null**, because madmom's chord
-  recognizer gives no score. P6-01 (OQ-01) decides how to flag uncertain chords.
+- **`confidence` on a note** is Basic Pitch's note amplitude for a guitar note and pYIN's average voicing probability for
+  a bass note (0 to 1). **On a chord** it is the chord model's own average probability, over the chord's frames, of the
+  chord it named (`chord_posteriors` in `harmony.py`: forward-backward on madmom's chord CRF, so the chord names and times
+  do not change). The schema still allows null for a chord; results made before P6-01 have null there.
+- **Low-confidence flags (P6-01, OQ-01).** `confidence.json` holds the two thresholds: `noteThreshold` (guitar and bass)
+  and `chordThreshold`. A note or chord below its threshold that the user has not edited is marked "?" in the app, and
+  the service counts them into the song's `flaggedCount` when it sets Ready (`function/results.py`). The flags are not
+  stored per note: they follow from `confidence` and the threshold, so the RC-20 format is unchanged (A8). The app keeps
+  the same values in `ios/Models/NoteEdits.swift` (`LowConfidence`); `tests/test_confidence_config.py` fails if they
+  differ. How the values were chosen: `docs/decisions/OQ-01-confidence-thresholds.md`.
 - **Tuning** is librosa's estimate and is only good to about 10 cents.
 - **Chord names** are `E`, `C#m` and so on. madmom's chord model knows only major and minor, and "no chord" stretches
   are left out.

@@ -32,7 +32,7 @@ Elijah's approval (ARCHITECTURE.md rule A8). The service writes it in `pipeline/
 | `createdAt` | server timestamp | app, once, at creation |
 | `status` | `processing`, `ready` or `failed` | app: `processing` at creation and on Retry. Service: the rest |
 | `artworkUpdatedAt` | timestamp or null: set when the song has its own picture | app |
-| `flaggedCount` | notes and chords still marked unsure | service, then app as the user confirms them |
+| `flaggedCount` | integer: notes and chords still marked unsure, that is below their threshold in `pipeline/confidence.json` (P6-01) and not edited | service, with Ready; then app as the user confirms them |
 | `schemaVersion`, `key`, `bpm`, `tuningOffsetCents`, `beatsPerBar` | as in `pipeline/rc20.schema.json`; null is Unknown (RC-11) | service, with Ready |
 | `chunkCount` | integer: how many chunks each stored part has | service, with Ready |
 | `parts` | list of `guitar` and `bass`: the note parts that were found. A part left out is "not found" (US-08) | service, with Ready |
