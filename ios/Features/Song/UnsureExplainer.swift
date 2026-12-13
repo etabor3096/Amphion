@@ -48,7 +48,7 @@ struct UnsureExplainer: View {
         switch (notes, chords) {
         case (true, true): String(localized: "note or chord")
         case (false, true): String(localized: "chord")
-        default: "note"
+        default: String(localized: "note")
         }
     }
 }
