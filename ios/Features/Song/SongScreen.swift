@@ -7,6 +7,12 @@ struct SongScreen: View {
     @State private var pickAfterDiagram: String?
     @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
     @AppStorage(UnsureExplainer.storageKey) private var explainerDismissed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Where each laid-out tab row sits, for the playhead follower.
+    @State private var rowFrames: [String: CGRect] = [:]
+    /// True while an animated scroll brings the playhead back into view; the follower waits for it to finish.
+    @State private var catchingUp = false
+    private static let rowSpacing: CGFloat = 18
 
     init(song: Song, editor: TabEditor) {
         let saved = UserDefaults.standard.string(forKey: Instrument.defaultStorageKey)
@@ -16,9 +22,13 @@ struct SongScreen: View {
 
     var body: some View {
         ScrollViewReader { scroll in
-            tab
+            tab(scroll: scroll)
                 .onUserScroll { if player.isPlaying { player.followPaused = true } }
-                .onChange(of: player.activeRow) { follow(scroll) }
+                .onChange(of: player.activeRow) { old, new in
+                    // Moving on to the next row is the follower's job; anything else (a loop starting over, a jump
+                    // while playing) brings the playhead back with one scroll. Reduce Motion moves a row at a time.
+                    if reduceMotion || new != old + 1 { follow(scroll) }
+                }
                 .onChange(of: player.followPaused) { follow(scroll) }
                 .onChange(of: player.jumps) { scrollToPlayhead(scroll) }
                 .onChange(of: player.isPlaying) {
@@ -66,12 +76,12 @@ struct SongScreen: View {
         .onDisappear { player.close() }
     }
 
-    private var tab: some View {
+    private func tab(scroll: ScrollViewProxy) -> some View {
         let layout = player.layout
         let geometry = TabRowGeometry(layout: layout, instrument: player.instrument, textScale: textScale)
         return ScrollView {
             // Rows are made as they scroll into view, so a long song stays smooth.
-            LazyVStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: Self.rowSpacing) {
                 SongHeader(song: player.song)
                 SongDetailsView(details: SongDetail.all(for: player.data))
                 tabHeading(hasNotes: layout.hasNotes)
@@ -84,10 +94,24 @@ struct SongScreen: View {
                     MissingPart(instrument: player.instrument)
                 }
             }
+            .coordinateSpace(.named(Self.tabSpace))
+            .onPreferenceChange(RowFramesKey.self) { frames in
+                let merged = rowFrames.merging(frames) { $1 }
+                if merged != rowFrames { rowFrames = merged }
+            }
+            .background {
+                PlayheadFollower(
+                    player: player, rowIDs: layout.rows.map { rowID($0.id) }, frames: rowFrames,
+                    rowSpacing: Self.rowSpacing,
+                    isFollowing: player.isPlaying && !player.followPaused && !catchingUp && !reduceMotion,
+                    scroll: scroll)
+            }
             .padding(.horizontal, 16)
             .padding(.vertical, 16)
         }
     }
+
+    private static let tabSpace = "tab-content"
 
     private func card(for row: TabRow, geometry: TabRowGeometry) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14)
@@ -110,6 +134,14 @@ struct SongScreen: View {
             .padding(.vertical, 8)
             .background(ColorToken.surface.color, in: shape)
             .overlay(shape.strokeBorder(ColorToken.border.color))
+            .background {
+                GeometryReader { proxy in
+                    let onScreen = proxy.bounds(of: .scrollView)?.intersects(CGRect(origin: .zero, size: proxy.size))
+                    Color.clear.preference(
+                        key: RowFramesKey.self,
+                        value: onScreen == true ? [rowID(row.id): proxy.frame(in: .named(Self.tabSpace))] : [:])
+                }
+            }
             // A row of one instrument is never reused for the other.
             .id(rowID(row.id))
     }
@@ -144,16 +176,30 @@ struct SongScreen: View {
         "\(player.instrument.rawValue)-\(row)"
     }
 
-    /// Keeps the playhead's row in the upper part of the screen while the song plays.
+    /// Brings the playhead into the upper part of the screen while the song plays. From there `PlayheadFollower` keeps
+    /// it there as the song moves.
     private func follow(_ scroll: ScrollViewProxy) {
         guard player.isPlaying, !player.followPaused else { return }
         scrollToPlayhead(scroll)
     }
 
-    private func scrollToPlayhead(_ scroll: ScrollViewProxy) {
+    /// One scroll to where the playhead is: to its marker when its row has been laid out, otherwise to its row. With
+    /// Reduce Motion it moves without animating.
+    private func scrollToPlayhead(_ scroll: ScrollViewProxy, retry: Bool = true) {
         guard player.layout.hasNotes else { return }
+        let id = rowID(player.activeRow)
+        let target = rowFrames[id] == nil ? id : PlayheadFollower.markerID
+        if reduceMotion {
+            scroll.scrollTo(target, anchor: PlayheadFollower.anchor)
+            return
+        }
+        catchingUp = true
         withAnimation(.easeInOut(duration: 0.35)) {
-            scroll.scrollTo(rowID(player.activeRow), anchor: UnitPoint(x: 0.5, y: 0.22))
+            scroll.scrollTo(target, anchor: PlayheadFollower.anchor)
+        } completion: {
+            catchingUp = false
+            // A row far away is laid out once scrolled to; one more scroll puts it where the follower keeps it.
+            if target != PlayheadFollower.markerID, retry { scrollToPlayhead(scroll, retry: false) }
         }
     }
 

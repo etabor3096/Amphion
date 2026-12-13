@@ -83,6 +83,33 @@ final class SongScreenUITests: XCTestCase {
         snap("song-screen-unknown-key")
     }
 
+    /// #184: while playing, the tab moves a little at a time with the song, not a whole row at once. Skips on a machine
+    /// with no audio output, where the player's clock does not move.
+    func testTheTabScrollsSmoothlyWithThePlayhead() throws {
+        openSample()
+        let play = app.buttons["play-song"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: play)], timeout: 10)
+        play.tap()
+        let elapsed = app.staticTexts["elapsed-time"]
+        let moving = expectation(for: NSPredicate(format: "label >= '0:02'"), evaluatedWith: elapsed)
+        guard XCTWaiter().wait(for: [moving], timeout: 10) == .completed else {
+            throw XCTSkip("This simulator has no audio output")
+        }
+        let row = app.descendants(matching: .any)["tab-row-2"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let rowStep = row.frame.height + 18
+        var positions: [CGFloat] = []
+        for _ in 0..<12 {
+            positions.append(row.frame.minY)
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        let moves = zip(positions, positions.dropFirst()).map { $0 - $1 }
+        XCTAssertTrue(moves.allSatisfy { $0 >= -1 }, "The tab only moves up while playing: \(positions)")
+        XCTAssertGreaterThanOrEqual(moves.filter { $0 > 0.5 }.count, 6, "It keeps moving: \(positions)")
+        XCTAssertLessThan(moves.max() ?? 0, rowStep / 2, "No jump of a whole row: \(positions)")
+    }
+
     /// Skips on a machine with no audio output, where the player's clock does not move.
     func testPlayingMovesTheSongAndFollowsIt() throws {
         openSample()
@@ -109,7 +136,8 @@ final class SongScreenUITests: XCTestCase {
         // By ten seconds the playhead is rows further down, and the tab has scrolled to keep it on screen.
         let later = expectation(for: NSPredicate(format: "label >= '0:11'"), evaluatedWith: elapsed)
         wait(for: [later], timeout: 20)
-        XCTAssertTrue(app.descendants(matching: .any)["tab-row-2"].firstMatch.isHittable, "Auto-follow")
+        let followed = app.descendants(matching: .any)["tab-row-2"].firstMatch
+        XCTAssertTrue(followed.isHittable, "Auto-follow: \(followed.frame) at \(elapsed.label), window \(app.windows.firstMatch.frame)")
         snap("song-screen-following")
 
         tap(play, until: "Play song")

@@ -151,6 +151,14 @@ which the clock takes off. For an A-B loop the rest of the loop and then the loo
 repeats with no gap, and the clock wraps the same way (`PlaybackTimeline`). `PlaybackEngineTests` renders the engine
 offline and checks song time against the samples that come out.
 
+While a song plays, the tab scrolls smoothly with it (`Features/Song/PlayheadFollower.swift`, #184). Each refresh it
+scrolls an invisible marker to the top of the screen. The marker moves down the tab with song time, so the row being
+played starts a row down and reaches the top just as the playhead moves on, with the next row always in view. Rows
+report where they are only while on screen, because the lazy stack lays out rows it is preparing off screen at places
+they won't be drawn. Scrolling by hand pauses following until "Back to playhead" or Play. A jump while playing (a loop
+starting over) brings the playhead back with one animated scroll. With Reduce Motion the tab moves a row at a time
+without animating.
+
 The clock also takes off the delay iOS reports for the current speaker or headphones, plus the user's own adjustment
 (Settings, Sound delay).
 
