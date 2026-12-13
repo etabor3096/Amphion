@@ -181,13 +181,10 @@
     "%lld ms" : {
 
     },
-    "%lld notes or chords to check" : {
+    "%lld notes to check" : {
 
     },
     "%lld on" : {
-
-    },
-    "%lld to check" : {
 
     },
     "%lld%%" : {
@@ -208,7 +205,7 @@
     "/ %@" : {
 
     },
-    "1 note or chord to check" : {
+    "1 note to check" : {
 
     },
     "?" : {

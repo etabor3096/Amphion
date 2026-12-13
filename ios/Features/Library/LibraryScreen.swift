@@ -339,13 +339,14 @@ private struct SongCard: View {
         .accessibilityIdentifier("song-details")
     }
 
-    /// How many notes and chords still show a "?" (US-10), for example "7 to check". The song record keeps only the
-    /// total (`flaggedCount`, `firebase/SCHEMA.md`), so notes and chords are not counted apart. Nothing when there are
-    /// none.
+    /// How many notes and chords still show a "?" (US-10), for example "3 notes to check" (Elijah's wording, 2026-12-12,
+    /// as in POLICY.md). The song record keeps only the total (`flaggedCount`, `firebase/SCHEMA.md`), so a flagged chord
+    /// name counts as one of the notes. Nothing when there are none.
     @ViewBuilder
     private var toCheck: some View {
         if let count = song.flaggedCount, count > 0 {
-            Label("\(count) to check", systemImage: "exclamationmark.triangle")
+            let text = count == 1 ? String(localized: "1 note to check") : String(localized: "\(count) notes to check")
+            Label(text, systemImage: "exclamationmark.triangle")
                 .amphionType(.caption)
                 .foregroundStyle(ColorToken.text.color)
                 .padding(.horizontal, 9)
@@ -354,7 +355,7 @@ private struct SongCard: View {
                 .overlay(Capsule().strokeBorder(ColorToken.warning.color.opacity(0.35)))
                 .padding(.top, 4)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(count == 1 ? "1 note or chord to check" : "\(count) notes or chords to check")
+                .accessibilityLabel(text)
                 .accessibilityIdentifier("song-to-check")
         }
     }

@@ -31,7 +31,7 @@ final class ConfidenceThresholdsTests: XCTestCase {
         XCTAssertFalse(chord.isUnsure)
     }
 
-    // The count the Library card shows as "N to check" (P6-02): the service's `flagged_count`.
+    // The count the Library card shows as "N notes to check" (P6-02): the service's `flagged_count`.
 
     private func note(_ id: String, _ confidence: Double, edited: Bool = false) -> TabNote {
         TabNote(id: id, startTime: 0, duration: 1, string: 1, fret: 0, pitch: 64, confidence: confidence, edited: edited)

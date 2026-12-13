@@ -31,7 +31,7 @@ extension TabNote {
 
 extension TabData {
     /// How many notes (guitar and bass) and chords show a "?": the song's `flaggedCount`, counted the way the service
-    /// counts it (`pipeline/function/results.py`, `flagged_count`). The Library card shows it as "N to check" (US-10).
+    /// counts it (`pipeline/function/results.py`, `flagged_count`). The Library card shows it as "N notes to check" (US-10).
     var flaggedCount: Int {
         let notes = (guitar?.notes ?? []) + (bass?.notes ?? [])
         return notes.count(where: \.isUnsure) + chords.count(where: \.isUnsure)
