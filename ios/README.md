@@ -201,6 +201,48 @@ or undo saves the new count with the edited chunks, so the card matches the Song
 it none, and `-uitest-reset-explainer` shows the explainer again.
 
 
+## Accessibility
+
+P8-01 (RC-12). What VoiceOver reads, how the checks run, and what is still checked by hand.
+
+- **Every control has a VoiceOver label**, and every text uses the type tokens (`DesignSystem/TypeToken.swift`), whose
+  fonts are made relative to a text style, so they follow Dynamic Type. At the accessibility text sizes some layouts
+  change: the Library card and the Song screen header put the artwork above the text, the practice bar takes two
+  lines (the no-audio message moves above the tab), button pairs stack, the chord picker shows three chords a row, and
+  sheets open full height.
+- **The tab reads bar by bar.** Each bar is one VoiceOver element, in reading order, for example "Bar 3. Chord C. Beat 1:
+  A string, fret 3. Beat 1 and: D string, fret 2." (`TabLayout.spokenText`). A note or chord with a "?" adds "not sure".
+  Double-tap plays from the bar. What a press and hold does on the drawn tab is in the bar's actions (swipe up or down):
+  Show chord and Change chord for each chord, Edit note for each note ("Edit note: Beat 2: G string, open"), and Add a
+  note on each string that is free at the start of the bar.
+- **Nothing relies on color alone.** A "?" note or chord has a dotted outline and a "?" badge; the notes playing now are
+  white numbers in filled circles. Chord diagrams have a text alternative ("G major, open position"), and a guitar shape
+  is also written out under the diagram, a string at a time ("A string: fret 2").
+- **Readable colors.** Text and fills behind white text use `ReadableColor` (`DesignSystem/ColorToken.swift`): darker
+  shades of the demo's orange and status colors that reach 4.5:1 in both looks (`DesignSystemTests` checks each pair).
+  Lines, tints and large shapes keep the demo's colors.
+
+`AmphionUITests/AccessibilityAuditUITests.swift` runs Xcode's accessibility audit (`performAccessibilityAudit`, the
+Accessibility Inspector's checks) on every screen the stand-in account reaches: the Library (with songs, empty, a
+folder, search and filter), Add Song, Record and Review, Settings, Account, the Terms and Privacy pages, sign-in (by
+signing the stand-in out), and the Song screen with its note editor, chord picker, chord diagram and Change Photo. It
+runs once in Light at the default text size and once more (`AccessibilityAuditLargestTextUITests`) in Dark at the
+largest text size (`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`). `isAccepted` lists
+the few findings that are not real problems, each with its reason. `TabReadingUITests` reads the sample song's nine
+bars and checks every label. With `TEST_RUNNER_SCREENSHOT_DIR` set, each audited screen is saved as
+`audit-<screen>[-largest-text].png`.
+
+```sh
+xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' test \
+  -only-testing:AmphionUITests/AccessibilityAuditUITests \
+  -only-testing:AmphionUITests/AccessibilityAuditLargestTextUITests -only-testing:AmphionUITests/TabReadingUITests
+```
+
+Still to check by hand on an iPhone with VoiceOver on: swiping through a whole song (the tab loads rows as it
+scrolls, so VoiceOver should move on to the next row by itself), the bar actions (Edit note, Add a note, Show and
+Change chord), playing from a bar while VoiceOver is speaking, the note editor and chord sheets, recording (the timer
+and the Stop button), and the largest text size with real songs longer than the sample.
+
 ## User-facing text and the String Catalog
 
 Every string the app shows or VoiceOver reads is in the String Catalog `App/Localizable.xcstrings` (P8-02), so the
