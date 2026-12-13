@@ -60,26 +60,54 @@ struct TabRowView: View {
             }
         }
         .accessibilityChildren {
-            // VoiceOver reads the tab bar by bar (RC-12).
-            HStack(spacing: 0) {
-                ForEach(row.bars.indices, id: \.self) { index in
-                    Rectangle()
-                        .accessibilityLabel(
-                            layout.spokenText(
-                                for: row.bars[index], in: row, instrument: instrument, beatsPerBar: beatsPerBar)
-                        )
-                        .accessibilityHint("Plays from this bar")
-                        .accessibilityAction { onJump(row.bars[index].start) }
-                        .accessibilityActions {
-                            ForEach(chords(in: row.bars[index])) { chord in
-                                Button("Show chord \(TabLayout.spoken(chord: chord.name))") { onShowChord(chord.id) }
-                                Button("Change chord \(TabLayout.spoken(chord: chord.name))") { onChangeChord(chord.id) }
-                            }
-                        }
+            // VoiceOver reads the tab bar by bar (RC-12): one element for each bar, where the bar is drawn. Activating
+            // a bar plays from it, like a tap. What a press and hold does on the drawn tab is offered as actions.
+            GeometryReader { proxy in
+                let barWidth = max(proxy.size.width - geometry.labelWidth, 1) / CGFloat(layout.barsPerRow)
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: geometry.labelWidth).accessibilityHidden(true)
+                    ForEach(row.bars.indices, id: \.self) { index in
+                        barElement(row.bars[index]).frame(width: barWidth)
+                    }
+                    Spacer(minLength: 0)
                 }
             }
         }
         .accessibilityIdentifier("tab-row-\(row.id)")
+    }
+
+    private func barElement(_ bar: TabBar) -> some View {
+        Rectangle()
+            .accessibilityLabel(
+                layout.spokenText(for: bar, in: row, instrument: instrument, beatsPerBar: beatsPerBar))
+            .accessibilityHint("Plays from this bar")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onJump(bar.start) }
+            .accessibilityActions {
+                ForEach(chords(in: bar)) { chord in
+                    Button("Show chord \(TabLayout.spoken(chord: chord.name))") { onShowChord(chord.id) }
+                    Button("Change chord \(TabLayout.spoken(chord: chord.name))") { onChangeChord(chord.id) }
+                }
+                ForEach(layout.spokenNotes(in: bar, of: row, instrument: instrument, beatsPerBar: beatsPerBar)) { note in
+                    Button("Edit note: \(note.text)") { onHold(.note(id: note.id)) }
+                }
+                ForEach(freeStrings(at: bar), id: \.self) { string in
+                    Button("Add a note on the \(instrument.stringNames[string - 1]) string at the start of this bar") {
+                        onHold(.empty(string: string, time: bar.start))
+                    }
+                }
+            }
+    }
+
+    /// The strings with no note sounding at the start of a bar, where a press and hold could add one.
+    private func freeStrings(at bar: TabBar) -> [Int] {
+        let notes = row.columns.flatMap(\.notes)
+        return (1...instrument.stringLabels.count).filter { string in
+            !notes.contains { note in
+                note.string == string && note.startTime < bar.start + 0.05
+                    && note.startTime + note.duration > bar.start
+            }
+        }
     }
 
     private func chords(in bar: TabBar) -> [TabChord] {
@@ -143,7 +171,7 @@ struct TabRowView: View {
             let y = stringY(index + 1)
             context.draw(
                 Text(label).font(.system(size: 13 * factor, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(ColorToken.primary.color),
+                    .foregroundStyle(ReadableColor.primary.color),
                 at: CGPoint(x: labelWidth / 2 - 2, y: y)
             )
             var path = Path()
@@ -225,15 +253,14 @@ struct TabRowView: View {
     /// never relies on color alone (RC-12). The note itself stays as it is: a flagged note is never hidden.
     private func drawUnsureMarker(around box: CGRect, in context: GraphicsContext) {
         let factor = geometry.factor
-        let warning = ColorToken.warning.color
         context.stroke(
-            Path(roundedRect: box, cornerRadius: 4 * factor), with: .color(warning),
+            Path(roundedRect: box, cornerRadius: 4 * factor), with: .color(ReadableColor.warning.color),
             style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
         let diameter = 13 * factor
         let badge = CGRect(
             x: box.maxX - diameter / 2 + 1, y: box.minY - diameter / 2 - 1, width: diameter, height: diameter)
         context.fill(Path(ellipseIn: badge.insetBy(dx: -1, dy: -1)), with: .color(ColorToken.surface.color))
-        context.fill(Path(ellipseIn: badge), with: .color(warning))
+        context.fill(Path(ellipseIn: badge), with: .color(ReadableColor.warningFill.color))
         context.draw(
             Text("?").font(.system(size: 9.5 * factor, weight: .heavy)).foregroundStyle(Color.white),
             at: CGPoint(x: badge.midX, y: badge.midY))

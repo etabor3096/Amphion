@@ -216,6 +216,23 @@ final class TabLayoutTests: XCTestCase {
             layout.spokenText(for: row.bars[1], in: row, instrument: .guitar, beatsPerBar: 4), "Bar 2. No notes.")
     }
 
+    /// P8-01: each note of a bar is named in the bar's VoiceOver actions (Edit note), with its beat.
+    func testEachNoteOfABarIsNamedForItsEditAction() {
+        var unsure = note("b", at: 0.75, string: 1, fret: 0)
+        unsure.confidence = 0.2
+        let notes = [note("a", at: 0, string: 6, fret: 2), note("c", at: 0, string: 5, fret: 0), unsure]
+        let layout = TabLayout(data: data(notes: notes), instrument: .guitar)
+        let row = layout.rows[0]
+
+        XCTAssertEqual(
+            layout.spokenNotes(in: row.bars[0], of: row, instrument: .guitar, beatsPerBar: 4),
+            [
+                .init(id: "a", text: "Beat 1: Low E string, fret 2"), .init(id: "c", text: "Beat 1: A string, open"),
+                .init(id: "b", text: "Beat 2 and: High E string, open, not sure"),
+            ])
+        XCTAssertEqual(layout.spokenNotes(in: row.bars[1], of: row, instrument: .guitar, beatsPerBar: 4), [])
+    }
+
     /// P6-02: a note or chord with a "?" says so, in plain words (RC-12).
     func testVoiceOverSaysWhenANoteOrChordIsUnsure() {
         let chord = TabChord(id: "c", startTime: 0, endTime: 2, name: "G", confidence: 0.5, edited: false)
