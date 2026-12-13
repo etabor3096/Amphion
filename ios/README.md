@@ -227,8 +227,11 @@ Accessibility Inspector's checks) on every screen the stand-in account reaches: 
 folder, search and filter), Add Song, Record and Review, Settings, Account, the Terms and Privacy pages, sign-in (by
 signing the stand-in out), and the Song screen with its note editor, chord picker, chord diagram and Change Photo. It
 runs once in Light at the default text size and once more (`AccessibilityAuditLargestTextUITests`) in Dark at the
-largest text size (`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`). `isAccepted` lists
-the few findings that are not real problems, each with its reason. `TabReadingUITests` reads the sample song's nine
+largest text size (`-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`), so the contrast of
+both looks is checked. The Dynamic Type and clipped-text checks run at the largest size, where the text really is that
+big. `isAccepted` lists the findings that are not real problems, each with its reason: system bar titles and glass
+buttons, controls that are off, text scrolled under a bar, one-line text fields, and a short list of texts the
+clipped-text check flags although the largest-text screenshots show them whole (`wrapsWhole`). `TabReadingUITests` reads the sample song's nine
 bars and checks every label. With `TEST_RUNNER_SCREENSHOT_DIR` set, each audited screen is saved as
 `audit-<screen>[-largest-text].png`.
 
