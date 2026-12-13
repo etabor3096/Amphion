@@ -39,15 +39,15 @@ enum AuthFailure: Error, Equatable {
 
     var message: String {
         switch self {
-        case .wrongEmailOrPassword: "That email and password don't match an account. Check them and try again."
-        case .wrongCurrentPassword: "That isn't your current password. Check it and try again."
-        case .emailInUse: "An account with this email already exists. Sign in instead."
-        case .newEmailInUse: "Another account already uses this email."
-        case .invalidEmail: "That doesn't look like an email address."
-        case .weakPassword: "Choose a longer password: at least 8 characters, with a number."
-        case .tooManyAttempts: "Too many tries. Wait a few minutes, then try again."
-        case .offline: "Can't reach Amphion. Check your connection and try again."
-        case .other: "Something went wrong. Try again."
+        case .wrongEmailOrPassword: String(localized: "That email and password don't match an account. Check them and try again.")
+        case .wrongCurrentPassword: String(localized: "That isn't your current password. Check it and try again.")
+        case .emailInUse: String(localized: "An account with this email already exists. Sign in instead.")
+        case .newEmailInUse: String(localized: "Another account already uses this email.")
+        case .invalidEmail: String(localized: "That doesn't look like an email address.")
+        case .weakPassword: String(localized: "Choose a longer password: at least 8 characters, with a number.")
+        case .tooManyAttempts: String(localized: "Too many tries. Wait a few minutes, then try again.")
+        case .offline: String(localized: "Can't reach Amphion. Check your connection and try again.")
+        case .other: String(localized: "Something went wrong. Try again.")
         }
     }
 }

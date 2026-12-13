@@ -115,8 +115,11 @@ final class RecordingModel {
                 self?.recordingEnded(end, file: url)
             }
         } catch {
-            notice = "Amphion couldn't start recording. Make sure no call or other app is using the microphone, "
-                + "then try again."
+            notice = String(
+                localized: """
+                    Amphion couldn't start recording. Make sure no call or other app is using the microphone, then \
+                    try again.
+                    """)
             step = .failed
             return
         }
@@ -183,7 +186,7 @@ final class RecordingModel {
         if reason == .discard || end == .failed {
             try? FileManager.default.removeItem(at: file)
             if end == .failed && reason != .discard {
-                notice = "Amphion couldn't record. Try again."
+                notice = String(localized: "Amphion couldn't record. Try again.")
                 step = .failed
             } else {
                 step = .ready
@@ -191,11 +194,13 @@ final class RecordingModel {
             return
         }
         switch (reason, end) {
-        case (.leftScreen, _): notice = "Recording stopped because you left this screen."
-        case (_, .interrupted): notice = "Recording stopped because a call or another app used the microphone."
+        case (.leftScreen, _): notice = String(localized: "Recording stopped because you left this screen.")
+        case (_, .interrupted):
+            notice = String(localized: "Recording stopped because a call or another app used the microphone.")
         case (nil, _):
             elapsed = SongLength.limit
-            notice = "Recording stopped at \(SongLength.text(SongLength.limit)), the longest song Amphion takes right now."
+            notice = String(
+                localized: "Recording stopped at \(SongLength.text(SongLength.limit)), the longest song Amphion takes right now.")
         default: notice = nil
         }
         step = .saving
@@ -210,7 +215,7 @@ final class RecordingModel {
             elapsed = audio.duration
             step = .recorded(audio)
         } catch {
-            notice = "Amphion couldn't save this recording. Try again."
+            notice = String(localized: "Amphion couldn't save this recording. Try again.")
             step = .failed
         }
     }

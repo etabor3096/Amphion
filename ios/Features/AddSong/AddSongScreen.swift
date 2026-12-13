@@ -145,7 +145,10 @@ private struct ImportMessage: View {
 
 /// Advice for a better phone-mic recording (SDD 6.3).
 private struct RecordingTips: View {
-    private let tips = ["Get close to the speaker.", "Keep the room quiet.", "Avoid talking while recording."]
+    private let tips = [
+        String(localized: "Get close to the speaker."), String(localized: "Keep the room quiet."),
+        String(localized: "Avoid talking while recording."),
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

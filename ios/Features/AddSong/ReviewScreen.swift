@@ -55,9 +55,13 @@ struct ReviewScreen: View {
                         .multilineTextAlignment(.center)
                 }
                 ReplayCard(audio: audio, player: player)
-                field("Song name", note: nil, text: $name, prompt: "e.g., Sunday morning idea", focus: .name)
+                field(
+                    String(localized: "Song name"), note: nil, text: $name,
+                    prompt: String(localized: "e.g., Sunday morning idea"), focus: .name)
                     .accessibilityIdentifier("song-name")
-                field("Artist", note: "Optional", text: $artist, prompt: "Artist name", focus: .artist)
+                field(
+                    String(localized: "Artist"), note: String(localized: "Optional"), text: $artist,
+                    prompt: String(localized: "Artist name"), focus: .artist)
                     .accessibilityIdentifier("artist-name")
                 if !folders.isEmpty { folderPicker }
                 Button("Make Tab") {

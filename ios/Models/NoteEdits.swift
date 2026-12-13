@@ -45,9 +45,9 @@ struct StringOption: Equatable, Identifiable {
 
         var reason: String {
             switch self {
-            case .tooLow: "Too low for this string"
-            case .tooHigh: "Too high for this string"
-            case .busy: "Another note is playing on it"
+            case .tooLow: String(localized: "Too low for this string")
+            case .tooHigh: String(localized: "Too high for this string")
+            case .busy: String(localized: "Another note is playing on it")
             }
         }
     }

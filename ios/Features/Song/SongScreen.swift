@@ -200,7 +200,11 @@ struct SongScreen: View {
                     .foregroundStyle(ColorToken.muted.color)
             }
             if hasNotes {
-                Text("Each line is a string. Each number is the fret to press (0\u{00A0}=\u{00A0}open\u{00A0}string).")
+                Text(
+                    """
+                    A tab shows where to play each note. Each line is a string. Each number is the fret to press \
+                    (0\u{00A0}=\u{00A0}open\u{00A0}string).
+                    """)
                     .amphionType(.body)
                     .foregroundStyle(ColorToken.muted.color)
             }

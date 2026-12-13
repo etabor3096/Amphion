@@ -8,10 +8,10 @@ struct LibraryQuery: Equatable, Sendable {
 
         var title: String {
             switch self {
-            case .newest: "Newest"
-            case .oldest: "Oldest"
-            case .songName: "Song name A–Z"
-            case .artist: "Artist A–Z"
+            case .newest: String(localized: "Newest")
+            case .oldest: String(localized: "Oldest")
+            case .songName: String(localized: "Song name A–Z")
+            case .artist: String(localized: "Artist A–Z")
             }
         }
     }
@@ -128,7 +128,7 @@ extension LibraryQuery.Chip {
         switch self {
         case .sort(let sort): sort.title
         case .date(let date): date.title
-        case .artist(let name): "Artist: \(name)"
+        case .artist(let name): String(localized: "Artist: \(name)")
         }
     }
 }
@@ -136,9 +136,9 @@ extension LibraryQuery.Chip {
 extension LibraryQuery.DateSaved {
     var title: String {
         switch self {
-        case .any: "Any time"
-        case .last7Days: "Last 7 days"
-        case .last30Days: "Last 30 days"
+        case .any: String(localized: "Any time")
+        case .last7Days: String(localized: "Last 7 days")
+        case .last30Days: String(localized: "Last 30 days")
         case .custom(let from, let to):
             "\(from.formatted(.dateTime.month(.abbreviated).day())) – \(to.formatted(.dateTime.month(.abbreviated).day()))"
         }

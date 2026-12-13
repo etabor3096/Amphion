@@ -6,9 +6,9 @@ enum SongStatus: String, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .processing: "Processing"
-        case .ready: "Ready"
-        case .failed: "Failed"
+        case .processing: String(localized: "Processing")
+        case .ready: String(localized: "Ready")
+        case .failed: String(localized: "Failed")
         }
     }
 }
@@ -66,8 +66,8 @@ enum AddedDate {
     static func label(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now))
             .day ?? 0
-        if days <= 0 { return "Today" }
-        if days == 1 { return "Yesterday" }
+        if days <= 0 { return String(localized: "Today") }
+        if days == 1 { return String(localized: "Yesterday") }
         var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
         style.calendar = calendar
         style.timeZone = calendar.timeZone

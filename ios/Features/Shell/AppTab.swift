@@ -4,9 +4,9 @@ enum AppTab: CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .library: "Library"
-        case .addSong: "Add Song"
-        case .settings: "Settings"
+        case .library: String(localized: "Library")
+        case .addSong: String(localized: "Add Song")
+        case .settings: String(localized: "Settings")
         }
     }
 
