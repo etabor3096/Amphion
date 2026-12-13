@@ -19,7 +19,7 @@ struct MainTabView: View {
                     .toolbarBackground(ColorToken.surface.color, for: .tabBar)
             }
         }
-        .tint(ColorToken.primary.color)
+        .tint(ReadableColor.primary.color)
         .environment(songs)
         .onAppear { songs.start() }
         .onDisappear { songs.stop() }

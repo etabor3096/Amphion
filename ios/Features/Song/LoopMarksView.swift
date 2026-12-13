@@ -16,7 +16,7 @@ struct LoopMarksView: View {
             func mark(_ letter: String, at x: CGFloat) {
                 let box = CGRect(
                     x: min(max(x - 8, 0), size.width - 16), y: 0, width: 16, height: 15 * geometry.factor)
-                context.fill(Path(roundedRect: box, cornerRadius: 4), with: .color(ColorToken.primary.color))
+                context.fill(Path(roundedRect: box, cornerRadius: 4), with: .color(ReadableColor.primaryFill.color))
                 context.draw(
                     Text(letter).font(.system(size: 10 * geometry.factor, weight: .bold)).foregroundStyle(.white),
                     at: CGPoint(x: box.midX, y: box.midY))

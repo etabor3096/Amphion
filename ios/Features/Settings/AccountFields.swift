@@ -70,7 +70,7 @@ struct PasswordRuleRow: View {
     var body: some View {
         Label(text, systemImage: met ? "checkmark.circle.fill" : "circle")
             .amphionType(.caption)
-            .foregroundStyle((met ? ColorToken.success : ColorToken.muted).color)
+            .foregroundStyle(met ? ReadableColor.success.color : ColorToken.muted.color)
             .accessibilityLabel(text)
             .accessibilityValue(met ? "Done" : "Not yet")
     }
@@ -84,7 +84,7 @@ struct AccountFailureText: View {
         if let failure {
             Text(failure.message)
                 .amphionType(.body)
-                .foregroundStyle(ColorToken.error.color)
+                .foregroundStyle(ReadableColor.error.color)
                 .accessibilityIdentifier("account-error")
         }
     }
@@ -104,7 +104,7 @@ struct AccountPage<Content: View>: View {
                         Text(eyebrow.uppercased())
                             .amphionType(.label)
                             .tracking(2)
-                            .foregroundStyle(ColorToken.primary.color)
+                            .foregroundStyle(ReadableColor.primary.color)
                     }
                     Text(title)
                         .amphionType(.heading)

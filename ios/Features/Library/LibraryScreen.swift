@@ -203,7 +203,7 @@ private struct EmptyLibrary: View {
         VStack(spacing: 14) {
             Image(systemName: "music.note")
                 .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(ColorToken.primary.color)
+                .foregroundStyle(ReadableColor.primary.color)
                 .frame(width: 64, height: 64)
                 .background(ColorToken.primary.color.opacity(0.14), in: Circle())
                 .accessibilityHidden(true)
@@ -287,9 +287,16 @@ private struct SongCard: View {
     var onRetry: () -> Void = {}
     /// Asks the Library to confirm, then delete.
     var onDelete: () -> Void = {}
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The artwork beside the text, or above it at the accessibility text sizes so the text keeps the card's width.
+    private var layout: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 14))
+    }
 
     var body: some View {
-        HStack(spacing: 14) {
+        layout {
             SongArtwork(song: song, size: 56)
             VStack(alignment: .leading, spacing: 3) {
                 Text(song.title).amphionType(.bodyLarge)
@@ -329,7 +336,9 @@ private struct SongCard: View {
     /// Key and tempo, or Unknown when the service couldn't find them (RC-11).
     private var readyDetails: some View {
         let details = [SongDetail.key(song.key), SongDetail.tempo(song.bpm)]
-        return HStack(spacing: 12) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             ForEach(details) { detail in
                 (Text(detail.title).bold() + Text(" \(detail.value)"))
                     .amphionType(.caption)
@@ -377,11 +386,11 @@ extension SongCard {
             VStack(alignment: .leading, spacing: 6) {
                 Text(failure.message)
                     .amphionType(.caption)
-                    .foregroundStyle(ColorToken.error.color)
+                    .foregroundStyle(ReadableColor.error.color)
                     .accessibilityIdentifier("upload-failed")
                 Button("Retry upload", action: onRetry)
                     .amphionType(.label)
-                    .foregroundStyle(ColorToken.primary.color)
+                    .foregroundStyle(ReadableColor.primary.color)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("retry-upload")
             }
@@ -398,12 +407,12 @@ extension SongCard {
             VStack(alignment: .leading, spacing: 6) {
                 Label("Couldn't process this song", systemImage: "exclamationmark.circle")
                     .amphionType(.caption)
-                    .foregroundStyle(ColorToken.error.color)
+                    .foregroundStyle(ReadableColor.error.color)
                     .accessibilityIdentifier("processing-failed")
                 if hasAudio {
                     Button("Retry", systemImage: "arrow.clockwise", action: onRetry)
                         .amphionType(.label)
-                        .foregroundStyle(ColorToken.primary.color)
+                        .foregroundStyle(ReadableColor.primary.color)
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("retry-processing")
                 } else {
@@ -413,7 +422,7 @@ extension SongCard {
                         .accessibilityIdentifier("no-audio-to-retry")
                     Button("Delete song", systemImage: "trash", role: .destructive, action: onDelete)
                         .amphionType(.label)
-                        .foregroundStyle(ColorToken.error.color)
+                        .foregroundStyle(ReadableColor.error.color)
                         .frame(minHeight: 44)
                         .accessibilityIdentifier("delete-failed-song")
                 }

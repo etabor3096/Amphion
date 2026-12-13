@@ -52,7 +52,7 @@ struct FolderNameSheet: View {
                 if let problem {
                     Text(problem)
                         .amphionType(.caption)
-                        .foregroundStyle(ColorToken.error.color)
+                        .foregroundStyle(ReadableColor.error.color)
                         .accessibilityIdentifier("folder-name-problem")
                 }
                 Spacer(minLength: 0)
@@ -63,6 +63,7 @@ struct FolderNameSheet: View {
             .background(ColorToken.background.color.ignoresSafeArea())
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
+            .opaqueNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -76,7 +77,7 @@ struct FolderNameSheet: View {
             }
             .onAppear { focused = true }
         }
-        .presentationDetents([.medium])
+        .sheetDetents([.medium])
         .presentationDragIndicator(.visible)
     }
 

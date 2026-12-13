@@ -15,6 +15,13 @@ struct SignInScreen: View {
     /// True when the message under the Google button, not the one above Continue, should show.
     @State private var failedWithGoogle = false
     @FocusState private var focused: Field?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Side by side, or one above the other at the accessibility text sizes, so neither is squeezed.
+    private var row: AnyLayout {
+        typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+    }
 
     private enum Field { case displayName, email, password }
 
@@ -43,7 +50,7 @@ struct SignInScreen: View {
             Text("YOUR MUSIC, MADE PLAYABLE")
                 .amphionType(.label)
                 .tracking(2)
-                .foregroundStyle(ColorToken.primary.color)
+                .foregroundStyle(ReadableColor.primary.color)
             Text(title)
                 .amphionType(.heading)
                 .accessibilityAddTraits(.isHeader)
@@ -93,12 +100,14 @@ struct SignInScreen: View {
         googleButton
         emailField
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            row {
                 Text("Password").amphionType(.label).accessibilityHidden(true)
-                Spacer()
+                Spacer(minLength: 0)
                 Button("Forgot password?") { go(to: .forgotPassword) }
                     .amphionType(.label)
-                    .foregroundStyle(ColorToken.primary.color)
+                    .foregroundStyle(ReadableColor.primary.color)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                     .accessibilityIdentifier("forgot-password")
             }
             passwordBox(prompt: String(localized: "Enter your password"), isNew: false)
@@ -196,13 +205,13 @@ struct SignInScreen: View {
             Text("or use email")
                 .amphionType(.caption)
                 .foregroundStyle(ColorToken.muted.color)
+                .layoutPriority(1)
             divider
         }
-        .accessibilityElement(children: .combine)
     }
 
     private var divider: some View {
-        Rectangle().fill(ColorToken.border.color).frame(height: 1)
+        Rectangle().fill(ColorToken.border.color).frame(height: 1).accessibilityHidden(true)
     }
 
     private var canCreateAccount: Bool {
@@ -279,7 +288,7 @@ struct SignInScreen: View {
     private func rule(_ text: String, met: Bool) -> some View {
         Label(text, systemImage: met ? "checkmark.circle.fill" : "circle")
             .amphionType(.caption)
-            .foregroundStyle((met ? ColorToken.success : ColorToken.muted).color)
+            .foregroundStyle(met ? ReadableColor.success.color : ColorToken.muted.color)
             .accessibilityLabel(text)
             .accessibilityValue(met ? "Done" : "Not yet")
     }
@@ -294,7 +303,7 @@ struct SignInScreen: View {
         if let failure {
             Text(failure.message)
                 .amphionType(.body)
-                .foregroundStyle(ColorToken.error.color)
+                .foregroundStyle(ReadableColor.error.color)
                 .accessibilityIdentifier("auth-error")
         }
     }
@@ -309,10 +318,12 @@ struct SignInScreen: View {
     private func switchLine(
         _ text: String, action: String, identifier: String, perform: @escaping () -> Void
     ) -> some View {
-        HStack(spacing: 4) {
+        row {
             Text(text).foregroundStyle(ColorToken.muted.color)
             Button(action, action: perform)
-                .foregroundStyle(ColorToken.primary.color)
+                .foregroundStyle(ReadableColor.primary.color)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
                 .accessibilityIdentifier(identifier)
         }
         .amphionType(.body)

@@ -55,7 +55,8 @@ struct LibrarySearch: View {
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(ColorToken.muted.color)
-                        .frame(width: 32, height: 44)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear search")
@@ -81,7 +82,7 @@ struct LibrarySearch: View {
                             Text(chip.title).amphionType(.label)
                             Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
                         }
-                        .foregroundStyle(ColorToken.primary.color)
+                        .foregroundStyle(ReadableColor.primary.color)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 34)
                         .background(ColorToken.primary.color.opacity(0.12), in: Capsule())

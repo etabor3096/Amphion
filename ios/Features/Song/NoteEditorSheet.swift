@@ -5,6 +5,7 @@ import SwiftUI
 struct NoteEditorSheet: View {
     let player: SongPlayer
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -18,6 +19,7 @@ struct NoteEditorSheet: View {
             }
             .navigationTitle("Edit note")
             .navigationBarTitleDisplayMode(.inline)
+            .opaqueNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -25,7 +27,7 @@ struct NoteEditorSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -43,7 +45,7 @@ struct NoteEditorSheet: View {
                     dismiss()
                 }
                 .amphionType(.label)
-                .foregroundStyle(ColorToken.error.color)
+                .foregroundStyle(ReadableColor.error.color)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityIdentifier("delete-note")
             }
@@ -59,7 +61,7 @@ struct NoteEditorSheet: View {
                 .font(.system(size: 22, weight: .bold, design: .monospaced))
                 .foregroundStyle(.white)
                 .frame(width: 52, height: 52)
-                .background(ColorToken.primary.color, in: RoundedRectangle(cornerRadius: 12))
+                .background(ReadableColor.primaryFill.color, in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("String: \(label(string))   Fret: \(fret)")
@@ -75,12 +77,7 @@ struct NoteEditorSheet: View {
 
     private func unsure(note: TabNote) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Text("?")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(ColorToken.warning.color, in: Circle())
-                .accessibilityHidden(true)
+            UnsureBadge()
             Text("Amphion isn't sure about this note. Check it by ear.")
                 .amphionType(.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,7 +85,7 @@ struct NoteEditorSheet: View {
                 player.edit { edits, data in edits.confirm(note.id, in: &data) }
             }
             .amphionType(.label)
-            .foregroundStyle(ColorToken.primary.color)
+            .foregroundStyle(ReadableColor.primary.color)
             .accessibilityIdentifier("confirm-note")
         }
         .padding(14)
@@ -104,7 +101,7 @@ struct NoteEditorSheet: View {
                     player.edit { edits, data in edits.setFret(fret - 1, of: note.id, in: &data) }
                 }
                 Text("\(fret)")
-                    .font(.system(size: 20, weight: .semibold, design: .monospaced))
+                    .font(.system(.title3, design: .monospaced, weight: .semibold))
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Fret \(fret)")
                     .accessibilityIdentifier("fret-value")
@@ -128,7 +125,7 @@ struct NoteEditorSheet: View {
                 .frame(width: 56, height: 48)
                 .contentShape(Rectangle())
         }
-        .foregroundStyle(ColorToken.primary.color)
+        .foregroundStyle(ReadableColor.primary.color)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.35)
         .accessibilityLabel(label)
@@ -141,7 +138,11 @@ struct NoteEditorSheet: View {
             Text("Same note (\(Self.pitchName(note.pitch))), played somewhere else on the neck.")
                 .amphionType(.body)
                 .foregroundStyle(ColorToken.muted.color)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            // One column at the accessibility text sizes, so each string's name and reason fit.
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 2),
+                spacing: 8
+            ) {
                 ForEach(edits.moveOptions(for: note, among: player.notes)) { option in
                     Button {
                         player.edit { edits, data in edits.move(note.id, toString: option.string, in: &data) }

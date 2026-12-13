@@ -27,7 +27,7 @@ struct PlayheadView: View {
                         Path(
                             ellipseIn: CGRect(
                                 x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
-                        with: .color(ColorToken.primary.color))
+                        with: .color(ReadableColor.primaryFill.color))
                     context.draw(
                         Text("\(fret)").font(geometry.noteFont).bold().foregroundStyle(.white), at: center)
                 }

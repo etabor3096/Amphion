@@ -121,7 +121,7 @@ struct RecordScreen: View {
                     .font(.system(size: 30))
                     .foregroundStyle(.white)
                     .frame(width: 84, height: 84)
-                    .background(ColorToken.primary.color, in: Circle())
+                    .background(ReadableColor.primaryFill.color, in: Circle())
                     .overlay(Circle().strokeBorder(ColorToken.primary.color.opacity(0.25), lineWidth: 8))
             }
             .buttonStyle(.plain)
@@ -206,7 +206,7 @@ struct RecordScreen: View {
             .font(.system(size: 36))
             .foregroundStyle(.white)
             .frame(width: 84, height: 84)
-            .background(ColorToken.primary.color, in: RoundedRectangle(cornerRadius: 24))
+            .background(ReadableColor.primaryFill.color, in: RoundedRectangle(cornerRadius: 24))
             .padding(.top, 40)
             .accessibilityHidden(true)
     }
@@ -216,7 +216,7 @@ struct RecordScreen: View {
             Text(eyebrow.uppercased())
                 .amphionType(.label)
                 .tracking(2)
-                .foregroundStyle(ColorToken.primary.color)
+                .foregroundStyle(ReadableColor.primary.color)
             Text(title)
                 .amphionType(.heading)
                 .multilineTextAlignment(.center)
@@ -307,7 +307,7 @@ private struct Notice: View {
                 .accessibilityIdentifier("record-notice")
         }
         .amphionType(.label)
-        .foregroundStyle(ColorToken.warning.color)
+        .foregroundStyle(ReadableColor.warning.color)
         .padding(14)
         .background(ColorToken.warning.color.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ColorToken.warning.color.opacity(0.28)))
