@@ -47,7 +47,7 @@ final class SongPlayer {
     /// True while the user has scrolled away and the tab is not following.
     var followPaused = false
 
-    /// Counts the times song time leapt between two refreshes while playing (a tap to jump, a loop starting over), so
+    /// Counts the times song time leapt while playing (a tap to jump, a loop starting over), so
     /// the tab can bring the playhead back with one scroll instead of following it smoothly (#184).
     private(set) var leaps = 0
     /// Counts jumps made with the slider, so the tab can scroll to where it landed.
@@ -164,8 +164,9 @@ final class SongPlayer {
         guard let engine else { return }
         let previous = time
         time = engine.currentSongTime()
-        // Between two refreshes playing moves song time a few hundredths of a second forward; more is a leap.
-        if engine.isPlaying, time < previous - 0.05 || time > previous + 0.5 { leaps += 1 }
+        // Playing only moves song time forward, so going back is a loop starting over. A jump forward is counted where
+        // it is made (`jump(to:)`): a slow refresh can't be mistaken for one.
+        if engine.isPlaying, time < previous - 0.05 { leaps += 1 }
         let row = layout.rowIndex(at: time)
         if row != activeRow { activeRow = row }
     }
@@ -215,7 +216,10 @@ final class SongPlayer {
         engine.play()
         hasStarted = true
         followPaused = false
+        // One leap, even when `tick` also sees the time go back.
+        let counted = leaps
         tick()
+        leaps = counted + 1
     }
 
     /// The slider is being dragged: the sound waits while the playhead moves with the finger.

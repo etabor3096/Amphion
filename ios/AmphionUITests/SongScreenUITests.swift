@@ -99,15 +99,22 @@ final class SongScreenUITests: XCTestCase {
         let row = app.descendants(matching: .any)["tab-row-2"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let rowStep = row.frame.height + 18
-        var positions: [CGFloat] = []
+        // Each sample is timed: on a slow machine reading a position can take a second or more.
+        var samples: [(time: Date, y: CGFloat)] = []
         for _ in 0..<12 {
-            positions.append(row.frame.minY)
+            samples.append((Date(), row.frame.minY))
             Thread.sleep(forTimeInterval: 0.3)
         }
-        let moves = zip(positions, positions.dropFirst()).map { $0 - $1 }
-        XCTAssertTrue(moves.allSatisfy { $0 >= -1 }, "The tab only moves up while playing: \(positions)")
-        XCTAssertGreaterThanOrEqual(moves.filter { $0 > 0.5 }.count, 6, "It keeps moving: \(positions)")
-        XCTAssertLessThan(moves.max() ?? 0, rowStep / 2, "No jump of a whole row: \(positions)")
+        let positions = samples.map(\.y)
+        let moves = zip(samples, samples.dropFirst()).map { (y: $0.y - $1.y, seconds: $1.time.timeIntervalSince($0.time)) }
+        XCTAssertTrue(moves.allSatisfy { $0.y >= -1 }, "The tab only moves up while playing: \(positions)")
+        XCTAssertGreaterThanOrEqual(moves.filter { $0.y > 0.5 }.count, 6, "It keeps moving: \(positions)")
+        // The song crosses a row in about five seconds, so the tab moves about a row in that time. The old tab moved a
+        // whole row in a third of a second. Allow up to a row per two seconds, and never half a row at once in a short gap.
+        for move in moves {
+            let allowed = max(rowStep / 2, rowStep / 2 * move.seconds)
+            XCTAssertLessThan(move.y, allowed, "No jump of a whole row: \(moves) from \(positions)")
+        }
     }
 
     /// Skips on a machine with no audio output, where the player's clock does not move.
