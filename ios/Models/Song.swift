@@ -32,6 +32,14 @@ struct Song: Identifiable, Hashable, Sendable {
     /// How many notes and chords still show a "?" (`TabData.flaggedCount`). Set by the service with Ready, then kept
     /// current by the app as the user edits. `nil` for a song stored without it.
     var flaggedCount: Int? = nil
+    /// When the user last chose a photo for the song, or `nil` while it shows its generated art (US-18, RC-17).
+    var artworkUpdatedAt: Date? = nil
+
+    /// Which photo the song shows, as whole milliseconds: `artworkUpdatedAt` survives the trip through Firestore only
+    /// to the microsecond, so pictures are matched to songs by this instead of by the exact date.
+    var artworkVersion: Int64? {
+        artworkUpdatedAt.map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) }
+    }
 }
 
 /// A song's name and artist as the user edits them (US-03, DD-12). The name is required and the artist optional; both

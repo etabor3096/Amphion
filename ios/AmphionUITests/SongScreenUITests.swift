@@ -299,6 +299,46 @@ final class SongScreenUITests: XCTestCase {
         XCTAssertTrue(reopened.label.hasPrefix("Bar 2. Chord E minor."), reopened.label)
     }
 
+    func testTappingAChordNameShowsItsDiagramAndCanChangeIt() {
+        openSample()
+        let row = app.otherElements["tab-row-0"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let play = app.buttons["play-song"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5))
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: play)], timeout: 10)
+
+        // Bar 2's chord name (Em), halfway across the row above the strings.
+        row.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 22 + (row.frame.width - 22) / 2, dy: 24))
+            .tap()
+        let diagram = app.images["chord-diagram"]
+        XCTAssertTrue(diagram.waitForExistence(timeout: 5))
+        XCTAssertEqual(diagram.label, "E minor, open position", "VoiceOver reads the diagram's text alternative")
+        XCTAssertEqual(play.label, "Play song", "tapping a chord name doesn't start the song")
+        XCTAssertTrue(app.buttons["chord-play-from-here"].exists)
+        snap("song-screen-chord-diagram")
+
+        app.buttons["chord-change"].tap()
+        let summary = app.staticTexts["chord-picker-summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), "Change chord opens the picker")
+        XCTAssertEqual(summary.label, "Now: E minor")
+        app.buttons["chord-picker-cancel"].tap()
+        XCTAssertFalse(summary.waitForExistence(timeout: 2))
+
+        // Bass shows where the chord's root note is.
+        app.segmentedControls["instrument-picker"].buttons["Bass"].tap()
+        let bassRow = app.otherElements["tab-row-0"]
+        XCTAssertTrue(bassRow.waitForExistence(timeout: 5))
+        bassRow.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: 22 + (bassRow.frame.width - 22) / 2, dy: 24))
+            .tap()
+        XCTAssertTrue(diagram.waitForExistence(timeout: 5))
+        XCTAssertEqual(diagram.label, "E minor, bass note E: E string open, or D string fret 2")
+        snap("song-screen-chord-diagram-bass")
+        app.buttons["chord-diagram-close"].tap()
+        XCTAssertFalse(diagram.waitForExistence(timeout: 2))
+    }
+
     /// Holds bar 2's chord name and picks `name`.
     private func pickChord(_ name: String) {
         let row = app.otherElements["tab-row-0"]

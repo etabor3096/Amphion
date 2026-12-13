@@ -3,6 +3,8 @@ import SwiftUI
 /// A Ready song: its header and details, and its tab with synced playback (US-07, US-12).
 struct SongScreen: View {
     @State private var player: SongPlayer
+    /// The chord whose picker opens once its diagram sheet has closed (Change chord in the diagram).
+    @State private var pickAfterDiagram: String?
     @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
     @AppStorage(UnsureExplainer.storageKey) private var explainerDismissed = false
 
@@ -45,6 +47,21 @@ struct SongScreen: View {
         )) {
             ChordPickerSheet(player: player)
         }
+        .sheet(
+            isPresented: Binding(
+                get: { player.viewingChordID != nil },
+                set: { if !$0 { player.viewingChordID = nil } }
+            ),
+            onDismiss: {
+                // One sheet at a time: the picker opens after the diagram has gone.
+                if let id = pickAfterDiagram {
+                    pickAfterDiagram = nil
+                    player.editingChordID = id
+                }
+            }
+        ) {
+            ChordDiagramSheet(player: player) { pickAfterDiagram = $0 }
+        }
         .task { await player.load() }
         .onDisappear { player.close() }
     }
@@ -78,6 +95,7 @@ struct SongScreen: View {
             row: row, beatsPerBar: player.data.beatsPerBar, geometry: geometry,
             onJump: { player.jump(to: $0) },
             onChangeChord: { player.editingChordID = $0 },
+            onShowChord: { player.viewingChordID = $0 },
             onHold: { target in
                 switch target {
                 case .note(let id): player.editingNoteID = id
@@ -226,43 +244,5 @@ private struct MissingPart: View {
         .padding(28)
         .background(ColorToken.surface.color, in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(ColorToken.border.color))
-    }
-}
-
-private struct SongHeader: View {
-    let song: Song
-
-    var body: some View {
-        HStack(spacing: 14) {
-            SongArtwork(size: 76)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(song.title)
-                    .amphionType(.heading)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("song-title")
-                if let artist = song.artist {
-                    Text(artist)
-                        .amphionType(.bodyLarge)
-                        .foregroundStyle(ColorToken.muted.color)
-                }
-            }
-        }
-    }
-}
-
-/// The default picture for a song, until the user chooses a photo (US-18).
-struct SongArtwork: View {
-    let size: CGFloat
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.18)
-            .fill(ColorToken.primary.color)
-            .frame(width: size, height: size)
-            .overlay {
-                Image(systemName: "music.note")
-                    .font(.system(size: size * 0.45, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            .accessibilityHidden(true)
     }
 }

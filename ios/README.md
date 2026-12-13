@@ -60,6 +60,10 @@ to return to the app (`Config/Info.plist`). With the emulators, Google's sheet c
 in (`Services/EmulatorGoogleAccountPicker.swift`, Debug only): `-uitest-google-email <email>` picks its email and
 `-uitest-google-cancels` acts as if the sheet was closed.
 
+**Terms of Use and Privacy Policy** (P2-05, RC-16, `Features/Settings/LegalScreen.swift`) open from Settings' About card.
+The text is in `Models/LegalText.swift`: the demo's `legalText.ts`, marked draft on screen until OD-07 is decided. The
+Terms state that users need the right to use the audio they record or upload (RISK-05).
+
 **Account** (P7-06, `Features/Settings/AccountScreen.swift`) opens from Settings' Account card. It shows how the person
 signs in and their email, edits the display name (kept by Firebase Auth and in `users/{uid}`, so it is there after a
 relaunch), and has Sign out. Email accounts can change their password or email; both ask for the current password first,
@@ -96,6 +100,19 @@ artist, ignoring capitals. The filter menu limits by date saved (Last 7 days, La
 days) and by one or more artists, and sorts by Newest, Oldest, Song name A–Z or Artist A–Z (no artist goes last).
 Active filters show as chips that remove themselves when tapped, with Clear all; nothing matching says "No songs match".
 `-uitest-more-songs` gives the stand-in cloud three more songs to search.
+
+Artwork (P7-05, US-18, RC-17, `Features/Artwork/`): every song shows generated art (four designs from the demo, picked
+from the song's ID) until the user changes it. Change Photo on the Song screen offers Choose from Photos (the system photo
+picker, so Amphion never asks for the photo library), Take Photo (the camera permission is asked only then), and Reset to
+Default. A photo must be JPEG, PNG or HEIC and at most 15 MB, or it is refused with a message. The crop step ("Move and
+scale") keeps a square, which is stored as a JPEG of at most 1024 × 1024 pixels and 1 MB (`Models/ArtworkImage.swift`) at
+`artwork/{uid}/{songId}`; then the song's `artworkUpdatedAt` is set, and other iPhones fetch the new picture when their
+live list shows the new date. The picture shows on the Song screen and the Library card at once, while it uploads; a
+failed upload puts the old picture back and says so. Fetched pictures are kept in the phone's Caches folder
+(`Services/ArtworkCache.swift`), so they show after a relaunch without the network. With the stand-in cloud,
+`-uitest-artwork-photo png|gif|large` hands Choose from Photos a made-up photo instead of opening the system picker,
+and `-uitest-artwork-upload-fails` makes the first artwork upload fail. Taking a photo is checked by hand on an iPhone,
+as the simulator has no camera.
 
 Recording (`AmphionUITests/RecordUITests`) launches the app with `-uitest-fake-recorder` (Debug builds only,
 `Services/ScriptedAudioRecorder.swift`), because a simulator may have no microphone input and a hosted CI runner has none.
@@ -146,6 +163,11 @@ Press and hold a note on the Song screen to open the note editor (`Features/Song
 the fret, move the note to another string at the same pitch (only strings that can play it, and are not already sounding,
 are offered), or delete it. Press and hold an empty spot on a string to add an open-string note on the nearest beat. The
 edit functions are in `Models/NoteEdits.swift`; every edit marks the note user-edited (RC-20), so it never shows a "?".
+
+Tap a chord name above the tab to see its finger diagram (`Features/Song/ChordDiagramSheet.swift`, US-08, P5-10,
+OQ-06). Guitar shows one common shape for each of the 24 major and minor chords; bass shows where the chord's root is in
+the first five frets (`Models/ChordShapes.swift`). VoiceOver reads a text alternative such as "G major, open position",
+and each bar offers "Show chord" as an action. The sheet has Play from here and Change chord.
 
 Press and hold a chord name above the tab to pick the right chord (`Features/Song/ChordPickerSheet.swift`, US-11). VoiceOver
 offers the same as a "Change chord" action on each bar. The list is every major and minor chord, the only names the tab
