@@ -7,6 +7,7 @@ struct ChordDiagramSheet: View {
     /// Called when the user picks Change chord; the Song screen opens the picker once this sheet is gone.
     let onChangeChord: (String) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -16,7 +17,7 @@ struct ChordDiagramSheet: View {
                 Color.clear.onAppear { dismiss() }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -53,6 +54,7 @@ struct ChordDiagramSheet: View {
                 VStack(spacing: 8) {
                     if let diagram = ChordShapes.diagram(for: chord.name, instrument: player.instrument) {
                         ChordDiagramView(diagram: diagram, instrument: player.instrument)
+                        fingering(diagram)
                     } else {
                         Text("No diagram for \(chord.name) yet.")
                             .amphionType(.body)
@@ -63,7 +65,10 @@ struct ChordDiagramSheet: View {
                         .foregroundStyle(ColorToken.muted.color)
                 }
                 .frame(maxWidth: .infinity)
-                HStack(spacing: 12) {
+                // Side by side, or one above the other at the accessibility text sizes.
+                let buttons = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+                buttons {
                     if player.audio == .ready {
                         Button("Play from here") {
                             player.jump(to: chord.startTime)
@@ -84,6 +89,22 @@ struct ChordDiagramSheet: View {
         }
         .foregroundStyle(ColorToken.text.color)
         .background(ColorToken.background.color.ignoresSafeArea())
+    }
+
+    /// The shape written out a string at a time, so it doesn't rely on the drawing (RC-12).
+    @ViewBuilder
+    private func fingering(_ diagram: ChordShapes.Diagram) -> some View {
+        if !diagram.fingering.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(diagram.fingering, id: \.self) { line in
+                    Text(line)
+                }
+            }
+            .amphionType(.body)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("chord-fingering")
+        }
     }
 }
 

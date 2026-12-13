@@ -33,6 +33,17 @@ final class ChordShapesTests: XCTestCase {
             ChordShapes.diagram(for: "C#m", instrument: .guitar)?.description, "C sharp minor, barre chord at fret 4")
     }
 
+    /// P8-01: the shape is also written out, a string at a time, so it doesn't rely on the drawing (RC-12).
+    func testAGuitarShapeIsWrittenOutStringByString() {
+        XCTAssertEqual(
+            ChordShapes.diagram(for: "C", instrument: .guitar)?.fingering,
+            [
+                "Low E string: don't play", "A string: fret 3", "D string: fret 2", "G string: open",
+                "B string: fret 1", "High E string: open",
+            ])
+        XCTAssertEqual(ChordShapes.diagram(for: "C", instrument: .bass)?.fingering, [])
+    }
+
     func testAShapeHigherThanFiveFretsStartsTheDiagramAtItsBarre() {
         let diagram = ChordShapes.diagram(for: "D#", instrument: .guitar)
         XCTAssertEqual(diagram?.firstFret, 6)
