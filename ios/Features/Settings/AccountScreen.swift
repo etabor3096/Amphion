@@ -15,7 +15,7 @@ struct AccountScreen: View {
     @FocusState private var editingName: Bool
 
     var body: some View {
-        AccountPage(title: "Account") {
+        AccountPage(title: String(localized: "Account")) {
             if let notice {
                 Label(notice, systemImage: "checkmark.circle.fill")
                     .amphionType(.body)
@@ -24,7 +24,7 @@ struct AccountScreen: View {
             }
             profile
             signIn
-            SettingsCard(title: "Danger zone") {
+            SettingsCard(title: String(localized: "Danger zone")) {
                 Button("Sign out") { signOut() }
                     .buttonStyle(SecondaryButtonStyle())
                     .accessibilityIdentifier("sign-out")
@@ -42,7 +42,7 @@ struct AccountScreen: View {
     }
 
     private var profile: some View {
-        SettingsCard(title: "Profile") {
+        SettingsCard(title: String(localized: "Profile")) {
             HStack(alignment: .top, spacing: 16) {
                 Text(initial)
                     .amphionType(.subheading)
@@ -50,7 +50,7 @@ struct AccountScreen: View {
                     .frame(width: 52, height: 52)
                     .background(ColorToken.primary.color.opacity(0.14), in: Circle())
                     .accessibilityHidden(true)
-                AccountField(title: "Display name") {
+                AccountField(title: String(localized: "Display name")) {
                     TextField("What should we call you?", text: $displayName)
                         .textContentType(.nickname)
                         .textInputAutocapitalization(.words)
@@ -76,11 +76,13 @@ struct AccountScreen: View {
     private var method: SignInMethod { session.account?.signInMethod ?? .email }
 
     private var signIn: some View {
-        SettingsCard(title: "Sign-in") {
+        SettingsCard(title: String(localized: "Sign-in")) {
             HStack(alignment: .top, spacing: 12) {
                 SignInMethodIcon(method: method)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(method.provider.map { "Sign in with \($0)" } ?? "Email and password")
+                    Text(
+                        method.provider.map { String(localized: "Sign in with \($0)") }
+                            ?? String(localized: "Email and password"))
                         .amphionType(.bodyLarge)
                         .accessibilityIdentifier("sign-in-method")
                     if let email = session.account?.email {
@@ -100,9 +102,9 @@ struct AccountScreen: View {
             }
             if method == .email {
                 VStack(spacing: 0) {
-                    link("Change email", to: .changeEmail, identifier: "change-email")
+                    link(String(localized: "Change email"), to: .changeEmail, identifier: "change-email")
                     Rectangle().fill(ColorToken.border.color).frame(height: 1)
-                    link("Change password", to: .changePassword, identifier: "change-password")
+                    link(String(localized: "Change password"), to: .changePassword, identifier: "change-password")
                 }
             }
         }
@@ -133,7 +135,7 @@ struct AccountScreen: View {
                 failure = nil
                 try await session.updateDisplayName(name)
                 // Say so once it is really stored, so nobody leaves the app thinking it was kept when it was not.
-                if changed && announce { notice = "Name saved." }
+                if changed && announce { notice = String(localized: "Name saved.") }
             } catch {
                 failure = error
             }
@@ -187,17 +189,20 @@ struct ChangePasswordScreen: View {
     @State private var failure: AuthFailure?
 
     var body: some View {
-        AccountPage(eyebrow: "Account", title: "Change password") {
+        AccountPage(eyebrow: String(localized: "Account"), title: String(localized: "Change password")) {
             Text("Choose a password that's easy for you to remember and hard for others to guess.")
                 .amphionType(.bodyLarge)
                 .foregroundStyle(ColorToken.muted.color)
-            AccountPasswordField(title: "Current password", text: $current, identifier: "current-password")
-            AccountPasswordField(title: "New password", text: $new, isNew: true, identifier: "new-password")
-            AccountPasswordField(title: "Confirm new password", text: $confirm, isNew: true, identifier: "confirm-password")
+            AccountPasswordField(
+                title: String(localized: "Current password"), text: $current, identifier: "current-password")
+            AccountPasswordField(
+                title: String(localized: "New password"), text: $new, isNew: true, identifier: "new-password")
+            AccountPasswordField(
+                title: String(localized: "Confirm new password"), text: $confirm, isNew: true, identifier: "confirm-password")
             VStack(alignment: .leading, spacing: 4) {
-                PasswordRuleRow(text: "At least 8 characters", met: PasswordRules.isLongEnough(new))
-                PasswordRuleRow(text: "Includes a number", met: PasswordRules.hasNumber(new))
-                PasswordRuleRow(text: "Passwords match", met: matches)
+                PasswordRuleRow(text: String(localized: "At least 8 characters"), met: PasswordRules.isLongEnough(new))
+                PasswordRuleRow(text: String(localized: "Includes a number"), met: PasswordRules.hasNumber(new))
+                PasswordRuleRow(text: String(localized: "Passwords match"), met: matches)
             }
             AccountFailureText(failure: failure)
             Button("Save") { save() }
@@ -216,7 +221,7 @@ struct ChangePasswordScreen: View {
         Task {
             do throws(AuthFailure) {
                 try await session.changePassword(current: current, new: new)
-                notice = "Password updated."
+                notice = String(localized: "Password updated.")
                 dismiss()
             } catch {
                 failure = error
@@ -237,9 +242,9 @@ struct ChangeEmailScreen: View {
     @State private var sent = false
 
     var body: some View {
-        AccountPage(eyebrow: "Account", title: "Change email") {
+        AccountPage(eyebrow: String(localized: "Account"), title: String(localized: "Change email")) {
             if sent {
-                SettingsCard(title: "Check your inbox") {
+                SettingsCard(title: String(localized: "Check your inbox")) {
                     Text("We sent a link to confirm your new email.")
                         .amphionType(.bodyLarge)
                         .accessibilityIdentifier("email-link-sent")
@@ -251,7 +256,7 @@ struct ChangeEmailScreen: View {
                 Text("We'll make sure the new address belongs to you before changing it.")
                     .amphionType(.bodyLarge)
                     .foregroundStyle(ColorToken.muted.color)
-                AccountField(title: "New email") {
+                AccountField(title: String(localized: "New email")) {
                     TextField("", text: $newEmail)
                         .textContentType(.emailAddress)
                         .keyboardType(.emailAddress)
@@ -261,7 +266,8 @@ struct ChangeEmailScreen: View {
                         .accessibilityIdentifier("new-email")
                         .accountFieldBox()
                 }
-                AccountPasswordField(title: "Current password", text: $current, identifier: "current-password")
+                AccountPasswordField(
+                    title: String(localized: "Current password"), text: $current, identifier: "current-password")
                 AccountFailureText(failure: failure)
                 Button("Send confirmation link") { send() }
                     .buttonStyle(PrimaryButtonStyle())

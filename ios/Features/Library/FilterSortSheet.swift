@@ -39,19 +39,19 @@ struct FilterSortSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    section("Sort by") {
+                    section(String(localized: "Sort by")) {
                         options(LibraryQuery.Sort.allCases.map { sort in (sort.title, draft.sort == sort, { draft.sort = sort }) })
                     }
-                    section("Date saved") {
+                    section(String(localized: "Date saved")) {
                         options([
-                            ("Any time", dateChoice == .any, { draft.date = .any }),
-                            ("Last 7 days", dateChoice == .last7Days, { draft.date = .last7Days }),
-                            ("Last 30 days", dateChoice == .last30Days, { draft.date = .last30Days }),
-                            ("Custom range", dateChoice == .custom, { draft.date = .custom(from: from, to: to) }),
+                            (String(localized: "Any time"), dateChoice == .any, { draft.date = .any }),
+                            (String(localized: "Last 7 days"), dateChoice == .last7Days, { draft.date = .last7Days }),
+                            (String(localized: "Last 30 days"), dateChoice == .last30Days, { draft.date = .last30Days }),
+                            (String(localized: "Custom range"), dateChoice == .custom, { draft.date = .custom(from: from, to: to) }),
                         ])
                         if dateChoice == .custom { customRange }
                     }
-                    section("Artist") {
+                    section(String(localized: "Artist")) {
                         if artists.isEmpty {
                             Text("Add an artist to a song to filter by it.")
                                 .amphionType(.body)

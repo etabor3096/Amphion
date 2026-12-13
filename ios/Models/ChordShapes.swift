@@ -40,7 +40,7 @@ enum ChordShapes {
     static func spokenName(_ name: String) -> String {
         guard let chord = parse(name) else { return name }
         let root = TabLayout.spoken(chord: name.hasSuffix("m") ? String(name.dropLast()) : name)
-        return "\(root) \(chord.minor ? "minor" : "major")"
+        return chord.minor ? String(localized: "\(root) minor") : String(localized: "\(root) major")
     }
 
     /// One diagram: a fret for each string from the lowest-pitched string up (`nil` = don't play), and the fret the
@@ -59,8 +59,11 @@ enum ChordShapes {
             let fretted = played.filter { $0 > 0 }
             let low = fretted.min() ?? 1
             let firstFret = (fretted.max() ?? 0) > fretsShown ? low : 1
-            let where_ = played.contains(0) ? "open position" : "barre chord at fret \(low)"
-            return Diagram(frets: frets, firstFret: firstFret, description: "\(spokenName(name)), \(where_)")
+            let spoken = spokenName(name)
+            let description =
+                played.contains(0)
+                ? String(localized: "\(spoken), open position") : String(localized: "\(spoken), barre chord at fret \(low)")
+            return Diagram(frets: frets, firstFret: firstFret, description: description)
         case .bass:
             let positions = bassRootPositions(name)
             guard !positions.isEmpty, let chord = parse(name) else { return nil }
@@ -69,11 +72,15 @@ enum ChordShapes {
             let names = Instrument.bass.stringNames
             let spots = positions
                 .sorted { $0.string > $1.string }
-                .map { "\(names[$0.string - 1]) string \($0.fret == 0 ? "open" : "fret \($0.fret)")" }
-                .joined(separator: ", or ")
+                .map { spot in
+                    let string = names[spot.string - 1]
+                    return spot.fret == 0
+                        ? String(localized: "\(string) string open") : String(localized: "\(string) string fret \(spot.fret)")
+                }
+                .joined(separator: String(localized: ", or "))
             let root = TabLayout.spoken(chord: ChordNames.roots[chord.pitchClass])
             return Diagram(
-                frets: frets, firstFret: 1, description: "\(spokenName(name)), bass note \(root): \(spots)")
+                frets: frets, firstFret: 1, description: String(localized: "\(spokenName(name)), bass note \(root): \(spots)"))
         }
     }
 

@@ -5,7 +5,7 @@ struct LegalScreen: View {
     let page: LegalPage
 
     var body: some View {
-        AccountPage(eyebrow: "About", title: page.title) {
+        AccountPage(eyebrow: String(localized: "About"), title: page.title) {
             Label(LegalPage.draftNotice, systemImage: "doc.badge.clock")
                 .amphionType(.body)
                 .foregroundStyle(ColorToken.muted.color)

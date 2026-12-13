@@ -1,6 +1,6 @@
 import XCTest
 
-/// P6-02 (US-10): the "?" markers on notes and chord names, the explainer, and the Library card's "N to check", with the
+/// P6-02 (US-10): the "?" markers on notes and chord names, the explainer, and the Library card's "N notes to check", with the
 /// stand-in sample song. `-uitest-unsure-chord` gives it an unsure chord as well as its three unsure guitar notes;
 /// `-uitest-no-flags` makes it a song with nothing to check.
 @MainActor
@@ -22,7 +22,7 @@ final class UnsureMarkersUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10))
         let toCheck = card.descendants(matching: .any)["song-to-check"]
         XCTAssertTrue(toCheck.waitForExistence(timeout: 5))
-        XCTAssertEqual(toCheck.label, "4 notes or chords to check")
+        XCTAssertEqual(toCheck.label, "4 notes to check")
         LibraryShots.take("to-check-after")
 
         card.tap()
@@ -64,7 +64,7 @@ final class UnsureMarkersUITests: XCTestCase {
         let app = launch(["-uitest-unsure-chord"])
         let card = app.buttons["song-sample-riff"]
         XCTAssertTrue(card.waitForExistence(timeout: 10))
-        XCTAssertEqual(card.descendants(matching: .any)["song-to-check"].label, "4 notes or chords to check")
+        XCTAssertEqual(card.descendants(matching: .any)["song-to-check"].label, "4 notes to check")
         card.tap()
         XCTAssertTrue(app.staticTexts["tab-heading"].waitForExistence(timeout: 5))
         let row = app.otherElements["tab-row-0"]
@@ -97,7 +97,7 @@ final class UnsureMarkersUITests: XCTestCase {
         backToLibrary(app)
         let toCheck = app.buttons["song-sample-riff"].descendants(matching: .any)["song-to-check"]
         XCTAssertTrue(toCheck.waitForExistence(timeout: 5))
-        XCTAssertEqual(toCheck.label, "2 notes or chords to check")
+        XCTAssertEqual(toCheck.label, "2 notes to check")
     }
 
     func testASongWithNothingToCheckHasNoMarkersAndNoCount() {

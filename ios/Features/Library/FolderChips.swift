@@ -14,7 +14,7 @@ struct FolderChips: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                FolderChip(name: "All Songs", count: cloud.count(in: nil), selected: chosen == nil) { choose(nil) }
+                FolderChip(name: String(localized: "All Songs"), count: cloud.count(in: nil), selected: chosen == nil) { choose(nil) }
                     .accessibilityIdentifier("folder-all")
                 ForEach(cloud.folders) { folder in
                     FolderChip(name: folder.name, count: cloud.count(in: folder.id), selected: chosen?.id == folder.id) {
@@ -71,7 +71,7 @@ private struct FolderChip: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(name), \(count) \(count == 1 ? "song" : "songs")")
+        .accessibilityLabel(count == 1 ? "\(name), 1 song" : "\(name), \(count) songs")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

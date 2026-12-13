@@ -78,18 +78,18 @@ struct LibraryScreen: View {
             .sheet(item: $namingFolder) { naming in
                 switch naming {
                 case .new:
-                    FolderNameSheet(title: "New folder", isTaken: { cloud.hasFolder(named: $0) }) { name in
+                    FolderNameSheet(title: String(localized: "New folder"), isTaken: { cloud.hasFolder(named: $0) }) { name in
                         if let id = cloud.createFolder(named: name) { chosenFolderID = id }
                     }
                 case .rename(let folder):
                     FolderNameSheet(
-                        title: "Rename folder", name: folder.name,
+                        title: String(localized: "Rename folder"), name: folder.name,
                         isTaken: { cloud.hasFolder(named: $0, except: folder.id) }
                     ) { name in cloud.renameFolder(folder.id, to: name) }
                 }
             }
             .confirmationDialog(
-                deletingFolder.map { "Delete \u{201C}\($0.name)\u{201D}?" } ?? "",
+                deletingFolder.map { String(localized: "Delete \u{201C}\($0.name)\u{201D}?") } ?? "",
                 isPresented: Binding(get: { deletingFolder != nil }, set: { if !$0 { deletingFolder = nil } }),
                 titleVisibility: .visible, presenting: deletingFolder
             ) { folder in
@@ -99,7 +99,7 @@ struct LibraryScreen: View {
                 Text("Its songs move to All Songs. No songs are deleted.")
             }
             .confirmationDialog(
-                deleting.map { "Delete \u{201C}\($0.title)\u{201D}?" } ?? "",
+                deleting.map { String(localized: "Delete \u{201C}\($0.title)\u{201D}?") } ?? "",
                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                 titleVisibility: .visible, presenting: deleting
             ) { song in
@@ -210,7 +210,8 @@ private struct EmptyLibrary: View {
             Text("No songs yet")
                 .amphionType(.subheading)
                 .accessibilityAddTraits(.isHeader)
-            Text("Record or upload a song to get your first tab.")
+            Text(
+                "Record or upload a song to get your first tab. A tab shows which string and fret to play for each note.")
                 .amphionType(.body)
                 .foregroundStyle(ColorToken.muted.color)
                 .multilineTextAlignment(.center)
@@ -338,13 +339,14 @@ private struct SongCard: View {
         .accessibilityIdentifier("song-details")
     }
 
-    /// How many notes and chords still show a "?" (US-10), for example "7 to check". The song record keeps only the
-    /// total (`flaggedCount`, `firebase/SCHEMA.md`), so notes and chords are not counted apart. Nothing when there are
-    /// none.
+    /// How many notes and chords still show a "?" (US-10), for example "3 notes to check" (Elijah's wording, 2026-12-12,
+    /// as in POLICY.md). The song record keeps only the total (`flaggedCount`, `firebase/SCHEMA.md`), so a flagged chord
+    /// name counts as one of the notes. Nothing when there are none.
     @ViewBuilder
     private var toCheck: some View {
         if let count = song.flaggedCount, count > 0 {
-            Label("\(count) to check", systemImage: "exclamationmark.triangle")
+            let text = count == 1 ? String(localized: "1 note to check") : String(localized: "\(count) notes to check")
+            Label(text, systemImage: "exclamationmark.triangle")
                 .amphionType(.caption)
                 .foregroundStyle(ColorToken.text.color)
                 .padding(.horizontal, 9)
@@ -353,7 +355,7 @@ private struct SongCard: View {
                 .overlay(Capsule().strokeBorder(ColorToken.warning.color.opacity(0.35)))
                 .padding(.top, 4)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(count) \(count == 1 ? "note or chord" : "notes or chords") to check")
+                .accessibilityLabel(text)
                 .accessibilityIdentifier("song-to-check")
         }
     }

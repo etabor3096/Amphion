@@ -32,9 +32,12 @@ struct EditDetailsSheet: View {
                     Text("Choose a name you'll recognize later.")
                         .amphionType(.body)
                         .foregroundStyle(ColorToken.muted.color)
-                    field("Song name", note: nil, text: $title, prompt: "Song name", focus: .title, id: "edit-song-name")
-                    field("Artist", note: "Optional", text: $artist, prompt: "Artist name", focus: .artist,
-                          id: "edit-artist-name")
+                    field(
+                        String(localized: "Song name"), note: nil, text: $title, prompt: String(localized: "Song name"),
+                        focus: .title, id: "edit-song-name")
+                    field(
+                        String(localized: "Artist"), note: String(localized: "Optional"), text: $artist,
+                        prompt: String(localized: "Artist name"), focus: .artist, id: "edit-artist-name")
                     if tooLong {
                         Text("Names can be up to \(SongDetailsEdit.maxLength) characters.")
                             .amphionType(.caption)

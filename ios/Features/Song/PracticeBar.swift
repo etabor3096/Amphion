@@ -58,7 +58,9 @@ struct PracticeBar: View {
         Button {
             player.toggleLoop()
         } label: {
-            ToolLabel(text: player.loopStart == nil ? "A-B" : "Set B", isOn: player.loop != nil)
+            ToolLabel(
+                text: player.loopStart == nil ? String(localized: "A-B") : String(localized: "Set B"),
+                isOn: player.loop != nil)
         }
         .buttonStyle(.plain)
         .disabled(player.audio != .ready)

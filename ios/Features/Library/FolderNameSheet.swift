@@ -21,9 +21,9 @@ struct FolderNameSheet: View {
     private var problem: String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.count > SongFolder.maxNameLength {
-            return "Folder names can be up to \(SongFolder.maxNameLength) characters."
+            return String(localized: "Folder names can be up to \(SongFolder.maxNameLength) characters.")
         }
-        if !trimmed.isEmpty, isTaken(trimmed) { return "You already have a folder with this name." }
+        if !trimmed.isEmpty, isTaken(trimmed) { return String(localized: "You already have a folder with this name.") }
         return nil
     }
 

@@ -188,8 +188,40 @@ A note or chord name Amphion isn't sure about (below the thresholds in `LowConfi
 not edited or confirmed) gets a dotted outline and a "?" badge on the tab (P6-02, US-10), so the marker never relies on
 color alone (RC-12); VoiceOver adds "not sure" to it. The first time a song has one, an explainer above the tab says what
 "?" means (`Features/Song/UnsureExplainer.swift`); closing it hides it for good on this phone. The Library card shows
-the song's `flaggedCount` as "N to check" (notes and chords together: the record doesn't count them apart). Every edit
+the song's `flaggedCount` as "N notes to check" (a flagged chord name counts as one: the record doesn't count them apart). Every edit
 or undo saves the new count with the edited chunks, so the card matches the Song screen. With the stand-in cloud,
 `-uitest-unsure-chord` adds an unsure chord to the sample song (which has three unsure notes), `-uitest-no-flags` gives
 it none, and `-uitest-reset-explainer` shows the explainer again.
 
+
+## User-facing text and the String Catalog
+
+Every string the app shows or VoiceOver reads is in the String Catalog `App/Localizable.xcstrings` (P8-02), so the
+wording can be read in one place. It is English only for now. POLICY.md, User-facing language, sets the rules:
+plain musical words, tab, BPM and tuning explained where they appear, and no internal words such as model, stem or
+pipeline (`AmphionTests/LocalizableCatalogTests` checks the catalog for those).
+
+- SwiftUI text literals (`Text("…")`, `Button("…")`, `.accessibilityLabel("…")`) are added to the catalog as they are.
+- Text built as a `String` in a model, service or helper must use `String(localized: "…")`, or the catalog never sees
+  it. Interpolations become format keys, such as `%lld cents flat`. Identifiers, storage keys, Firestore fields, log text
+  and the Debug stand-in data stay plain strings.
+- The app target builds with `SWIFT_EMIT_LOC_STRINGS = YES`, so Xcode adds new strings to the catalog when it builds.
+  `xcodebuild` does not, so after changing text, re-sync from the command line:
+
+```sh
+tools/sync-strings.sh            # builds into /tmp/amphion-strings, then syncs the catalog
+```
+
+That runs the same two steps you can run by hand from `ios/` (zsh):
+
+```sh
+xcodebuild -scheme Amphion -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/amphion-strings \
+  SWIFT_EMIT_LOC_STRINGS=YES build
+args=(); for f in $(find /tmp/amphion-strings/Build/Intermediates.noindex/Amphion.build/Debug-iphonesimulator/Amphion.build \
+  -name '*.stringsdata'); do args+=(--stringsdata "$f"); done
+xcrun xcstringstool sync App/Localizable.xcstrings "${args[@]}"
+```
+
+A string that is no longer in the code stays in the catalog marked stale; delete it there (or start from
+`{"sourceLanguage":"en","strings":{},"version":"1.0"}` and sync again). After deleting a Swift file, use a fresh
+derived data folder so its old `.stringsdata` isn't read. Commit the catalog with the change.

@@ -54,7 +54,7 @@ struct AccountPasswordField: View {
                         .foregroundStyle(ColorToken.muted.color)
                         .frame(minWidth: 44, minHeight: 44)
                 }
-                .accessibilityLabel("\(shows ? "Hide" : "Show") \(title.lowercased())")
+                .accessibilityLabel(shows ? "Hide \(title.lowercased())" : "Show \(title.lowercased())")
             }
             .padding(.trailing, -10)
             .accountFieldBox()

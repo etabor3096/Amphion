@@ -16,8 +16,8 @@ enum CameraAccess {
             switch self {
             case .allowed: nil
             case .denied:
-                "Amphion isn't allowed to use the camera. You can allow it in the Settings app under Amphion, or choose a photo instead."
-            case .unavailable: "This device has no camera Amphion can use. Choose a photo instead."
+                String(localized: "Amphion isn't allowed to use the camera. You can allow it in the Settings app under Amphion, or choose a photo instead.")
+            case .unavailable: String(localized: "This device has no camera Amphion can use. Choose a photo instead.")
             }
         }
     }

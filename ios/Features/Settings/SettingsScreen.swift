@@ -26,7 +26,7 @@ struct SettingsScreen: View {
 
     private var settings: some View {
         TabScreen(tab: .settings) {
-            SettingsCard(title: "Appearance") {
+            SettingsCard(title: String(localized: "Appearance")) {
                 Picker("Appearance", selection: $appearance) {
                     ForEach(Appearance.allCases) { option in
                         Text(option.title).tag(option)
@@ -34,7 +34,7 @@ struct SettingsScreen: View {
                 }
                 .pickerStyle(.segmented)
             }
-            SettingsCard(title: "Default instrument") {
+            SettingsCard(title: String(localized: "Default instrument")) {
                 Picker("Default instrument", selection: $instrument) {
                     ForEach(Instrument.allCases) { option in
                         Text(option.title).tag(option)
@@ -42,11 +42,11 @@ struct SettingsScreen: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("default-instrument")
-                Text("Songs open on this tab. You can switch on any song.")
+                Text("Songs open on this instrument's tab. You can switch on any song.")
                     .amphionType(.caption)
                     .foregroundStyle(ColorToken.muted.color)
             }
-            SettingsCard(title: "Sound delay") {
+            SettingsCard(title: String(localized: "Sound delay")) {
                 HStack(spacing: 12) {
                     Slider(value: $soundDelay, in: SoundDelay.range, step: SoundDelay.step)
                         .tint(ColorToken.primary.color)
@@ -67,7 +67,7 @@ struct SettingsScreen: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("account-card")
-            SettingsCard(title: "About") {
+            SettingsCard(title: String(localized: "About")) {
                 VStack(spacing: 0) {
                     ForEach(LegalPage.allCases) { page in
                         if page != LegalPage.allCases.first { Divider() }
@@ -101,7 +101,7 @@ private struct AccountCard: View {
                 Text("Account")
                     .amphionType(.subheading)
                     .accessibilityAddTraits(.isHeader)
-                Text("Signed in with \(account?.signInMethod.provider ?? "Email")")
+                Text("Signed in with \(account?.signInMethod.provider ?? String(localized: "Email"))")
                     .amphionType(.body)
                 if let email = account?.email {
                     Text(email)

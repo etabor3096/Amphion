@@ -7,8 +7,8 @@ enum UploadFailure: Error, Equatable {
 
     var message: String {
         switch self {
-        case .offline: "Upload stopped: no connection. Your song is safe on this iPhone."
-        case .other: "Upload didn't finish. Your song is safe on this iPhone."
+        case .offline: String(localized: "Upload stopped: no connection. Your song is safe on this iPhone.")
+        case .other: String(localized: "Upload didn't finish. Your song is safe on this iPhone.")
         }
     }
 }
