@@ -36,10 +36,29 @@
             if ProcessInfo.processInfo.arguments.contains("-uitest-no-bass") { data.bass = nil }
             // For UI tests of a value that could not be found.
             if ProcessInfo.processInfo.arguments.contains("-uitest-no-key") { data.key = nil }
+            // For UI tests of the "?" markers (P6-02). The sample has three unsure guitar notes; this adds an unsure
+            // chord name, bar 2's Em.
+            if ProcessInfo.processInfo.arguments.contains("-uitest-unsure-chord"), data.chords.count > 1 {
+                data.chords[1].confidence = 0.5
+            }
+            // For UI tests of a song with nothing to check.
+            if ProcessInfo.processInfo.arguments.contains("-uitest-no-flags") {
+                func sure(_ tab: InstrumentTab?) -> InstrumentTab? {
+                    tab.map { tab in
+                        InstrumentTab(notes: tab.notes.map { note in
+                            var note = note
+                            note.confidence = 0.9
+                            return note
+                        })
+                    }
+                }
+                data.guitar = sure(data.guitar)
+                data.bass = sure(data.bass)
+            }
             let song = Song(
                 id: songID, title: "Sample riff", artist: "Debug builds only", status: .ready,
                 duration: data.duration, audioSha256: data.audioSha256, createdAt: sampleDate, key: data.key,
-                bpm: data.bpm
+                bpm: data.bpm, flaggedCount: data.flaggedCount
             )
             return ReadySong(song: song, data: data)
         }

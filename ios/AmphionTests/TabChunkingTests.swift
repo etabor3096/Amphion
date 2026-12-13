@@ -112,7 +112,7 @@ final class TabChunkingTests: XCTestCase {
 
     func testTheEditorSavesEachEditAndUndoesThemNewestFirst() {
         var written: [[ChunkEdit]] = []
-        let editor = TabEditor(StoredTab(data: tab(), chunking: chunking)) { written.append($0) }
+        let editor = TabEditor(StoredTab(data: tab(), chunking: chunking)) { edits, _ in written.append(edits) }
         let original = editor.data
         XCTAssertFalse(editor.canUndo)
 

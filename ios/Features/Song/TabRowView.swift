@@ -170,13 +170,23 @@ struct TabRowView: View {
             )
         }
 
+        // Drawn after everything else, so no fret number covers a "?".
+        var unsure: [CGRect] = []
+
         for chord in row.chords {
-            context.draw(
+            let text = context.resolve(
                 Text(chord.name).font(.system(size: 13 * factor, weight: .bold, design: .monospaced))
-                    .foregroundStyle(ink),
-                at: CGPoint(x: position(layout.x(of: chord.startTime, in: row)), y: 24 * factor),
-                anchor: .center
+                    .foregroundStyle(ink)
             )
+            let center = CGPoint(x: position(layout.x(of: chord.startTime, in: row)), y: 24 * factor)
+            context.draw(text, at: center, anchor: .center)
+            if chord.isUnsure {
+                let textSize = text.measure(in: size)
+                unsure.append(
+                    CGRect(
+                        x: center.x - textSize.width / 2 - 4, y: center.y - textSize.height / 2 - 1,
+                        width: textSize.width + 8, height: textSize.height + 2))
+            }
         }
 
         for column in row.columns {
@@ -199,7 +209,33 @@ struct TabRowView: View {
                     with: .color(ColorToken.surface.color)
                 )
                 context.draw(text, at: center)
+                if note.isUnsure {
+                    unsure.append(
+                        CGRect(
+                            x: center.x - textSize.width / 2 - 3, y: center.y - textSize.height / 2,
+                            width: textSize.width + 6, height: textSize.height))
+                }
             }
         }
+
+        for box in unsure { drawUnsureMarker(around: box, in: context) }
+    }
+
+    /// The "?" marker on a note or chord name Amphion isn't sure about (US-10): a dotted outline and a "?" badge, so it
+    /// never relies on color alone (RC-12). The note itself stays as it is: a flagged note is never hidden.
+    private func drawUnsureMarker(around box: CGRect, in context: GraphicsContext) {
+        let factor = geometry.factor
+        let warning = ColorToken.warning.color
+        context.stroke(
+            Path(roundedRect: box, cornerRadius: 4 * factor), with: .color(warning),
+            style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+        let diameter = 13 * factor
+        let badge = CGRect(
+            x: box.maxX - diameter / 2 + 1, y: box.minY - diameter / 2 - 1, width: diameter, height: diameter)
+        context.fill(Path(ellipseIn: badge.insetBy(dx: -1, dy: -1)), with: .color(ColorToken.surface.color))
+        context.fill(Path(ellipseIn: badge), with: .color(warning))
+        context.draw(
+            Text("?").font(.system(size: 9.5 * factor, weight: .heavy)).foregroundStyle(Color.white),
+            at: CGPoint(x: badge.midX, y: badge.midY))
     }
 }

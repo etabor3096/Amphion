@@ -6,6 +6,7 @@ struct SongScreen: View {
     /// The chord whose picker opens once its diagram sheet has closed (Change chord in the diagram).
     @State private var pickAfterDiagram: String?
     @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
+    @AppStorage(UnsureExplainer.storageKey) private var explainerDismissed = false
 
     init(song: Song, editor: TabEditor) {
         let saved = UserDefaults.standard.string(forKey: Instrument.defaultStorageKey)
@@ -74,6 +75,7 @@ struct SongScreen: View {
                 SongHeader(song: player.song)
                 SongDetailsView(details: SongDetail.all(for: player.data))
                 tabHeading(hasNotes: layout.hasNotes)
+                explainer
                 if layout.hasNotes {
                     ForEach(layout.rows) { row in
                         card(for: row, geometry: geometry)
@@ -110,6 +112,18 @@ struct SongScreen: View {
             .overlay(shape.strokeBorder(ColorToken.border.color))
             // A row of one instrument is never reused for the other.
             .id(rowID(row.id))
+    }
+
+    /// What "?" means, while the tab shown or its chord names have one, until the user closes it (US-10).
+    @ViewBuilder
+    private var explainer: some View {
+        let notes = player.instrument.tab(in: player.data)?.notes.contains(where: \.isUnsure) ?? false
+        let chords = player.layout.hasNotes && player.data.chords.contains(where: \.isUnsure)
+        if !explainerDismissed, notes || chords {
+            UnsureExplainer(thing: UnsureExplainer.thing(notes: notes, chords: chords)) {
+                withAnimation { explainerDismissed = true }
+            }
+        }
     }
 
     @ViewBuilder

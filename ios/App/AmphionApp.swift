@@ -6,6 +6,12 @@ struct AmphionApp: App {
 
     init() {
         AmphionFont.registerAll()
+        #if DEBUG
+        // For UI tests of a first look: the "?" explainer shows again.
+        if ProcessInfo.processInfo.arguments.contains("-uitest-reset-explainer") {
+            UserDefaults.standard.removeObject(forKey: UnsureExplainer.storageKey)
+        }
+        #endif
         _session = State(initialValue: AuthSession(backend: Self.makeAuthBackend()))
     }
 

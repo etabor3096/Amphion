@@ -94,9 +94,12 @@ final class StandInSongCloud: SongCloud {
         return sampleTab
     }
 
-    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String) {
+    func saveTab(_ edits: [ChunkEdit], flaggedCount: Int, songID: String, owner: String) {
         guard songID == SampleSong.songID, let tab = sampleTab else { return }
         sampleTab = StoredTab(data: tab.chunking.applying(edits, to: tab.data), chunking: tab.chunking)
+        guard let index = songs.firstIndex(where: { $0.id == songID }) else { return }
+        songs[index].flaggedCount = flaggedCount
+        publish()
     }
 
     func updateDetails(_ details: SongDetailsEdit, songID: String, owner: String) {

@@ -171,6 +171,32 @@ final class SongsModelTests: XCTestCase {
         XCTAssertFalse(fresh.canUndo)
     }
 
+    /// P6-02: each edit saves the song's new count of notes and chords to check, and the card shows it at once.
+    func testAnEditSavesTheNewCountToCheckAndTheCardShowsIt() async throws {
+        let cloud = FakeCloud()
+        let songs = model(cloud)
+        songs.start()
+        let sample = try XCTUnwrap(SampleSong.load())
+        var ready = song("song-1", .ready)
+        ready.flaggedCount = sample.data.flaggedCount
+        cloud.send([ready])
+        cloud.tabs["song-1"] = StoredTab(data: sample.data, chunking: TabChunking(starts: [0]))
+        let editor = try await songs.editor(for: ready)
+        let unsure = try XCTUnwrap(sample.data.guitar?.notes.first(where: \.isUnsure))
+        XCTAssertEqual(songs.songs.first?.flaggedCount, 3)
+
+        var confirmed = sample.data
+        NoteEdits(instrument: .guitar).confirm(unsure.id, in: &confirmed)
+        editor.change(to: confirmed)
+
+        XCTAssertEqual(cloud.saved.last?.flaggedCount, 2)
+        XCTAssertEqual(songs.songs.first?.flaggedCount, 2, "the card shows the new count at once")
+
+        editor.undo()
+        XCTAssertEqual(cloud.saved.last?.flaggedCount, 3, "undo saves the count back")
+        XCTAssertEqual(songs.songs.first?.flaggedCount, 3)
+    }
+
     func testAnUnfinishedUploadOfASongAlreadyFailedIsNotSent() async throws {
         let cloud = FakeCloud()
         cloud.failures = [.other]
@@ -415,7 +441,7 @@ private final class FakeCloud: SongCloud {
     }
 
     var tabs: [String: StoredTab] = [:]
-    var saved: [(songID: String, edits: [ChunkEdit])] = []
+    var saved: [(songID: String, edits: [ChunkEdit], flaggedCount: Int)] = []
 
     func tab(songID: String, owner: String) async throws -> StoredTab {
         calls.append("tab \(owner) \(songID)")
@@ -423,8 +449,8 @@ private final class FakeCloud: SongCloud {
         return tab
     }
 
-    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String) {
-        saved.append((songID, edits))
+    func saveTab(_ edits: [ChunkEdit], flaggedCount: Int, songID: String, owner: String) {
+        saved.append((songID, edits, flaggedCount))
         if let tab = tabs[songID] { tabs[songID]?.data = tab.chunking.applying(edits, to: tab.data) }
     }
 

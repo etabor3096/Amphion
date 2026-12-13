@@ -308,7 +308,10 @@ private struct SongCard: View {
                         .accessibilityLabel("Folder: \(folder)")
                         .accessibilityIdentifier("song-folder")
                 }
-                if song.status == .ready { readyDetails }
+                if song.status == .ready {
+                    readyDetails
+                    toCheck
+                }
                 uploadState
                 failedState
             }
@@ -333,6 +336,26 @@ private struct SongCard: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("song-details")
+    }
+
+    /// How many notes and chords still show a "?" (US-10), for example "7 to check". The song record keeps only the
+    /// total (`flaggedCount`, `firebase/SCHEMA.md`), so notes and chords are not counted apart. Nothing when there are
+    /// none.
+    @ViewBuilder
+    private var toCheck: some View {
+        if let count = song.flaggedCount, count > 0 {
+            Label("\(count) to check", systemImage: "exclamationmark.triangle")
+                .amphionType(.caption)
+                .foregroundStyle(ColorToken.text.color)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(ColorToken.warning.color.opacity(0.12), in: Capsule())
+                .overlay(Capsule().strokeBorder(ColorToken.warning.color.opacity(0.35)))
+                .padding(.top, 4)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(count) \(count == 1 ? "note or chord" : "notes or chords") to check")
+                .accessibilityIdentifier("song-to-check")
+        }
     }
 }
 

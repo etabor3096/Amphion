@@ -77,16 +77,18 @@ final class FirebaseSongCloud: SongCloud {
         return try StoredTab(result: result, chunks: chunks, audioSha256: audioSha256)
     }
 
-    /// One batch, so the chunks of one edit land together. Only `notes` or `chords` change, as the rules require
-    /// (`firebase/SCHEMA.md`). No completion: like `createSong`, Firestore applies it on the phone at once and sends it
-    /// when it can, also after a relaunch.
-    func saveTab(_ edits: [ChunkEdit], songID: String, owner: String) {
+    /// One batch, so the chunks of one edit and the song's `flaggedCount` land together. Only `notes` or `chords` change
+    /// in a chunk, as the rules require (`firebase/SCHEMA.md`). No completion: like `createSong`, Firestore applies it on
+    /// the phone at once and sends it when it can, also after a relaunch.
+    func saveTab(_ edits: [ChunkEdit], flaggedCount: Int, songID: String, owner: String) {
         guard !edits.isEmpty else { return }
-        let tabs = songs(of: owner).document(songID).collection("tabs")
+        let record = songs(of: owner).document(songID)
+        let tabs = record.collection("tabs")
         let batch = firestore.batch()
         for edit in edits {
             batch.updateData(Self.fields(edit.content), forDocument: tabs.document(edit.documentID))
         }
+        batch.updateData(["flaggedCount": max(flaggedCount, 0)], forDocument: record)
         batch.commit()
     }
 
@@ -245,7 +247,7 @@ final class FirebaseSongCloud: SongCloud {
             id: id, title: title, artist: data["artist"] as? String, status: status, duration: duration,
             audioSha256: sha256, createdAt: (data["createdAt"] as? Timestamp)?.dateValue() ?? Date(),
             key: data["key"] as? String, bpm: (data["bpm"] as? NSNumber)?.doubleValue,
-            folderID: data["folderId"] as? String,
+            folderID: data["folderId"] as? String, flaggedCount: (data["flaggedCount"] as? NSNumber)?.intValue,
             artworkUpdatedAt: (data["artworkUpdatedAt"] as? Timestamp)?.dateValue())
     }
 

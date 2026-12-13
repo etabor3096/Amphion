@@ -189,11 +189,12 @@ struct TabLayout: Equatable, Sendable {
         return row.bars[offset].start
     }
 
-    /// What VoiceOver reads for one bar (RC-12), for example "Bar 3. Chord G. Beat 1: A string, fret 2."
+    /// What VoiceOver reads for one bar (RC-12), for example "Bar 3. Chord G. Beat 1: A string, fret 2." A note or
+    /// chord with a "?" marker adds "not sure" (US-10), for example "Chord G, not sure".
     func spokenText(for bar: TabBar, in row: TabRow, instrument: Instrument, beatsPerBar: Int?) -> String {
         var parts = [bar.number.map { "Bar \($0)" } ?? "Between bars"]
         let chords = row.chords.filter { $0.startTime >= bar.start && $0.startTime < bar.end }
-        parts += chords.map { "Chord \(Self.spoken(chord: $0.name))" }
+        parts += chords.map { "Chord \(Self.spoken(chord: $0.name))\($0.isUnsure ? Self.unsure : "")" }
         let columns = row.columns.filter { $0.time >= bar.start && $0.time < bar.end }
         for column in columns {
             let notes = column.notes
@@ -201,7 +202,7 @@ struct TabLayout: Equatable, Sendable {
                 .compactMap { note -> String? in
                     guard let string = note.string, let fret = note.fret else { return nil }
                     let position = fret == 0 ? "open" : "fret \(fret)"
-                    return "\(instrument.stringNames[string - 1]) string, \(position)"
+                    return "\(instrument.stringNames[string - 1]) string, \(position)\(note.isUnsure ? Self.unsure : "")"
                 }
                 .joined(separator: " and ")
             if let beatsPerBar, bar.number != nil {
@@ -216,6 +217,9 @@ struct TabLayout: Equatable, Sendable {
         if columns.isEmpty { parts.append("No notes") }
         return parts.joined(separator: ". ") + "."
     }
+
+    /// Added to a note or chord VoiceOver reads when it has a "?" marker.
+    static let unsure = ", not sure"
 
     /// A chord name as VoiceOver should say it, for example "C sharp minor".
     static func spoken(chord name: String) -> String {
