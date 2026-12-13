@@ -51,6 +51,26 @@ final class SongPlayerTests: XCTestCase {
         XCTAssertEqual(player.time, sample.data.duration, accuracy: 0.1)
     }
 
+    /// #184: a tap to jump while playing counts as a leap, so the tab scrolls there at once; playing on does not.
+    func testAJumpWhilePlayingIsALeapAndPlayingOnIsNot() async throws {
+        let player = player(for: sample.song, sample.data)
+        await player.load()
+        defer { player.close() }
+        player.togglePlayback()
+        try XCTSkipUnless(player.isPlaying, "This machine has no audio output")
+        let before = player.leaps
+        for _ in 0..<5 {
+            try await Task.sleep(for: .milliseconds(16))
+            player.tick()
+        }
+        XCTAssertEqual(player.leaps, before, "Playing on is followed smoothly")
+
+        player.jump(to: 12)
+        XCTAssertEqual(player.leaps, before + 1)
+        player.jump(to: 2)
+        XCTAssertEqual(player.leaps, before + 2, "Back, as when a loop starts over")
+    }
+
     func testDifferentAudioIsNotOpened() async throws {
         var song = sample.song
         song = Song(
