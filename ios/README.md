@@ -235,8 +235,12 @@ clipped-text check flags although the largest-text screenshots show them whole (
 bars and checks every label. With `TEST_RUNNER_SCREENSHOT_DIR` set, each audited screen is saved as
 `audit-<screen>[-largest-text].png`.
 
+The two audit classes take about half an hour together, which would push the CI job past its 60-minute limit, so they
+skip unless `TEST_RUNNER_AMPHION_ACCESSIBILITY_AUDIT=1` is set. Run them before a change to any screen's layout, colors
+or text. `TabReadingUITests` always runs, also on CI.
+
 ```sh
-xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' test \
+TEST_RUNNER_AMPHION_ACCESSIBILITY_AUDIT=1 xcodebuild -scheme Amphion -destination 'platform=iOS Simulator,name=iPhone 17' test \
   -only-testing:AmphionUITests/AccessibilityAuditUITests \
   -only-testing:AmphionUITests/AccessibilityAuditLargestTextUITests -only-testing:AmphionUITests/TabReadingUITests
 ```

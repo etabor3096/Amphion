@@ -21,6 +21,11 @@ class AccessibilityAuditUITests: XCTestCase {
 
     override func setUp() async throws {
         continueAfterFailure = false
+        // The audit takes about half an hour for both classes, which would push the CI job past its time limit, so it
+        // runs only when asked: TEST_RUNNER_AMPHION_ACCESSIBILITY_AUDIT=1 (ios/README.md, Accessibility).
+        try XCTSkipIf(
+            ProcessInfo.processInfo.environment["AMPHION_ACCESSIBILITY_AUDIT"] == nil,
+            "The accessibility audit runs only with TEST_RUNNER_AMPHION_ACCESSIBILITY_AUDIT=1.")
     }
 
     func launch(_ arguments: [String] = []) {
