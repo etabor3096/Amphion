@@ -74,12 +74,14 @@ than the 540 s run timeout plus a slow upload). It sets the song `failed` and de
 
 ## Tests
 
-From `pipeline/` with the pipeline virtualenv: `python -m pytest` includes `function/tests/` (52 tests, in-memory fakes, no
+From `pipeline/` with the pipeline virtualenv: `python -m pytest` includes `function/tests/` (69 tests, in-memory fakes, no
 Google libraries needed). `ffmpeg`, if installed, adds a check against real MP3 and M4A encoder output.
 
 Emulator tests (`emulator_tests/`) run the whole function, through `main.on_upload` with a real CloudEvent, against the Firestore
 and Cloud Storage emulators, for each path above, plus a forced exception in the job and the watchdog (the emulator cannot
-backdate a record, so those tests run the sweep as if 31 minutes had passed):
+backdate a record, so those tests run the sweep as if 31 minutes had passed). `test_audit_batch.py` (P8-03) runs a batch of 5
+songs (two Ready, a forced failure, a rejected file and a timeout) and checks that nothing is left under `uploads/`. CI does not
+run these yet (#188):
 
 ```bash
 pip install -r requirements-test.txt            # in a Python 3.10 environment

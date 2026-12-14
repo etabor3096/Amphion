@@ -6,9 +6,10 @@ import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc, writeBatch,
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where,
+  writeBatch,
 } from 'firebase/firestore';
-import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getBytes, getMetadata, listAll, ref, uploadBytes } from 'firebase/storage';
 
 let env;
 
@@ -99,6 +100,65 @@ describe('another user and a signed-out visitor reach nothing', () => {
       await assertFails(deleteObject(ref(storage, 'artwork/alice/s1')));
     });
   }
+});
+
+describe('another user cannot create, list or query across users (P8-03)', () => {
+  it('a second user cannot create anything new under the owner\'s path', async () => {
+    const db = bob().firestore();
+    // Nothing exists yet, so each of these is a create, not an update.
+    await assertFails(setDoc(doc(db, 'users/alice'), { displayName: 'Mallory' }));
+    await assertFails(setDoc(doc(db, SONG), newSong()));
+    await assertFails(setDoc(doc(db, FOLDER), { name: 'Taken', createdAt: serverTimestamp() }));
+    await seed();
+    await assertFails(setDoc(doc(db, 'users/alice/songs/s1/tabs/bass_0'), { notes: [] }));
+    await assertFails(setDoc(doc(db, 'users/alice/folders/f2'), { name: 'Taken', createdAt: serverTimestamp() }));
+  });
+
+  it('a second user cannot retry the owner\'s Failed song', async () => {
+    await seed('failed');
+    await assertFails(updateDoc(doc(bob().firestore(), SONG), { status: 'processing' }));
+  });
+
+  it('nobody can query songs or tabs across users, not even a signed-in owner', async () => {
+    await seed();
+    for (const context of [bob, alice, stranger]) {
+      const db = context().firestore();
+      await assertFails(getDocs(collectionGroup(db, 'songs')));
+      await assertFails(getDocs(query(collectionGroup(db, 'songs'), where('status', '==', 'processing'))));
+      await assertFails(getDocs(collectionGroup(db, 'tabs')));
+      await assertFails(getDocs(collectionGroup(db, 'folders')));
+    }
+    await assertFails(getDocs(collection(bob().firestore(), 'users')));
+  });
+
+  it('a second user cannot upload new files under the owner\'s folders', async () => {
+    const storage = bob().storage();
+    await assertFails(uploadBytes(ref(storage, 'uploads/alice/s2'), new Uint8Array([1]), { contentType: 'audio/mp4' }));
+    await assertFails(uploadBytes(ref(storage, 'artwork/alice/s2'), new Uint8Array([1]), { contentType: 'image/jpeg' }));
+  });
+
+  it('only the owner lists her own artwork; nobody lists uploads or reads another user\'s file details', async () => {
+    await asService(async (_, storage) => {
+      await uploadBytes(ref(storage, 'uploads/alice/s1'), new Uint8Array([1]), { contentType: 'audio/mp4' });
+      await uploadBytes(ref(storage, 'artwork/alice/s1'), new Uint8Array([1]), { contentType: 'image/jpeg' });
+    });
+    for (const context of [bob, stranger]) {
+      const storage = context().storage();
+      for (const folder of ['uploads', 'uploads/alice', 'artwork', 'artwork/alice']) {
+        await assertFails(listAll(ref(storage, folder)));
+      }
+    }
+    const own = alice().storage();
+    for (const folder of ['uploads', 'uploads/alice', 'artwork']) {
+      await assertFails(listAll(ref(own, folder)));
+    }
+    // The owner's own artwork folder is readable to her, and that includes listing it.
+    await assertSucceeds(listAll(ref(own, 'artwork/alice')));
+    for (const context of [bob, stranger]) {
+      await assertFails(getMetadata(ref(context().storage(), 'uploads/alice/s1')));
+      await assertFails(getMetadata(ref(context().storage(), 'artwork/alice/s1')));
+    }
+  });
 });
 
 describe('the owner and songs', () => {
