@@ -19,7 +19,7 @@ struct AccountScreen: View {
             if let notice {
                 Label(notice, systemImage: "checkmark.circle.fill")
                     .amphionType(.body)
-                    .foregroundStyle(ColorToken.success.color)
+                    .foregroundStyle(ReadableColor.success.color)
                     .accessibilityIdentifier("account-notice")
             }
             profile
@@ -46,7 +46,7 @@ struct AccountScreen: View {
             HStack(alignment: .top, spacing: 16) {
                 Text(initial)
                     .amphionType(.subheading)
-                    .foregroundStyle(ColorToken.primary.color)
+                    .foregroundStyle(ReadableColor.primary.color)
                     .frame(width: 52, height: 52)
                     .background(ColorToken.primary.color.opacity(0.14), in: Circle())
                     .accessibilityHidden(true)
@@ -168,7 +168,7 @@ struct SignInMethodIcon: View {
                 Image(systemName: "apple.logo").font(.system(size: 20))
             case .email:
                 Image(systemName: "envelope").font(.system(size: 18))
-                    .foregroundStyle(ColorToken.primary.color)
+                    .foregroundStyle(ReadableColor.primary.color)
             }
         }
         .frame(width: 40, height: 40)

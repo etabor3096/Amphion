@@ -8,6 +8,7 @@ struct SongScreen: View {
     @ScaledMetric(relativeTo: .subheadline) private var textScale: CGFloat = 1
     @AppStorage(UnsureExplainer.storageKey) private var explainerDismissed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Where each laid-out tab row sits, for the playhead follower.
     @State private var rowFrames: [String: CGRect] = [:]
     /// True while an animated scroll brings the playhead back into view; the follower waits for it to finish.
@@ -44,6 +45,7 @@ struct SongScreen: View {
         .background(ColorToken.background.color.ignoresSafeArea())
         .navigationTitle(player.song.title)
         .navigationBarTitleDisplayMode(.inline)
+        .opaqueNavigationBar()
         .toolbar(.hidden, for: .tabBar)
         .keepsScreenAwake(player.isPlaying)
         .sheet(isPresented: Binding(
@@ -86,6 +88,10 @@ struct SongScreen: View {
                 SongHeader(song: player.song)
                 SongDetailsView(details: SongDetail.all(for: player.data))
                 tabHeading(hasNotes: layout.hasNotes)
+                if typeSize.isAccessibilitySize, player.audio == .unavailable {
+                    // At the accessibility text sizes the message is here rather than in the practice bar.
+                    PracticeBar.noAudio
+                }
                 explainer
                 if layout.hasNotes {
                     ForEach(layout.rows) { row in
@@ -167,7 +173,7 @@ struct SongScreen: View {
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 18)
                 .frame(minHeight: 44)
-                .background(ColorToken.primary.color, in: Capsule())
+                .background(ReadableColor.primaryFill.color, in: Capsule())
                 .padding(.bottom, 12)
                 .accessibilityIdentifier("back-to-playhead")
         }
@@ -220,9 +226,9 @@ struct SongScreen: View {
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .foregroundStyle(ColorToken.primary.color)
+        // Off reads as muted text rather than faded orange, so the word stays readable (RC-12).
+        .foregroundStyle(player.canUndo ? ReadableColor.primary.color : ColorToken.muted.color)
         .disabled(!player.canUndo)
-        .opacity(player.canUndo ? 1 : 0.4)
         .accessibilityLabel("Undo last tab edit")
         .accessibilityIdentifier("undo-edit")
     }

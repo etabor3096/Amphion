@@ -44,19 +44,15 @@ enum TypeToken: CaseIterable, Sendable {
 }
 
 private struct AmphionType: ViewModifier {
-    private let token: TypeToken
-    @ScaledMetric private var size: CGFloat
+    let token: TypeToken
 
-    init(token: TypeToken) {
-        self.token = token
-        _size = ScaledMetric(wrappedValue: token.size, relativeTo: token.textStyle)
-    }
-
+    /// Fonts made relative to a text style, so iOS knows they follow Dynamic Type: text views and fields then grow with
+    /// the user's setting, and Xcode's accessibility audit can check them (P8-01).
     func body(content: Content) -> some View {
         if let font = token.customFont {
-            content.font(.custom(font.postScriptName, fixedSize: size))
+            content.font(.custom(font.postScriptName, size: token.size, relativeTo: token.textStyle))
         } else {
-            content.font(.system(size: size, weight: .medium, design: .monospaced))
+            content.font(.system(token.textStyle, design: .monospaced, weight: .medium))
         }
     }
 }

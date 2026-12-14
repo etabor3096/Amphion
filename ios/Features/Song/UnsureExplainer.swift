@@ -11,12 +11,7 @@ struct UnsureExplainer: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            Text("?")
-                .font(.system(size: 12, weight: .heavy))
-                .foregroundStyle(.white)
-                .frame(width: 20, height: 20)
-                .background(ColorToken.warning.color, in: Circle())
-                .accessibilityHidden(true)
+            UnsureBadge()
             (Text("? = Amphion isn't sure about this \(thing).").bold() + Text(" Check it by ear."))
                 .amphionType(.body)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -48,6 +48,7 @@ struct ArtworkCropScreen: View {
             .background(ColorToken.background.color.ignoresSafeArea())
             .navigationTitle("Move and scale")
             .navigationBarTitleDisplayMode(.inline)
+            .opaqueNavigationBar()
         }
         .interactiveDismissDisabled(working)
     }

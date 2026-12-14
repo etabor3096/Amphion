@@ -104,6 +104,22 @@
         }
       }
     },
+    "%@ string: don't play" : {
+
+    },
+    "%@ string: fret %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ string: fret %2$lld"
+          }
+        }
+      }
+    },
+    "%@ string: open" : {
+
+    },
     "%@ tab" : {
 
     },
@@ -230,6 +246,9 @@
 
     },
     "Add a new song or move one here from its menu." : {
+
+    },
+    "Add a note on the %@ string at the start of this bar" : {
 
     },
     "Add an artist to a song to filter by it." : {
@@ -548,6 +567,9 @@
 
     },
     "Edit note" : {
+
+    },
+    "Edit note: %@" : {
 
     },
     "Email" : {

@@ -29,7 +29,7 @@ struct FolderChips: View {
                 Button(action: onNew) {
                     Label("New Folder", systemImage: "plus")
                         .amphionType(.label)
-                        .foregroundStyle(ColorToken.primary.color)
+                        .foregroundStyle(ReadableColor.primary.color)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 40)
                         .overlay(
@@ -60,12 +60,12 @@ private struct FolderChip: View {
                 Text(name).amphionType(.label)
                 Text("\(count)")
                     .amphionType(.caption)
-                    .foregroundStyle(selected ? Color.white.opacity(0.85) : ColorToken.muted.color)
+                    .foregroundStyle(selected ? Color.white : ColorToken.muted.color)
             }
             .foregroundStyle(selected ? Color.white : ColorToken.text.color)
             .padding(.horizontal, 14)
             .frame(minHeight: 40)
-            .background(selected ? ColorToken.primary.color : ColorToken.surface.color, in: Capsule())
+            .background(selected ? ReadableColor.primaryFill.color : ColorToken.surface.color, in: Capsule())
             .overlay(Capsule().strokeBorder(selected ? Color.clear : ColorToken.border.color))
             .frame(minHeight: 44)
             .contentShape(Rectangle())
@@ -113,7 +113,7 @@ struct EmptyFolder: View {
         VStack(spacing: 8) {
             Image(systemName: "folder")
                 .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(ColorToken.primary.color)
+                .foregroundStyle(ReadableColor.primary.color)
                 .accessibilityHidden(true)
             Text("No songs in this folder yet.")
                 .amphionType(.bodyLarge)

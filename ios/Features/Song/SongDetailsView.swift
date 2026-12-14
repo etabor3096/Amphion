@@ -26,7 +26,7 @@ struct SongDetailsView: View {
                 Text("\(detail.title):").foregroundStyle(ColorToken.muted.color)
                 Text(detail.value).fontWeight(.semibold)
                 Image(systemName: "info.circle")
-                    .foregroundStyle(ColorToken.primary.color)
+                    .foregroundStyle(ReadableColor.primary.color)
                     .accessibilityHidden(true)
             }
             .amphionType(.body)

@@ -6,6 +6,7 @@ struct FilterSortSheet: View {
     let artists: [String]
     let onApply: (LibraryQuery) -> Void
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: LibraryQuery
     @State private var from: Date
     @State private var to: Date
@@ -68,7 +69,9 @@ struct FilterSortSheet: View {
             .foregroundStyle(ColorToken.text.color)
             .background(ColorToken.background.color.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) {
-                HStack(spacing: 12) {
+                let buttons = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))
+                buttons {
                     Button("Clear all") { draft = draft.cleared }
                         .buttonStyle(SecondaryButtonStyle())
                         .accessibilityIdentifier("filter-clear-all")
@@ -82,9 +85,12 @@ struct FilterSortSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
                 .background(ColorToken.background.color)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("filter-actions")
             }
             .navigationTitle("Filter and sort")
             .navigationBarTitleDisplayMode(.inline)
+            .opaqueNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -118,7 +124,7 @@ struct FilterSortSheet: View {
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .padding(.horizontal, 8)
                         .background(
-                            selected ? ColorToken.primary.color : ColorToken.surface.color,
+                            selected ? ReadableColor.primaryFill.color : ColorToken.surface.color,
                             in: RoundedRectangle(cornerRadius: 12))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
@@ -140,7 +146,7 @@ struct FilterSortSheet: View {
                 .accessibilityIdentifier("filter-to")
         }
         .amphionType(.body)
-        .tint(ColorToken.primary.color)
+        .tint(ReadableColor.primary.color)
         .onChange(of: from) { draft.date = .custom(from: from, to: to) }
         .onChange(of: to) { draft.date = .custom(from: from, to: to) }
     }
@@ -153,7 +159,7 @@ struct FilterSortSheet: View {
             HStack(spacing: 12) {
                 Image(systemName: selected ? "checkmark.square.fill" : "square")
                     .font(.system(size: 20))
-                    .foregroundStyle(selected ? ColorToken.primary.color : ColorToken.muted.color)
+                    .foregroundStyle(selected ? ReadableColor.primary.color : ColorToken.muted.color)
                     .accessibilityHidden(true)
                 Text(artist).amphionType(.bodyLarge)
                 Spacer()

@@ -41,7 +41,7 @@ struct EditDetailsSheet: View {
                     if tooLong {
                         Text("Names can be up to \(SongDetailsEdit.maxLength) characters.")
                             .amphionType(.caption)
-                            .foregroundStyle(ColorToken.error.color)
+                            .foregroundStyle(ReadableColor.error.color)
                             .accessibilityIdentifier("edit-details-too-long")
                     }
                 }
@@ -52,6 +52,7 @@ struct EditDetailsSheet: View {
             .background(ColorToken.background.color.ignoresSafeArea())
             .navigationTitle("Edit details")
             .navigationBarTitleDisplayMode(.inline)
+            .opaqueNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -68,7 +69,7 @@ struct EditDetailsSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 

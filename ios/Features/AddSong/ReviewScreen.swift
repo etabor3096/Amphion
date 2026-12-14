@@ -43,7 +43,7 @@ struct ReviewScreen: View {
                     Text("REVIEW")
                         .amphionType(.label)
                         .tracking(2)
-                        .foregroundStyle(ColorToken.primary.color)
+                        .foregroundStyle(ReadableColor.primary.color)
                     Text("Ready to make your tab?")
                         .amphionType(.heading)
                         .multilineTextAlignment(.center)

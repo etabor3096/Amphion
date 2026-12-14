@@ -3,23 +3,45 @@ import SwiftUI
 /// The controls pinned under the tab: play or pause, and where the song is.
 struct PracticeBar: View {
     let player: SongPlayer
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 10) {
-            playButton
-            if player.audio == .unavailable {
-                noAudio
+        Group {
+            if typeSize.isAccessibilitySize {
+                // At the accessibility text sizes the bar takes two lines, the position above the buttons, so the
+                // tab keeps most of the screen and nothing is squeezed. The no-audio message moves above the tab
+                // (`SongScreen`).
+                VStack(spacing: 8) {
+                    if player.audio != .unavailable { PlaybackPosition(player: player) }
+                    HStack(spacing: 10) {
+                        playButton
+                        Spacer(minLength: 0)
+                        if player.audio != .unavailable {
+                            speedMenu
+                            loopButton
+                        }
+                    }
+                }
             } else {
-                PlaybackPosition(player: player)
-                    .frame(maxWidth: .infinity)
-                speedMenu
-                loopButton
+                HStack(spacing: 10) {
+                    playButton
+                    if player.audio == .unavailable {
+                        PracticeBar.noAudio
+                    } else {
+                        PlaybackPosition(player: player)
+                            .frame(maxWidth: .infinity)
+                        speedMenu
+                        loopButton
+                    }
+                }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(ColorToken.surface.color.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { ColorToken.border.color.frame(height: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("practice-bar")
     }
 
     private var playButton: some View {
@@ -30,7 +52,7 @@ struct PracticeBar: View {
                 .font(.system(size: 22))
                 .foregroundStyle(.white)
                 .frame(width: 56, height: 56)
-                .background(ColorToken.primary.color, in: Circle())
+                .background(ReadableColor.primaryFill.color, in: Circle())
         }
         .buttonStyle(.plain)
         .disabled(player.audio != .ready)
@@ -40,7 +62,7 @@ struct PracticeBar: View {
     }
 
     /// The tab still shows, but this phone does not have the audio it was made from (RC-19), so nothing plays.
-    private var noAudio: some View {
+    static var noAudio: some View {
         HStack(spacing: 10) {
             Image(systemName: "iphone")
                 .font(.system(size: 22))
@@ -98,12 +120,13 @@ struct ToolLabel: View {
     var body: some View {
         Text(text)
             .amphionType(.notation)
-            .foregroundStyle(isOn ? Color.white : ColorToken.primary.color)
+            .foregroundStyle(isOn ? Color.white : ReadableColor.primary.color)
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .frame(width: 50, height: 48)
+            .fixedSize()
+            .padding(.horizontal, 6)
+            .frame(minWidth: 50, minHeight: 48)
             .background(
-                isOn ? ColorToken.primary.color : ColorToken.primary.color.opacity(0.1),
+                isOn ? ReadableColor.primaryFill.color : ColorToken.primary.color.opacity(0.1),
                 in: RoundedRectangle(cornerRadius: 12)
             )
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ColorToken.primary.color.opacity(0.35)))

@@ -8,10 +8,15 @@ struct SongHeader: View {
     /// Absent only in previews.
     @Environment(SongsModel.self) private var songs: SongsModel?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     private var live: Song { songs?.songs.first { $0.id == song.id } ?? song }
 
     var body: some View {
-        HStack(spacing: 16) {
+        // The artwork above the title at the accessibility text sizes, so the title keeps the screen's width.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(spacing: 16))
+        layout {
             SongArtwork(song: live, size: 104)
                 .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
             VStack(alignment: .leading, spacing: 4) {

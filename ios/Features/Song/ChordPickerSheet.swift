@@ -5,6 +5,7 @@ import SwiftUI
 struct ChordPickerSheet: View {
     let player: SongPlayer
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         NavigationStack {
@@ -17,6 +18,7 @@ struct ChordPickerSheet: View {
             }
             .navigationTitle("Change chord")
             .navigationBarTitleDisplayMode(.inline)
+            .opaqueNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -24,7 +26,7 @@ struct ChordPickerSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .sheetDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
@@ -49,7 +51,7 @@ struct ChordPickerSheet: View {
                 .foregroundStyle(.white)
                 .frame(minWidth: 52, minHeight: 52)
                 .padding(.horizontal, 4)
-                .background(ColorToken.primary.color, in: RoundedRectangle(cornerRadius: 12))
+                .background(ReadableColor.primaryFill.color, in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("Now: \(chord.name)")
@@ -65,12 +67,7 @@ struct ChordPickerSheet: View {
 
     private var unsure: some View {
         HStack(alignment: .top, spacing: 10) {
-            Text("?")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(ColorToken.warning.color, in: Circle())
-                .accessibilityHidden(true)
+            UnsureBadge()
             Text("Amphion isn't sure about this chord. Check it by ear.")
                 .amphionType(.body)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,7 +80,11 @@ struct ChordPickerSheet: View {
     private func options(_ title: String, names: [String], chord: TabChord) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).amphionType(.label).accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 6), spacing: 6) {
+            // Fewer, wider buttons at the accessibility text sizes, so no chord name is cut off.
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: typeSize.isAccessibilitySize ? 3 : 6),
+                spacing: 6
+            ) {
                 ForEach(names, id: \.self) { name in
                     let selected = name == chord.name
                     Button {
@@ -91,13 +92,13 @@ struct ChordPickerSheet: View {
                         dismiss()
                     } label: {
                         Text(name)
-                            .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                            .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                             .minimumScaleFactor(0.7)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(selected ? Color.white : ColorToken.text.color)
                             .background(
-                                selected ? ColorToken.primary.color : ColorToken.surface.color,
+                                selected ? ReadableColor.primaryFill.color : ColorToken.surface.color,
                                 in: RoundedRectangle(cornerRadius: 12))
                             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ColorToken.border.color))
                     }

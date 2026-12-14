@@ -201,27 +201,50 @@ struct TabLayout: Equatable, Sendable {
         for column in columns {
             let notes = column.notes
                 .sorted { ($0.string ?? 0) > ($1.string ?? 0) }
-                .compactMap { note -> String? in
-                    guard let string = note.string, let fret = note.fret else { return nil }
-                    let position = fret == 0 ? String(localized: "open") : String(localized: "fret \(fret)")
-                    let name = instrument.stringNames[string - 1]
-                    return String(localized: "\(name) string, \(position)") + (note.isUnsure ? Self.unsure : "")
-                }
+                .compactMap { Self.spoken(note: $0, instrument: instrument) }
                 .joined(separator: String(localized: " and "))
-            if let beatsPerBar, bar.number != nil {
-                let beats = (column.time - bar.start) / (bar.end - bar.start) * Double(beatsPerBar)
-                // Rounded to the nearest eighth note, as a player would count it.
-                let halves = min(Int((beats * 2).rounded()), beatsPerBar * 2 - 1)
-                let beat = halves / 2 + 1
-                parts.append(
-                    halves % 2 == 1
-                        ? String(localized: "Beat \(beat) and: \(notes)") : String(localized: "Beat \(beat): \(notes)"))
-            } else {
-                parts.append(notes)
-            }
+            parts.append(Self.onBeat(notes, at: column.time, in: bar, beatsPerBar: beatsPerBar))
         }
         if columns.isEmpty { parts.append(String(localized: "No notes")) }
         return parts.joined(separator: ". ") + "."
+    }
+
+    /// One note of a bar as VoiceOver names it in the bar's actions, for example "Beat 2: G string, open".
+    struct SpokenNote: Identifiable, Equatable {
+        let id: String
+        let text: String
+    }
+
+    /// The bar's notes, in the order VoiceOver reads them, each with its beat.
+    func spokenNotes(in bar: TabBar, of row: TabRow, instrument: Instrument, beatsPerBar: Int?) -> [SpokenNote] {
+        row.columns.filter { $0.time >= bar.start && $0.time < bar.end }.flatMap { column in
+            column.notes
+                .sorted { ($0.string ?? 0) > ($1.string ?? 0) }
+                .compactMap { note -> SpokenNote? in
+                    guard let text = Self.spoken(note: note, instrument: instrument) else { return nil }
+                    return SpokenNote(
+                        id: note.id, text: Self.onBeat(text, at: column.time, in: bar, beatsPerBar: beatsPerBar))
+                }
+        }
+    }
+
+    /// "A string, fret 2", or "A string, open", with ", not sure" when it has a "?" marker.
+    private static func spoken(note: TabNote, instrument: Instrument) -> String? {
+        guard let string = note.string, let fret = note.fret else { return nil }
+        let position = fret == 0 ? String(localized: "open") : String(localized: "fret \(fret)")
+        let name = instrument.stringNames[string - 1]
+        return String(localized: "\(name) string, \(position)") + (note.isUnsure ? unsure : "")
+    }
+
+    /// Puts the beat before what is played on it: "Beat 1: …", or "Beat 1 and: …" for an eighth note after it.
+    private static func onBeat(_ notes: String, at time: Double, in bar: TabBar, beatsPerBar: Int?) -> String {
+        guard let beatsPerBar, bar.number != nil else { return notes }
+        let beats = (time - bar.start) / (bar.end - bar.start) * Double(beatsPerBar)
+        // Rounded to the nearest eighth note, as a player would count it.
+        let halves = min(Int((beats * 2).rounded()), beatsPerBar * 2 - 1)
+        let beat = halves / 2 + 1
+        return halves % 2 == 1
+            ? String(localized: "Beat \(beat) and: \(notes)") : String(localized: "Beat \(beat): \(notes)")
     }
 
     /// Added to a note or chord VoiceOver reads when it has a "?" marker.

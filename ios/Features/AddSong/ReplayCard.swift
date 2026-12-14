@@ -14,7 +14,7 @@ struct ReplayCard: View {
                     .font(.system(size: 20))
                     .foregroundStyle(.white)
                     .frame(width: 52, height: 52)
-                    .background(ColorToken.primary.color, in: Circle())
+                    .background(ReadableColor.primaryFill.color, in: Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(player.isPlaying ? "Pause recording" : "Play recording")

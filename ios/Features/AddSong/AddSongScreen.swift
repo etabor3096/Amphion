@@ -124,7 +124,7 @@ private struct ImportMessage: View {
     let isError: Bool
 
     private var tint: Color {
-        (isError ? ColorToken.error : ColorToken.success).color
+        (isError ? ReadableColor.error : ReadableColor.success).color
     }
 
     var body: some View {
@@ -159,7 +159,7 @@ private struct RecordingTips: View {
                 Label {
                     Text(tip).amphionType(.body)
                 } icon: {
-                    Image(systemName: "checkmark.circle").foregroundStyle(ColorToken.primary.color)
+                    Image(systemName: "checkmark.circle").foregroundStyle(ReadableColor.primary.color)
                 }
                 .labelStyle(.titleAndIcon)
             }

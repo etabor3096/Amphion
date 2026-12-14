@@ -44,6 +44,24 @@ final class DesignSystemTests: XCTestCase {
         }
     }
 
+    /// P8-01 (RC-12): text in the readable shades reaches 4.5:1 on every background it sits on, in both looks, and so
+    /// does white text on the fills.
+    func testReadableColorsReachFourAndAHalfToOne() {
+        let backgrounds: [ColorToken] = [.background, .surface, .surfaceRaised]
+        for color in [ReadableColor.primary, .error, .warning, .success] {
+            for back in backgrounds {
+                XCTAssertGreaterThanOrEqual(ReadableColor.contrast(color.light, back.light), 4.5, "\(color) on \(back), light")
+                XCTAssertGreaterThanOrEqual(ReadableColor.contrast(color.dark, back.dark), 4.5, "\(color) on \(back), dark")
+            }
+        }
+        for fill in [ReadableColor.primaryFill, .warningFill] {
+            XCTAssertGreaterThanOrEqual(ReadableColor.contrast(fill.light, 0xFFFFFF), 4.5, "white on \(fill), light")
+            XCTAssertGreaterThanOrEqual(ReadableColor.contrast(fill.dark, 0xFFFFFF), 4.5, "white on \(fill), dark")
+        }
+        // The check itself: the demo's orange on cream is why these exist.
+        XCTAssertLessThan(ReadableColor.contrast(ColorToken.primary.light, ColorToken.background.light), 4.5)
+    }
+
     func testEveryFontIsBundledAndRegistered() {
         for font in AmphionFont.allCases {
             XCTAssertEqual(UIFont(name: font.postScriptName, size: 12)?.fontName, font.postScriptName)

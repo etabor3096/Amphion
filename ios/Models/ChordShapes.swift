@@ -49,6 +49,9 @@ enum ChordShapes {
         let frets: [Int?]
         let firstFret: Int
         let description: String
+        /// The text version of a guitar shape, one line a string from the lowest-pitched, for example "A string:
+        /// fret 2". Empty for bass, whose description already says where to play.
+        var fingering: [String] = []
     }
 
     static func diagram(for name: String, instrument: Instrument) -> Diagram? {
@@ -63,7 +66,16 @@ enum ChordShapes {
             let description =
                 played.contains(0)
                 ? String(localized: "\(spoken), open position") : String(localized: "\(spoken), barre chord at fret \(low)")
-            return Diagram(frets: frets, firstFret: firstFret, description: description)
+            // `stringNames` runs from the highest-pitched string; the shape from the lowest.
+            let names = Instrument.guitar.stringNames.reversed()
+            let fingering = zip(names, frets).map { name, fret in
+                switch fret {
+                case nil: String(localized: "\(name) string: don't play")
+                case 0?: String(localized: "\(name) string: open")
+                case let fret?: String(localized: "\(name) string: fret \(fret)")
+                }
+            }
+            return Diagram(frets: frets, firstFret: firstFret, description: description, fingering: fingering)
         case .bass:
             let positions = bassRootPositions(name)
             guard !positions.isEmpty, let chord = parse(name) else { return nil }
