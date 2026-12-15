@@ -1,0 +1,5 @@
+# What the function itself needs at runtime (P4-01). The analysis stack (../requirements.txt) is installed by ../Dockerfile (P4-02); the watchdog deploys from this folder with this file only.
+functions-framework==3.10.3
+google-cloud-firestore==2.34.2
+google-cloud-storage==3.18.0
+soundfile==0.14.0   # WAV and MP3 length (same pin as ../requirements.txt)

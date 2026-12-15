@@ -1,6 +1,13 @@
 Amphion Software Design Document v0.3 — plain-text copy
 Auto-extracted from docs/SDD.pdf so agents that can't read PDFs can search it. Tables and figures lost their layout here; docs/SDD.pdf is the authority.
 
+AMENDMENT 2026-12-01 (decided by Elijah; the PDF has not been regenerated yet, so it still says 3 minutes):
+The song length limit is 4:05 (245 seconds), not 3 minutes. This changes RC-07, the Pass/Fail Checks of US-04 and
+US-05 (recording stops automatically at 4:05; files up to 4:05 are accepted), Section 2.2 and OQ-04. RC-08 is not
+changed: it still names a 3-minute song, and a 4:05 song has no processing-time target yet (see
+docs/decisions/RC-07-song-limit-4-05.md for the measured time and the open question). Everything below this note is
+the unchanged v0.3 text. Wherever it says "3 minutes" for the song or recording limit, read 4:05.
+
 
 ===== PAGE 1 =====
 Amphion
