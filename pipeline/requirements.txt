@@ -11,7 +11,7 @@ madmom @ git+https://github.com/CPJKU/madmom.git@27f032e8947204902c675e5e341a3fa
 # --- pins that make the four work together ---
 numpy==2.2.6           # same version as requirements-build.txt
 scipy==1.14.1          # 1.15.x has a native module that fails to load on macOS 27 (section __DATA/__thread_bss)
-setuptools==80.10.2    # below 81, for pkg_resources (madmom, resampy)
+setuptools==84.1.0    # below 81, for pkg_resources (madmom, resampy)
 torch==2.14.1          # Demucs
 onnxruntime==1.23.2    # runs Basic Pitch's ONNX model, the same on macOS and Linux (CoreML is macOS only)
 soundfile==0.14.0      # reading and writing WAV in the pipeline and tests
