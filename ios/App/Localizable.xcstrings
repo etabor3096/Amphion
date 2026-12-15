@@ -1,0 +1,1302 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+
+    },
+    " %@" : {
+
+    },
+    " Check it by ear." : {
+
+    },
+    " and " : {
+
+    },
+    " flat" : {
+
+    },
+    " minor" : {
+
+    },
+    " sharp" : {
+
+    },
+    "%@ %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@."
+          }
+        }
+      }
+    },
+    "%@ (%@) is saved on this iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@) is saved on this iPhone."
+          }
+        }
+      }
+    },
+    "%@ major" : {
+
+    },
+    "%@ minor" : {
+
+    },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "%@ string" : {
+
+    },
+    "%@ string fret %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ string fret %2$lld"
+          }
+        }
+      }
+    },
+    "%@ string open" : {
+
+    },
+    "%@ string, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ string, %2$@"
+          }
+        }
+      }
+    },
+    "%@ string, fret %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ string, fret %2$lld"
+          }
+        }
+      }
+    },
+    "%@ string: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ string: %2$@"
+          }
+        }
+      }
+    },
+    "%@ string: don't play" : {
+
+    },
+    "%@ string: fret %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ string: fret %2$lld"
+          }
+        }
+      }
+    },
+    "%@ string: open" : {
+
+    },
+    "%@ tab" : {
+
+    },
+    "%@ · %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@, %lld songs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld songs"
+          }
+        }
+      }
+    },
+    "%@, 1 song" : {
+
+    },
+    "%@, barre chord at fret %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, barre chord at fret %2$lld"
+          }
+        }
+      }
+    },
+    "%@, bass note %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, bass note %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "%@, open position" : {
+
+    },
+    "%@:" : {
+
+    },
+    "%@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+
+    },
+    "%lld BPM" : {
+
+    },
+    "%lld cents flat" : {
+
+    },
+    "%lld cents sharp" : {
+
+    },
+    "%lld ms" : {
+
+    },
+    "%lld notes to check" : {
+
+    },
+    "%lld on" : {
+
+    },
+    "%lld%%" : {
+
+    },
+    "%lldfr" : {
+
+    },
+    "+%lld ms" : {
+
+    },
+    ", not sure" : {
+
+    },
+    ", or " : {
+
+    },
+    "/ %@" : {
+
+    },
+    "1 note to check" : {
+
+    },
+    "?" : {
+
+    },
+    "? = Amphion isn't sure about this %@." : {
+
+    },
+    "A tab shows where to play each note. Each line is a string. Each number is the fret to press (0 = open string)." : {
+
+    },
+    "A-B" : {
+
+    },
+    "About" : {
+
+    },
+    "Account" : {
+
+    },
+    "Add Song" : {
+
+    },
+    "Add a new song or move one here from its menu." : {
+
+    },
+    "Add a note on the %@ string at the start of this bar" : {
+
+    },
+    "Add an artist to a song to filter by it." : {
+
+    },
+    "All Songs" : {
+
+    },
+    "All Songs (no folder)" : {
+
+    },
+    "Allow Microphone" : {
+
+    },
+    "Already have an account?" : {
+
+    },
+    "Amphion" : {
+
+    },
+    "Amphion can't open this file. Try an MP3, M4A, or WAV up to 4:05." : {
+
+    },
+    "Amphion can't use this kind of picture. Choose a JPEG, PNG or HEIC photo." : {
+
+    },
+    "Amphion couldn't add this file. Try choosing it again." : {
+
+    },
+    "Amphion couldn't hear a bass in this recording." : {
+
+    },
+    "Amphion couldn't hear a guitar in this recording." : {
+
+    },
+    "Amphion couldn't measure the tuning in this recording, so it's marked Unknown instead of guessed. Start from standard tuning." : {
+
+    },
+    "Amphion couldn't open this photo. Try a different one." : {
+
+    },
+    "Amphion couldn't record. Try again." : {
+
+    },
+    "Amphion couldn't save the new photo, so the song keeps its old picture. Check your connection and try again." : {
+
+    },
+    "Amphion couldn't save this recording. Try again." : {
+
+    },
+    "Amphion couldn't start recording. Make sure no call or other app is using the microphone, then try again." : {
+
+    },
+    "Amphion couldn't tell how fast this recording is, so it's marked Unknown instead of guessed." : {
+
+    },
+    "Amphion couldn't tell the key of this recording, so it's marked Unknown instead of guessed." : {
+
+    },
+    "Amphion isn't allowed to use the camera. You can allow it in the Settings app under Amphion, or choose a photo instead." : {
+
+    },
+    "Amphion isn't sure about this chord. Check it by ear." : {
+
+    },
+    "Amphion isn't sure about this note. Check it by ear." : {
+
+    },
+    "Amphion listens closely, but it can get notes wrong. A ? marks a note Amphion isn't sure about. Check those by ear and fix them if you need to." : {
+
+    },
+    "Amphion uses your microphone only while you're recording a song. It never listens in the background." : {
+
+    },
+    "Amphion uses your microphone only while you're recording: from when you tap Record until you tap Stop or reach the %@ limit. It never listens in the background." : {
+
+    },
+    "An account with this email already exists. Sign in instead." : {
+
+    },
+    "Another account already uses this email." : {
+
+    },
+    "Another note is playing on it" : {
+
+    },
+    "Any time" : {
+
+    },
+    "Appearance" : {
+
+    },
+    "Apply" : {
+
+    },
+    "Artist" : {
+
+    },
+    "Artist A–Z" : {
+
+    },
+    "Artist name" : {
+
+    },
+    "Artist: %@" : {
+
+    },
+    "At least 8 characters" : {
+
+    },
+    "Avoid talking while recording." : {
+
+    },
+    "BPM means beats per minute, or how fast the song is." : {
+
+    },
+    "Back" : {
+
+    },
+    "Back to playhead" : {
+
+    },
+    "Back to sign in" : {
+
+    },
+    "Bar %lld" : {
+
+    },
+    "Bar %lld · note %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bar %1$lld · note %2$@"
+          }
+        }
+      }
+    },
+    "Bass" : {
+
+    },
+    "Bass note for this chord" : {
+
+    },
+    "Beat %lld and: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Beat %1$lld and: %2$@"
+          }
+        }
+      }
+    },
+    "Beat %lld: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Beat %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Before the first bar" : {
+
+    },
+    "Between bars" : {
+
+    },
+    "By creating an account, you agree to Amphion's **Terms of Use**." : {
+
+    },
+    "Can't open the camera" : {
+
+    },
+    "Can't reach Amphion. Check your connection and try again." : {
+
+    },
+    "Can't use this photo" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Change Photo" : {
+
+    },
+    "Change chord" : {
+
+    },
+    "Change chord %@" : {
+
+    },
+    "Change email" : {
+
+    },
+    "Change password" : {
+
+    },
+    "Check your inbox" : {
+
+    },
+    "Check your inbox for a reset link." : {
+
+    },
+    "Choose a longer password: at least 8 characters, with a number." : {
+
+    },
+    "Choose a name you'll recognize later." : {
+
+    },
+    "Choose a password that's easy for you to remember and hard for others to guess." : {
+
+    },
+    "Choose from Photos" : {
+
+    },
+    "Chord %@" : {
+
+    },
+    "Clear all" : {
+
+    },
+    "Clear loop" : {
+
+    },
+    "Clear search" : {
+
+    },
+    "Close" : {
+
+    },
+    "Close chord" : {
+
+    },
+    "Confirm new password" : {
+
+    },
+    "Continue" : {
+
+    },
+    "Continue with Google" : {
+
+    },
+    "Couldn't open this tab. Check your connection and try again." : {
+
+    },
+    "Couldn't process this song" : {
+
+    },
+    "Couldn't record" : {
+
+    },
+    "Create a password" : {
+
+    },
+    "Create account" : {
+
+    },
+    "Create an account" : {
+
+    },
+    "Create your account" : {
+
+    },
+    "Current password" : {
+
+    },
+    "Custom range" : {
+
+    },
+    "Danger zone" : {
+
+    },
+    "Dark" : {
+
+    },
+    "Date saved" : {
+
+    },
+    "Default instrument" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete folder" : {
+
+    },
+    "Delete note" : {
+
+    },
+    "Delete song" : {
+
+    },
+    "Delete “%@”?" : {
+
+    },
+    "Discard" : {
+
+    },
+    "Discard this recording?" : {
+
+    },
+    "Display name" : {
+
+    },
+    "Done" : {
+
+    },
+    "Draft: this text is not final yet and may change before Amphion's release." : {
+
+    },
+    "Edit details" : {
+
+    },
+    "Edit note" : {
+
+    },
+    "Edit note: %@" : {
+
+    },
+    "Email" : {
+
+    },
+    "Email and password" : {
+
+    },
+    "Enter the email you use for Amphion." : {
+
+    },
+    "Enter your password" : {
+
+    },
+    "Failed" : {
+
+    },
+    "Filter and sort" : {
+
+    },
+    "Filter and sort songs" : {
+
+    },
+    "Folder" : {
+
+    },
+    "Folder name" : {
+
+    },
+    "Folder names can be up to %lld characters." : {
+
+    },
+    "Folder: %@" : {
+
+    },
+    "Forgot password?" : {
+
+    },
+    "Fret" : {
+
+    },
+    "Fret %lld" : {
+
+    },
+    "From" : {
+
+    },
+    "Get close to the speaker." : {
+
+    },
+    "Guitar" : {
+
+    },
+    "Guitar means acoustic or electric." : {
+
+    },
+    "Guitar shape" : {
+
+    },
+    "Hide %@" : {
+
+    },
+    "Hide password" : {
+
+    },
+    "Hides the explanation" : {
+
+    },
+    "High E" : {
+
+    },
+    "If the highlight runs ahead of what you hear, move this to the right. If it lags, move it left." : {
+
+    },
+    "Includes a number" : {
+
+    },
+    "Instrument" : {
+
+    },
+    "It's right" : {
+
+    },
+    "Its audio isn't on this iPhone anymore, so it can't be tried again." : {
+
+    },
+    "Its songs move to All Songs. No songs are deleted." : {
+
+    },
+    "Keep recording" : {
+
+    },
+    "Keep related songs together, like a set list or a student's songs." : {
+
+    },
+    "Keep the room quiet." : {
+
+    },
+    "Keep your sign-in details to yourself. You can delete your account at any time in Settings > Account." : {
+
+    },
+    "Key" : {
+
+    },
+    "Last 30 days" : {
+
+    },
+    "Last 7 days" : {
+
+    },
+    "Library" : {
+
+    },
+    "Light" : {
+
+    },
+    "Listen closely. Play confidently." : {
+
+    },
+    "Listen once more, then give your song a name you'll recognize." : {
+
+    },
+    "Listening…" : {
+
+    },
+    "Low E" : {
+
+    },
+    "Major" : {
+
+    },
+    "Make Tab" : {
+
+    },
+    "Managed by %@" : {
+
+    },
+    "Microphone" : {
+
+    },
+    "Microphone is off" : {
+
+    },
+    "Minor" : {
+
+    },
+    "More actions for %@" : {
+
+    },
+    "More actions for the folder %@" : {
+
+    },
+    "Move and scale" : {
+
+    },
+    "Move to %@ string, fret %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Move to %1$@ string, fret %2$lld"
+          }
+        }
+      }
+    },
+    "Move to Folder" : {
+
+    },
+    "Move to another string" : {
+
+    },
+    "Name saved." : {
+
+    },
+    "Names can be up to %lld characters." : {
+
+    },
+    "New Folder" : {
+
+    },
+    "New email" : {
+
+    },
+    "New folder" : {
+
+    },
+    "New password" : {
+
+    },
+    "New to Amphion?" : {
+
+    },
+    "Newest" : {
+
+    },
+    "No bass part found" : {
+
+    },
+    "No diagram for %@ yet." : {
+
+    },
+    "No folder" : {
+
+    },
+    "No guitar part found" : {
+
+    },
+    "No notes" : {
+
+    },
+    "No songs in this folder yet." : {
+
+    },
+    "No songs match these filters." : {
+
+    },
+    "No songs match “%@”." : {
+
+    },
+    "No songs yet" : {
+
+    },
+    "Not now" : {
+
+    },
+    "Not yet" : {
+
+    },
+    "Now: %@" : {
+
+    },
+    "OK" : {
+
+    },
+    "OPTIONAL" : {
+
+    },
+    "Oldest" : {
+
+    },
+    "One fret higher" : {
+
+    },
+    "One fret lower" : {
+
+    },
+    "Open iPhone Settings" : {
+
+    },
+    "Opening tab…" : {
+
+    },
+    "Optional" : {
+
+    },
+    "Password" : {
+
+    },
+    "Password updated." : {
+
+    },
+    "Passwords match" : {
+
+    },
+    "Pause recording" : {
+
+    },
+    "Pause song" : {
+
+    },
+    "Photo for the song" : {
+
+    },
+    "Photo not saved" : {
+
+    },
+    "Play from here" : {
+
+    },
+    "Play recording" : {
+
+    },
+    "Play song" : {
+
+    },
+    "Playing" : {
+
+    },
+    "Plays from this bar" : {
+
+    },
+    "Privacy Policy" : {
+
+    },
+    "Private to you" : {
+
+    },
+    "Processing" : {
+
+    },
+    "Profile" : {
+
+    },
+    "Question mark means Amphion isn't sure about this %@. Check it by ear." : {
+
+    },
+    "REVIEW" : {
+
+    },
+    "Ready" : {
+
+    },
+    "Ready to make your tab?" : {
+
+    },
+    "Ready to record" : {
+
+    },
+    "Record" : {
+
+    },
+    "Record again" : {
+
+    },
+    "Record only when you choose" : {
+
+    },
+    "Record or upload a song to get your first tab. A tab shows which string and fret to play for each note." : {
+
+    },
+    "Record with Mic" : {
+
+    },
+    "Recording" : {
+
+    },
+    "Recording done" : {
+
+    },
+    "Recording started" : {
+
+    },
+    "Recording stopped at %@, the longest song Amphion takes right now." : {
+
+    },
+    "Recording stopped because a call or another app used the microphone." : {
+
+    },
+    "Recording stopped because you left this screen." : {
+
+    },
+    "Recording stopped." : {
+
+    },
+    "Recording time" : {
+
+    },
+    "Remove filter: %@" : {
+
+    },
+    "Rename" : {
+
+    },
+    "Rename folder" : {
+
+    },
+    "Reset to Default" : {
+
+    },
+    "Reset your password" : {
+
+    },
+    "Retry" : {
+
+    },
+    "Retry upload" : {
+
+    },
+    "Same note (%@), played somewhere else on the neck." : {
+
+    },
+    "Save" : {
+
+    },
+    "Save every song you turn into a tab to your own library." : {
+
+    },
+    "Saving photo…" : {
+
+    },
+    "Saving your recording" : {
+
+    },
+    "Saving…" : {
+
+    },
+    "Search by song name or artist" : {
+
+    },
+    "Search songs or artists" : {
+
+    },
+    "Send confirmation link" : {
+
+    },
+    "Send reset link" : {
+
+    },
+    "Set B" : {
+
+    },
+    "Set loop end (B) at the current bar" : {
+
+    },
+    "Set loop start (A) at the current bar" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Show %@" : {
+
+    },
+    "Show chord %@" : {
+
+    },
+    "Show password" : {
+
+    },
+    "Shows an explanation" : {
+
+    },
+    "Sign in" : {
+
+    },
+    "Sign in to keep learning songs by ear, one note at a time." : {
+
+    },
+    "Sign in with %@" : {
+
+    },
+    "Sign out" : {
+
+    },
+    "Sign-in" : {
+
+    },
+    "Signed in with %@" : {
+
+    },
+    "Something went wrong. Try again." : {
+
+    },
+    "Song name" : {
+
+    },
+    "Song name A–Z" : {
+
+    },
+    "Song photo" : {
+
+    },
+    "Song position" : {
+
+    },
+    "Songs open on this instrument's tab. You can switch on any song." : {
+
+    },
+    "Sort by" : {
+
+    },
+    "Sound delay" : {
+
+    },
+    "Speed" : {
+
+    },
+    "Standard" : {
+
+    },
+    "Start recording" : {
+
+    },
+    "Stop recording" : {
+
+    },
+    "String: %@   Fret: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "String: %1$@   Fret: %2$lld"
+          }
+        }
+      }
+    },
+    "Supported: MP3, M4A, WAV · up to 4:05." : {
+
+    },
+    "Swipe up or down to zoom." : {
+
+    },
+    "Synced playback is only available on the iPhone that recorded or uploaded this song." : {
+
+    },
+    "System" : {
+
+    },
+    "Tabs are a best guess" : {
+
+    },
+    "Take Photo" : {
+
+    },
+    "Tap to record" : {
+
+    },
+    "Tap to stop" : {
+
+    },
+    "Tempo" : {
+
+    },
+    "Terms of Use" : {
+
+    },
+    "That doesn't look like an email address." : {
+
+    },
+    "That email and password don't match an account. Check them and try again." : {
+
+    },
+    "That isn't your current password. Check it and try again." : {
+
+    },
+    "The key is the group of notes and chords that feels like home for the song." : {
+
+    },
+    "The mic only listens while you're recording." : {
+
+    },
+    "The rules for using Amphion, in plain words." : {
+
+    },
+    "The tabs you make are private to your account. Amphion has no way to share or publish them." : {
+
+    },
+    "This deletes the song, its tab and its audio. It can't be undone." : {
+
+    },
+    "This device has no camera Amphion can use. Choose a photo instead." : {
+
+    },
+    "This photo is over %lld MB, which is too big to use. Choose a smaller photo." : {
+
+    },
+    "This song is %@. Amphion can take songs up to 4:05 right now. Choose a shorter MP3, M4A, or WAV." : {
+
+    },
+    "Tips for a good recording" : {
+
+    },
+    "To" : {
+
+    },
+    "Today" : {
+
+    },
+    "Too high for this string" : {
+
+    },
+    "Too low for this string" : {
+
+    },
+    "Too many tries. Wait a few minutes, then try again." : {
+
+    },
+    "Try a different song name or artist, or clear your search." : {
+
+    },
+    "Try again" : {
+
+    },
+    "Try removing a filter." : {
+
+    },
+    "Tuning" : {
+
+    },
+    "Tuning is how far the recording sits from standard pitch. This one is %lld cents flat (100 cents is one fret). Standard tuning still works; tune slightly down to match the recording exactly." : {
+
+    },
+    "Tuning is how far the recording sits from standard pitch. This one is %lld cents sharp (100 cents is one fret). Standard tuning still works; tune slightly up to match the recording exactly." : {
+
+    },
+    "Tuning is how far the recording sits from standard pitch. This one is very close to standard, so tune your instrument the usual way." : {
+
+    },
+    "Turn on microphone access in iPhone Settings when you're ready to record." : {
+
+    },
+    "Undo" : {
+
+    },
+    "Undo last tab edit" : {
+
+    },
+    "Unknown" : {
+
+    },
+    "Upload Audio File" : {
+
+    },
+    "Upload didn't finish. Your song is safe on this iPhone." : {
+
+    },
+    "Upload stopped: no connection. Your song is safe on this iPhone." : {
+
+    },
+    "Uploading %lld%%" : {
+
+    },
+    "Use Photo" : {
+
+    },
+    "Use audio you have the right to use" : {
+
+    },
+    "Use this recording" : {
+
+    },
+    "Used in greetings only. Only you can see this." : {
+
+    },
+    "We keep only your tab results: the notes with their string and fret, the beats, chord names, song details such as name and artist, and any edits you make. If you pick your own photo as a song's artwork, we keep that too, so it shows on every iPhone you sign in on." : {
+
+    },
+    "We sent a link to confirm your new email." : {
+
+    },
+    "We sent a reset link to **%@**. Open it to choose a new password, then sign in with it." : {
+
+    },
+    "We'll make sure the new address belongs to you before changing it." : {
+
+    },
+    "Welcome back" : {
+
+    },
+    "What Amphion keeps, and what it doesn't." : {
+
+    },
+    "What should we call you?" : {
+
+    },
+    "What we keep" : {
+
+    },
+    "When you make a tab, your audio is sent to Amphion only so it can work out the notes. As soon as that's done, or if it fails, the audio is deleted from our servers. The guitar and bass parts Amphion picks out of it are never saved either. The copy on your iPhone stays there so you can play the song back." : {
+
+    },
+    "YOUR MUSIC, MADE PLAYABLE" : {
+
+    },
+    "Yesterday" : {
+
+    },
+    "You already have a folder with this name." : {
+
+    },
+    "You must have the right to use any audio you record or upload to Amphion. That means songs you wrote or played yourself, or recordings you have permission to use." : {
+
+    },
+    "Your account" : {
+
+    },
+    "Your library is private. Nobody else can see your songs or tabs, and Amphion has no sharing features." : {
+
+    },
+    "Your microphone" : {
+
+    },
+    "Your photo will fill the square." : {
+
+    },
+    "Your song audio" : {
+
+    },
+    "Your tabs are just for you" : {
+
+    },
+    "Zoom %lld percent" : {
+
+    },
+    "chord" : {
+
+    },
+    "e.g., Sunday morning idea" : {
+
+    },
+    "e.g., Worship Set" : {
+
+    },
+    "fret %lld" : {
+
+    },
+    "note" : {
+
+    },
+    "note %@" : {
+
+    },
+    "note or chord" : {
+
+    },
+    "open" : {
+
+    },
+    "or use email" : {
+
+    },
+    "you@example.com" : {
+
+    },
+    "×" : {
+
+    }
+  },
+  "version" : "1.0"
+}

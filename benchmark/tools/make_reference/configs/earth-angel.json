@@ -1,0 +1,9 @@
+{
+  "id": "earth-angel",
+  "parts": {"bass": "earth-angel.bass.txt"},
+  "map_from": "bass",
+  "bpm": 108,
+  "fit_parts": ["bass"],
+  "offset_range": [0, 6],
+  "band": [28, 70]
+}

@@ -1,0 +1,9 @@
+# Keep the build context to what the Dockerfile copies (P4-02). Tests, tools and local environments stay out.
+.venv/
+**/__pycache__/
+**/.pytest_cache/
+tests/
+tools/
+function/tests/
+function/emulator_tests/
+function/*.sh
