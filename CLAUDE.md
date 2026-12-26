@@ -41,13 +41,16 @@ Done means every acceptance criterion has concrete evidence and the PR is merged
   yourself once CI is green.
 - **Large** (a new feature or screen, a swapped model or library, a change across several components, or a change to what the
   pipeline outputs): open the PR, ask Elijah to review it, and leave it open. Keep working on something that doesn't depend on it.
+- **Loosening a guardrail** (hooks, CI checks, the limits in this file) is large, unless Elijah asked for that change in chat.
 - Unsure which: treat it as large.
 
 ## Taking work
 
-Work starts when Elijah points you at it: a named Issue, a group of them, or "keep going". Naming an Issue is the go-ahead for it,
-whatever its Status. For "keep going", take the lowest Sequence that qualifies: Status is Ready, no `human-task` or `blocked`
-label, and every "Blocked by #N" Issue is closed. Human Review does not gate pickup.
+Work starts when Elijah points you at it: a named Issue, a group of them, or "keep going". Either way, an Issue
+qualifies only if it has no `human-task` or `blocked` label and every "Blocked by #N" Issue is closed.
+
+- **Named by Elijah:** that is the go-ahead, whatever its Status.
+- **"Keep going":** take the lowest Sequence whose Status is Ready. Only Elijah sets Ready. Human Review does not gate pickup.
 
 Docs, config and tooling chores he asks for in chat need no Issue. Product changes do: draft one if it is missing.
 
@@ -65,7 +68,8 @@ Docs, config and tooling chores he asks for in chat need no Issue. Product chang
 
 ## Checks
 
-Run the row for each folder you changed. CI runs the same ones on PRs into `dev`.
+Run the row for each folder you changed. CI repeats them on PRs into `dev`, except
+the `.claude/hooks/` and function emulator tests: those run only when you run them.
 
 | Folder | From | Command |
 | --- | --- | --- |
@@ -86,7 +90,7 @@ Full `ios-tests` CI takes about 45 minutes: run the affected tests locally first
 Elijah wants to see each improvement as it happens. For every change that can affect speed or accuracy:
 
 - Measure **before** the first edit and **after** the last, with the same inputs, machine, settings and command. Commit the
-  baseline report first, so it can't be reconstructed later.
+  baseline report first. Give each report its own name with `--out`: the default is one file per date, so a second run replaces it.
 - Speed: time each stage as well as the total, at least 3 runs, and report the median and range. Say whether it is cold or warm.
 - Accuracy: run the benchmark both times, even for a pure speed change, to show the output did not get worse.
 - Put a before / after / change table in the PR and in the report to Elijah. Show results that got worse or didn't move too.
@@ -100,7 +104,7 @@ Elijah wants to see each improvement as it happens. For every change that can af
 - **Commit before ending a turn**, with a real message. The harness commits leftovers as `parallax: ...`, which the
   `commit-authors` check rejects.
 - **`dev` is your ceiling.** Branch from it, open PRs into it, and merge there as Who merges allows, once the PR meets the Definition of Done.
-  `staging`, `main`, Staging Candidate, Released and Human Review are Elijah's.
+  `staging`, `main`, and the board's Ready, Staging Candidate, Released and Human Review are Elijah's.
 - Rulesets, required checks, repo settings, IAM, billing, and new cloud projects or accounts are Elijah's too.
 - Shared branches keep their history: no force-pushes, rewrites or branch deletes.
 - Secrets and benchmark audio stay out of git.
@@ -127,5 +131,6 @@ For any change to how the app looks or how a screen behaves:
   screen, sheet, dialog or popover gets its own folder and needs no `before`.
 - Use a GIF (`<change>-before.gif`, `<change>-after.gif`) when motion is the point: playback, scrolling, animation, a gesture or a
   multi-step flow. Use a PNG for a still screen. Keep GIFs short and under about 5 MB.
+  Record with `xcrun simctl io booted recordVideo <file>.mp4`, then convert with `ffmpeg -i <file>.mp4 -vf fps=12,scale=390:-1 <file>.gif`.
 - Commit them with the change. If there is no visible effect, or the app could not run, say so in the PR.
 - `docs/design/screens/` is the original design reference and stays as it is.

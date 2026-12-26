@@ -101,10 +101,10 @@ decision is made, update this table and the Issues it blocks.
 Every Issue is one PR into `dev`. Its body cites SDD IDs and its plan key. AI-drafted Issues start with Human Review set
 to Pending, and only Elijah sets Reviewed.
 
-Elijah naming an Issue is the go-ahead for it, whatever its Status. Otherwise AiDev takes the Issue with the lowest Sequence
-that meets all three conditions:
+AiDev takes the Issue with the lowest Sequence that meets all three conditions. When Elijah names an Issue himself, that
+replaces condition 1; conditions 2 and 3 still apply.
 
-1. Status is Ready. Elijah setting Ready is the go-ahead; Human Review does not gate pickup.
+1. Status is Ready. Only Elijah sets Ready, and it is the go-ahead; Human Review does not gate pickup.
 2. It has no `human-task` or `blocked` label.
 3. All of its blockers are closed.
 
