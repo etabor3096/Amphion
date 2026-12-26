@@ -4,7 +4,10 @@ Every time in the output is song time: seconds from the start of the input file 
 parts only ever exist in a temporary folder that is deleted on exit (RC-03, ARCHITECTURE.md rule A3).
 """
 
+from . import fast_kernels
 from .rc20 import SCHEMA_VERSION
 from .run import analyze
+
+fast_kernels.install()  # same results, much faster chords, key, beats and bass notes
 
 __all__ = ["SCHEMA_VERSION", "analyze"]
