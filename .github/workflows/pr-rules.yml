@@ -1,6 +1,6 @@
 # Two process checks for pull requests into dev (Update 2's promised changes, slide 16):
 #   reviewer-verdict: a PR that changes code names a reviewer verdict on its final commit in its body.
-#   commit-authors:   every non-merge commit in the PR is by the dev account, none under Elijah's name (harness checkpoint commits).
+#   commit-authors:   every non-merge commit in the PR has a known author, and none is a harness checkpoint (`parallax: ...`).
 # The logic lives in scripts/ci/ with its own tests, which run first. It only reads: no coding agent, no secrets, no
 # deploy. Making these required status checks in the `dev-integration` ruleset is Elijah's step, not this file's.
 #
@@ -56,7 +56,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Every non-merge commit is by the dev account
+      - name: Every non-merge commit has a known author and is no checkpoint
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         # HEAD^1 is the base and HEAD^2 is the PR's head, so this range is the commits the PR adds to the base.
