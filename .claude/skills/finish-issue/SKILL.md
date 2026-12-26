@@ -19,12 +19,14 @@ For Issue `$ARGUMENTS`, implemented and committed on its own branch from `dev`. 
    - **Checks run**: commands and results, and what was not run
    - **Decisions**: choices you made, and any rule A1 to A10 or `POLICY.md` concern
    - **Needs Elijah**: only what he alone can verify or decide. Say for each item whether it blocks the merge
-   - Screenshots, for a UI change
+   - **Before / after**: the benchmark table, for a change that can affect speed or accuracy
+   - Screenshots or GIFs, for a UI change
 
    Then set Status to Agent Review.
 4. **Wait for CI.** Call `watch_pull_request`, and do other work or end the turn. After any new commit, repeat step 2 and update
    the verdict line. Done when every check is green.
-5. **Merge** with `gh pr merge <number> --repo etabor3096/Amphion --merge`, unless a Needs Elijah item blocks it. An item blocks
+5. **Merge** with `gh pr merge <number> --repo etabor3096/Amphion --merge`, if the change is small (`CLAUDE.md`, "Who merges") and no
+   Needs Elijah item blocks it. For a large change, ask Elijah to review it, leave it open and go to step 7. An item blocks
    when it is on the "Park and ask" list in `CLAUDE.md`. A check only he can do later (a real iPhone, listening by ear) does
    not block: merge, and list it in the report.
 6. **Close out.** If every criterion passes, close the Issue with `gh issue close <n>`: PRs into `dev` don't close it. Closing

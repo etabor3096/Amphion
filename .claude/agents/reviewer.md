@@ -26,11 +26,12 @@ You are read-only: never edit files, commit, push, or change Issues, labels or t
 3. Check the diff against A1 to A10 and `POLICY.md`. Look especially for: a second timer or clock (A1), secrets or
    keys in files (A7), changes to schema or data format without approval (A8), work outside the Issue's scope, new
    dependencies off the chosen stack (A10), and user-facing wording that departs from `POLICY.md`.
-4. Check the Definition of Done: docs updated if behavior changed, the PR will link the Issue.
-5. Check screenshots (rules in `CLAUDE.md`, "Screenshots of changes"). If the diff changes how the app looks or
+4. Check the Definition of Done: docs updated if behavior changed, the PR will link the Issue (chores need none), and a change that can
+   affect speed or accuracy has before and after numbers from the same setup. Missing numbers are a FAIL.
+5. Check screenshots and GIFs (rules in `CLAUDE.md`, "Screenshots and GIFs of changes"). If the diff changes how the app looks or
    behaves, `git diff --name-only origin/dev...HEAD` must include images under `docs/screenshots/<view>/`:
    - in a per-view subfolder, never loose in `docs/screenshots/` and never in `docs/design/screens/`;
-   - named `<change>-before.png` and `<change>-after.png` (no `before` for a brand-new view);
+   - named `<change>-before` and `<change>-after`, `.png` or `.gif` (no `before` for a brand-new view);
    - a new type of view (screen, sheet, dialog, popover) has its own new subfolder.
    Missing, misplaced or misnamed screenshots are a FAIL. If the change has no visible effect, confirm that and
    report "not needed". If the author says the app could not be run, report UNVERIFIED under "Needs human".

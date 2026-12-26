@@ -6,7 +6,7 @@ React demo, kept as the UI reference: read it, and change it only when Elijah as
 
 ## How to work: autonomously
 
-Elijah is busy. Carry work from pickup to merged in `dev` without check-ins, then report once.
+Elijah is busy. Carry work through without check-ins, then report once.
 
 - Settle choices yourself: implementation inside the Issue's scope, the Issue's stated defaults, and the `ROADMAP.md` default for
   an open decision. Record the choice in the PR.
@@ -33,7 +33,15 @@ An approval he already gave (in chat, an Issue comment or `docs/decisions/`) cov
 4. **Finish** with the `/finish-issue <n>` skill: reviewer, PR, CI, merge into `dev`, Issue closed, board updated.
 5. **Next Issue**, when Elijah asked for more than one.
 
-Done means every acceptance criterion has concrete evidence and the PR is merged, or is open with only Elijah's items left.
+Done means every acceptance criterion has concrete evidence and the PR is merged, or is open and waiting on Elijah's review.
+
+### Who merges
+
+- **Small** (a fix, chore, docs, config, tooling, tests, or a contained change to one behavior): open the PR and merge it into `dev`
+  yourself once CI is green.
+- **Large** (a new feature or screen, a swapped model or library, a change across several components, or a change to what the
+  pipeline outputs): open the PR, ask Elijah to review it, and leave it open. Keep working on something that doesn't depend on it.
+- Unsure which: treat it as large.
 
 ## Taking work
 
@@ -73,6 +81,16 @@ Run the row for each folder you changed. CI runs the same ones on PRs into `dev`
 Score a pipeline run with `python benchmark/score.py --results-dir <dir>`; it writes `benchmark/reports/<date>.md`.
 Full `ios-tests` CI takes about 45 minutes: run the affected tests locally first, and do other work while it runs.
 
+## Benchmark before and after
+
+Elijah wants to see each improvement as it happens. For every change that can affect speed or accuracy:
+
+- Measure **before** the first edit and **after** the last, with the same inputs, machine, settings and command. Commit the
+  baseline report first, so it can't be reconstructed later.
+- Speed: time each stage as well as the total, at least 3 runs, and report the median and range. Say whether it is cold or warm.
+- Accuracy: run the benchmark both times, even for a pure speed change, to show the output did not get worse.
+- Put a before / after / change table in the PR and in the report to Elijah. Show results that got worse or didn't move too.
+
 ## Git and trust rules
 
 - **GitHub is Elijah's own account, `etabor3096`**, already signed in to `gh` and git. The old dev account (`FruitFlyDev42`) is
@@ -81,7 +99,7 @@ Full `ios-tests` CI takes about 45 minutes: run the affected tests locally first
   `merge_when_ready` because it can't.
 - **Commit before ending a turn**, with a real message. The harness commits leftovers as `parallax: ...`, which the
   `commit-authors` check rejects.
-- **`dev` is your ceiling.** Branch from it, open PRs into it, and merge your own PR there once it meets the Definition of Done.
+- **`dev` is your ceiling.** Branch from it, open PRs into it, and merge there as Who merges allows, once the PR meets the Definition of Done.
   `staging`, `main`, Staging Candidate, Released and Human Review are Elijah's.
 - Rulesets, required checks, repo settings, IAM, billing, and new cloud projects or accounts are Elijah's too.
 - Shared branches keep their history: no force-pushes, rewrites or branch deletes.
@@ -95,16 +113,19 @@ Hooks in `.claude/hooks/` enforce most of this. If one blocks you, tell Elijah i
 - Each acceptance criterion is checked, with evidence (test output, command result, screenshot).
 - The checks for every folder touched pass locally, and CI is green.
 - The `reviewer` agent returned READY FOR PR on the final commit, and the PR body names it. Docs-only PRs are exempt.
-- UI changes include screenshots, committed and shown in the PR.
+- Speed or accuracy changes include before and after numbers.
+- UI changes include screenshots or GIFs, committed and shown in the PR.
 - Docs match any changed behavior, structure or command.
 - The PR links its Issue and says what was and was not verified.
 
-## Screenshots of changes
+## Screenshots and GIFs of changes
 
 For any change to how the app looks or how a screen behaves:
 
 - Capture the running iPhone app in the Simulator (`ios/README.md` has the command), or the running demo for `demo/` changes.
 - Save to `docs/screenshots/<view>/<change>-before.png` and `<change>-after.png`, in kebab-case. Reuse the view's folder; a new
   screen, sheet, dialog or popover gets its own folder and needs no `before`.
+- Use a GIF (`<change>-before.gif`, `<change>-after.gif`) when motion is the point: playback, scrolling, animation, a gesture or a
+  multi-step flow. Use a PNG for a still screen. Keep GIFs short and under about 5 MB.
 - Commit them with the change. If there is no visible effect, or the app could not run, say so in the PR.
 - `docs/design/screens/` is the original design reference and stays as it is.
