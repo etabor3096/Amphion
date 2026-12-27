@@ -98,14 +98,19 @@ types have to accept null before a result loads unchanged. Decisions worth knowi
 `note_model.py` finds the notes with the high-resolution transcription network of Kong et al. (arXiv:2010.01815), using weights that
 Riley et al. trained for guitar (`guitar-gaps.pth`, arXiv:2408.08653) and bass (`filobass_20000_iterations.pth`). They come from
 https://huggingface.co/xavriley/midi-transcription-models (tagged MIT) at a pinned revision, and load without running any code from the
-file. The network code is a small inference-only version of the authors', with their default thresholds; it gives the same notes. It
-replaced Basic Pitch on 2026-12-26: `benchmark/reports/2026-12-26-note-models-after.md` has the scores. `notes.py` (Basic Pitch) and
+file. The network code is a small inference-only version of the authors', with their default thresholds. Before the change below it
+gave exactly the same notes on the three guitar parts compared. It replaced Basic Pitch on 2026-12-26: `benchmark/reports/2026-12-26-note-models-after.md` has the scores. `notes.py` (Basic Pitch) and
 `onsets.py` are no longer part of a run. They stay for `benchmark/tools/separation_loss.py` and for comparison.
 
 **The bass has a fallback.** On a phone recording of a full band the bass is faint and the model misses most of it. So the pitch tracker
 below runs too, and `choose_bass_notes` uses its notes when the model finds fewer than 56% as many. That limit is the midpoint between
 the tuning song where the model fails (22%) and the lowest where it works (90%). It is not perfect: on My Girl (65%) the model is
 used although the pitch tracker scores higher.
+
+**Speed.** The network reads 10-second pieces that overlap by half. The authors' code computes everything twice; `_activations` computes the
+convolutions, most of the work, once and shares them. That is about 1.65 times faster, and 92% to 100% of each part's notes stay within 10 ms (the
+convolutions now see the real audio past a piece's edge, not zeros). The all-song totals moved by 0.1 points or less, the mic-only ones by up to 0.3. The models still roughly
+double a run on a Mac with a GPU: `benchmark/reports/2026-12-26-note-models-speed.md`.
 
 ## Tracking the bass's pitch (P1-06)
 

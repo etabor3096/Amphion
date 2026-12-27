@@ -5,7 +5,8 @@ predicts, 100 times a second and for each of 88 pitches, whether a note is start
 played. Around a note's start its onset output rises and falls in a straight line, so the start is read to better than one frame.
 Riley et al. trained it for guitar (arXiv:2402.15258, arXiv:2408.08653) and bass and published the weights
 (https://huggingface.co/xavriley/midi-transcription-models, tagged MIT). This is a small inference-only version of their code
-(https://github.com/xavriley/piano_transcription_inference): it gives the same notes, without its extra dependencies.
+(https://github.com/xavriley/piano_transcription_inference): it gives nearly the same notes, faster (see _activations) and without
+its extra dependencies.
 """
 from __future__ import annotations
 

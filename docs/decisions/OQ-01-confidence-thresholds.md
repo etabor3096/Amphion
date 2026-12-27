@@ -10,7 +10,8 @@
 | `chordThreshold` | **0.75** | its `confidence` is below 0.75 and the user has not picked it |
 
 **2026-12-26, new note models:** `noteThreshold` stays at 0.4. `confidence` now comes from the note model's onset output. On the tuning
-songs 74% of the notes it flags are wrong (uploads 73%, mic 75%), against 62.6% before, and it flags 12% of notes instead of 21.7%.
+songs 73% of the notes it flags are wrong (uploads 73%, mic 73%), against 62.6% before, and it flags 11% of notes instead of 21.7%. Know Your Name's
+bass is left out: it comes from the pitch tracker.
 
 ## How it works
 

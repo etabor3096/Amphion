@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pytest
 import soundfile as sf
+import torch
 
 from amphion_pipeline import note_model
 from amphion_pipeline.bass_notes import choose_bass_notes
@@ -43,6 +44,18 @@ def test_a_note_past_the_first_ten_seconds_keeps_its_song_time(tmp_path):
     """The part is read in overlapping 10-second pieces; their joins must not move or repeat a note."""
     notes = transcribe_file(_note_file(tmp_path / "long.wav", 220.0, [2.4, 7.5, 12.6, 17.0], seconds=18.0), "guitar")
     assert [n["startTime"] for n in notes if n["pitch"] == 57] == pytest.approx([2.4, 7.5, 12.6, 17.0], abs=0.05)
+
+
+def test_a_stretch_with_its_context_gives_the_same_features_as_the_whole():
+    """What lets two overlapping pieces share their convolutions (_activations)."""
+    model = note_model._model("guitar")
+    frames = torch.randn(1, 1, 300, 229, generator=torch.Generator().manual_seed(0))
+    with torch.inference_mode():
+        whole = model.features(frames)[:, 100:200]
+        part = model.features(frames[:, :, 100 - note_model.CONTEXT : 200 + note_model.CONTEXT])[:, note_model.CONTEXT : -note_model.CONTEXT]
+        too_little = model.features(frames[:, :, 100:200])
+    assert torch.allclose(part, whole, atol=1e-3)
+    assert not torch.allclose(too_little, whole, atol=1e-3)
 
 
 def test_both_models_can_load_at_the_same_time():
