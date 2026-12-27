@@ -32,8 +32,9 @@ def convolution(self, data, **kwargs):
     if self.pad not in ("valid", "same") or data.shape[2] != self.weights.shape[0]:
         return original_convolution(self, data, **kwargs)  # raises madmom's own error
     # madmom convolves (kernel flipped); PyTorch correlates. (in, out, time, freq) -> (out, in, time, freq)
-    kernels = np.ascontiguousarray(self.weights[:, :, ::-1, ::-1].transpose(1, 0, 2, 3), dtype=np.float32)
-    frames = np.ascontiguousarray(data.transpose(2, 0, 1)[None], dtype=np.float32)
+    # np.array copies: a flipped 1x1 kernel already counts as contiguous, but keeps a negative stride PyTorch refuses.
+    kernels = np.array(self.weights[:, :, ::-1, ::-1].transpose(1, 0, 2, 3), dtype=np.float32, order="C")
+    frames = np.array(data.transpose(2, 0, 1)[None], dtype=np.float32, order="C")
     with torch.inference_mode():
         result = torch.nn.functional.conv2d(torch.from_numpy(frames), torch.from_numpy(kernels), padding=self.pad)
     out = np.asfortranarray(result[0].numpy().transpose(1, 2, 0))

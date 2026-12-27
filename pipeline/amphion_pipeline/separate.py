@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +31,42 @@ def _model():
     model = get_model(MODEL_NAME)
     model.eval()
     return model
+
+
+def pick_device() -> str:
+    """Where Demucs runs: `AMPHION_DEVICE` (cpu, mps or cuda) if it is set, else an NVIDIA or Apple GPU if there is one, else
+    the CPU. Cloud Run as deployed has no GPU, so it uses the CPU."""
+    chosen = os.environ.get("AMPHION_DEVICE")
+    if chosen:
+        return chosen
+    if torch.cuda.is_available():
+        return "cuda"
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
+def _run_model(model, wav: torch.Tensor) -> torch.Tensor:
+    """Separate normalized (channels, samples) audio into (parts, channels, samples), on the CPU's memory."""
+
+    def run(device: str) -> torch.Tensor:
+        with torch.inference_mode():
+            # shifts=0: Demucs's default (shifts=1) runs the model once at a RANDOM time offset, so the parts, and the notes
+            # found in them, differ from run to run. shifts=0 runs it once with no offset: the same cost, and a repeatable
+            # result, which the benchmark needs (RC-10).
+            return apply_model(model, wav[None], shifts=0, device=device, split=True, overlap=0.25, progress=False)[0].cpu()
+
+    device = pick_device()
+    if device == "cpu":
+        return run("cpu")
+    try:
+        return run(device)
+    except RuntimeError as error:  # a GPU out of memory: slower is better than a failed song
+        if "out of memory" not in str(error):
+            raise
+        log.warning("the GPU ran out of memory, separating on the CPU instead")
+        model.to("cpu")
+        return run("cpu")
+    finally:
+        (torch.mps if device == "mps" else torch.cuda).empty_cache()
 
 
 def is_bass_alone(mix: np.ndarray, sample_rate: int, non_string_parts: np.ndarray) -> bool:
@@ -72,11 +109,7 @@ def separate_parts(stereo: np.ndarray, sample_rate: int, work_dir: Path) -> tupl
     wav = torch.from_numpy(stereo)
     reference = wav.mean(0)
     wav = (wav - reference.mean()) / (reference.std() + 1e-8)  # same normalization the Demucs command line uses
-    with torch.no_grad():
-        # shifts=0: Demucs's default (shifts=1) runs the model once at a RANDOM time offset, so the parts, and the notes found
-        # in them, differ from run to run. shifts=0 runs it once with no offset: the same cost, and a repeatable result,
-        # which the benchmark needs (RC-10).
-        parts = apply_model(model, wav[None], shifts=0, device="cpu", split=True, overlap=0.25, progress=False)[0]
+    parts = _run_model(model, wav)
     parts = parts * (reference.std() + 1e-8) + reference.mean()
     non_string = sum(parts[model.sources.index(name)] for name in NON_STRING_PARTS).mean(0).numpy()
     if is_bass_alone(stereo.mean(axis=0), sample_rate, non_string):
