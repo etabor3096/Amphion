@@ -356,6 +356,7 @@ nothing there. It uses `score.py`'s matches and changes no score. First report: 
 ```bash
 python benchmark/tools/note_errors.py --results-dir /tmp/results --out benchmark/reports/<date>-note-errors.md
 ```
+
 ## The ceiling of the string and fret step (#208)
 
 `tools/tab_ceiling.py` gives the assigner the reference's own notes, in standard and in the song's true tuning, to show how much of the string and fret
