@@ -1,4 +1,6 @@
 """The guitar and bass note model (note_model.py): shape, pitch, timing, range, and how activations become notes."""
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 import pytest
 import soundfile as sf
@@ -41,6 +43,13 @@ def test_a_note_past_the_first_ten_seconds_keeps_its_song_time(tmp_path):
     """The part is read in overlapping 10-second pieces; their joins must not move or repeat a note."""
     notes = transcribe_file(_note_file(tmp_path / "long.wav", 220.0, [2.4, 7.5, 12.6, 17.0], seconds=18.0), "guitar")
     assert [n["startTime"] for n in notes if n["pitch"] == 57] == pytest.approx([2.4, 7.5, 12.6, 17.0], abs=0.05)
+
+
+def test_both_models_can_load_at_the_same_time():
+    """The pipeline finds guitar and bass notes in two threads."""
+    paths = [note_model.weights_path(instrument) for instrument in ("guitar", "bass")] * 3
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        assert all("bn0.weight" in weights for weights in pool.map(note_model._load_weights, paths))
 
 
 def _outputs(frames=100):

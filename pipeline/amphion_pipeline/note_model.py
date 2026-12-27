@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 
 import librosa
 import numpy as np
@@ -105,13 +106,16 @@ def weights_path(instrument: str) -> str:
     return hf_hub_download(REPO, WEIGHTS[instrument], revision=REVISION)
 
 
+_LOADING = Lock()  # PyTorch's list of allowed types is shared by all threads, and the two instruments load at the same time
+
+
 def _load_weights(path: str) -> dict:
     """The checkpoint's tensors. weights_only: a checkpoint is a pickle, which could otherwise run code. The files also hold a
     few NumPy arrays (training statistics, unused here), so exactly the types those need are allowed."""
     from numpy._core.multiarray import _reconstruct
 
     allowed = [(_reconstruct, "numpy.core.multiarray._reconstruct"), np.ndarray, np.dtype, *{type(np.dtype(t)) for t in ("f4", "f8", "i8")}]
-    with torch.serialization.safe_globals(allowed):
+    with _LOADING, torch.serialization.safe_globals(allowed):
         return torch.load(path, map_location="cpu", weights_only=True)["model"]
 
 
