@@ -15,6 +15,7 @@ from demucs.pretrained import get_model
 
 MODEL_NAME = "htdemucs_6s"
 INSTRUMENTS = ("guitar", "bass")
+_NO_MEMORY = ("out of memory", "insufficient memory", "unable to allocate", "attempting to allocate")  # PyTorch's words, then MLX's
 HARMONIC_PARTS = ("bass", "other", "guitar", "piano")  # everything that carries chords; drums and vocals are left out
 NON_STRING_PARTS = ("drums", "vocals", "other", "piano")
 
@@ -58,11 +59,11 @@ def _mlx_separator():
 def _run_mlx(sources: list[str], wav: torch.Tensor) -> torch.Tensor:
     import mlx.core as mx
 
-    parts = _mlx_separator().separate_tensor(mx.array(wav.numpy()))[1]
-    result = torch.from_numpy(np.stack([np.array(parts[name]) for name in sources]))
-    del parts
-    mx.clear_cache()
-    return result
+    try:
+        parts = _mlx_separator().separate_tensor(mx.array(wav.numpy()))[1]
+        return torch.from_numpy(np.stack([np.array(parts[name]) for name in sources]))  # copies, so MLX's memory can go
+    finally:
+        mx.clear_cache()
 
 
 def _run_model(model, wav: torch.Tensor) -> torch.Tensor:
@@ -78,18 +79,17 @@ def _run_model(model, wav: torch.Tensor) -> torch.Tensor:
     device = pick_device()
     if device == "cpu":
         return run("cpu")
-    if device == "mlx":
-        return _run_mlx(model.sources, wav)
     try:
-        return run(device)
+        return _run_mlx(model.sources, wav) if device == "mlx" else run(device)
     except RuntimeError as error:  # a GPU out of memory: slower is better than a failed song
-        if "out of memory" not in str(error):
+        if not any(words in str(error).lower() for words in _NO_MEMORY):
             raise
         log.warning("the GPU ran out of memory, separating on the CPU instead")
         model.to("cpu")
         return run("cpu")
     finally:
-        (torch.mps if device == "mps" else torch.cuda).empty_cache()
+        if device != "mlx":  # `_run_mlx` empties its own
+            (torch.mps if device == "mps" else torch.cuda).empty_cache()
 
 
 def is_bass_alone(mix: np.ndarray, sample_rate: int, non_string_parts: np.ndarray) -> bool:

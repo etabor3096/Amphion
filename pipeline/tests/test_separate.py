@@ -26,8 +26,11 @@ def test_the_device_can_be_chosen_and_falls_back_to_the_cpu(monkeypatch):
     assert separate.pick_device() == "cpu"
 
 
-@pytest.mark.parametrize("message, retried", [("MPS backend out of memory", True), ("something else", False)])
-def test_a_gpu_out_of_memory_is_retried_on_the_cpu(message, retried, monkeypatch):
+@pytest.mark.parametrize("device, message, retried", [
+    ("mps", "MPS backend out of memory", True), ("mps", "something else", False),
+    ("mlx", "[METAL] Command buffer execution failed: Insufficient Memory", True), ("mlx", "something else", False),
+])
+def test_a_gpu_out_of_memory_is_retried_on_the_cpu(device, message, retried, monkeypatch):
     import torch
 
     from amphion_pipeline import separate
@@ -42,11 +45,13 @@ def test_a_gpu_out_of_memory_is_retried_on_the_cpu(message, retried, monkeypatch
 
     monkeypatch.setattr(separate, "apply_model", fake)
     monkeypatch.setattr(torch.mps, "empty_cache", lambda: None)
-    monkeypatch.setenv("AMPHION_DEVICE", "mps")
+    monkeypatch.setenv("AMPHION_DEVICE", device)
+    monkeypatch.setattr(separate, "_run_mlx", lambda sources, wav: fake(None, wav, "mlx"))
     wav, model = torch.zeros(2, 10), torch.nn.Identity()
+    model.sources = []
     if retried:
         assert separate._run_model(model, wav).shape == (2, 10)
-        assert used == ["mps", "cpu"]
+        assert used == [device, "cpu"]
     else:
         with pytest.raises(RuntimeError, match="something else"):
             separate._run_model(model, wav)

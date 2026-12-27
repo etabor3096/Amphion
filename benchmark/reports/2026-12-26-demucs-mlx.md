@@ -20,9 +20,9 @@ each run also loads the models. Library imports are not in the totals.
 | with-rob-as-my-witness | 22.0 (21.9 to 22.3) | 14.7 (14.3 to 15.5) | 1.5x |
 | **All 8, per round** | **187.3 (180.3 to 191.1)** | **131.6 (130.8 to 141.3)** | **1.4x** |
 
-The Demucs stage went from 17.2 s to 9.2 s (median of the 24 runs, model loading included). Guitar and bass notes did not get faster in these
-runs (5.0 to 5.3 s and 6.0 to 7.6 s): they now overlap more with other work. By itself, on one song, guitar note finding went from 3.4 s to 1.7 s
-(3 alternating runs), with the same notes.
+The Demucs stage went from 17.2 s to 9.2 s (median of the 24 runs, model loading included). **The bass stage got slower,** 6.0 s to 7.6 s, and the guitar stage did
+not get faster, 5.5 s in both (the 18 runs with a guitar). By itself, on one song, guitar note finding went from 3.4 s to 1.7 s (3 alternating runs), with the same
+notes. Why that does not show in the whole pipeline was not measured. The raw output of that test was not kept.
 
 Against `dev` before #224 (1260.0 s, one run), 131.6 s is **9.6 times faster**.
 
@@ -37,13 +37,21 @@ Against `dev` before #224 (1260.0 s, one run), 131.6 s is **9.6 times faster**.
 | Chord accuracy | 54.8% | 54.8% |
 
 - **Matched notes:** 3 fewer guitar notes of 2,440 and 4 fewer bass notes of 1,260. One more beat has the right chord.
-- **More notes differ than in #224.** The separated parts match PyTorch's at about 50 to 59 dB, against about 85 dB between PyTorch's CPU and GPU.
-  Against the CPU, about 3% of notes changed length (305), 99 starts moved and 105 notes are in one run only.
+- **More notes differ than in #224.** On a 30 s excerpt the separated guitar and bass differ from PyTorch's by about 55 and 59 dB, against about 85 dB between PyTorch's
+  CPU and GPU. Between these before and after runs, of 10,153 notes: 323 start at the same time with another length (59 of them by more than 50 ms), 108
+  start at another time, and 101 are in one run only. Notes are paired by pitch and nearest start within 150 ms.
+- **Chords:** 5 of 8 songs have some chord with another name, start or end: 11 of 97 in With Rob as My Witness, 10 of 103 in Earth Angel, 1 or 2 in La Jolla, Maple Syrup
+  and My Girl.
 - The compiled note search returns exactly Basic Pitch's own notes. Tests compare the two.
 
 ## What this does not show
 
 - **Cloud Run gets the note search only.** MLX runs on a Mac, and `requirements.txt` installs `demucs-mlx` only there.
-- One laptop. The repeatability of the output was compared on one song (3 identical results).
-- A smaller difference was not found: 32-bit attention in MLX was no closer to PyTorch than its default.
-- Also tried: Demucs as ONNX (`demucs-onnx`) on the CPU, 2.4 to 5.8 s per segment against PyTorch's 2.0 to 2.4 s, so not used.
+- **The note search on a CPU alone was not timed.** Numba compiles it once in each new process.
+- One laptop. All three rounds gave identical results on all 8 songs.
+- Running out of GPU memory goes back to PyTorch on the CPU, tested with a simulated error only.
+
+## Where the model comes from
+
+`demucs-mlx` (MIT) downloads its copy of the model the first time, from `huggingface.co/ssmall256/demucs-mlx`: the `htdemucs_6s` weights converted to Apple's format by the
+library's author, not by Meta. The library checks the file's SHA-256.

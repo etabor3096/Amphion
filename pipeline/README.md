@@ -250,7 +250,8 @@ Every table above is from before this change. Full before and after numbers: `..
   `AMPHION_DEVICE=cpu` to get what Cloud Run does today. The Apple GPU's parts differ from the CPU's at about -85 dB, enough to add
   or drop a couple of borderline guitar notes in a song, so compare benchmark runs made on the same device.
 - **On a Mac, `demucs-mlx` runs the same Demucs model** about twice as fast as PyTorch's `mps` (`../benchmark/reports/2026-12-26-demucs-mlx.md`).
-  `requirements.txt` installs it only there, and its parts differ a little more from the CPU's (about -50 to -59 dB). Set `AMPHION_DEVICE=mps` for
+  `requirements.txt` installs it only there, and its parts differ a little more from the CPU's (about -55 to -59 dB on the guitar and bass). It downloads the weights
+  converted by its author (`huggingface.co/ssmall256/demucs-mlx`) and checks their SHA-256. Set `AMPHION_DEVICE=mps` for
   PyTorch on the GPU.
 - **Tried on the Mac and not kept:** more than 4 CPU threads, several segments per batch (both slower) and half precision (slower,
   and the parts came out wrong).
