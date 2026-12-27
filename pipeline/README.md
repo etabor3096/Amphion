@@ -208,8 +208,8 @@ question of RC-08 for a 4:05 song, in `docs/decisions/RC-07-song-limit-4-05.md`.
 ### Overlapping the stages (measured 2026-11-22)
 
 `analyze()` now runs the stages that do not need each other at the same time, in threads: beats and key, tempo and tuning
-(they only need the mixed audio) run while Demucs separates, then notes and chords (both need the separated parts) run
-side by side. `--sequential` on the command line, or `analyze(..., parallel=False)`, runs one stage at a time. `-v` now also
+(they only need the mixed audio) run while Demucs separates, then guitar notes, bass notes and chords (they need the separated
+parts) run side by side. In the timings, `notes` is the guitar and `bass` the bass; before 2026-12-26 `notes` was both. `--sequential` on the command line, or `analyze(..., parallel=False)`, runs one stage at a time. `-v` now also
 prints `total`, the real time; with overlap the stage times add up to more than it.
 
 Measured on the Apple M5 (4 performance, 6 efficiency cores, 16 GB) with Maple Syrup, a real 3-minute song, runs

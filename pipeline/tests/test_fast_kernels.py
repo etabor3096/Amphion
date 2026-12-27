@@ -72,3 +72,13 @@ def test_viterbi_finds_the_same_path_even_with_ties(seed):
     expected_path, expected_logp = fast_kernels.original_viterbi(log_prob, log_trans, log_p_init)
     np.testing.assert_array_equal(path, expected_path)
     np.testing.assert_array_equal(logp, expected_logp)
+
+
+@pytest.mark.parametrize("processor", NETWORKS)
+def test_very_short_audio_behaves_as_before(processor, monkeypatch):
+    noise = np.random.default_rng(0).uniform(-0.5, 0.5, 22050).astype(np.float32)  # half a second
+
+    def compute():
+        return np.asarray(processor()(Signal(noise, sample_rate=44100)))
+
+    np.testing.assert_allclose(compute(), with_originals(monkeypatch, compute), atol=1e-5)

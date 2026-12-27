@@ -35,8 +35,9 @@ def convolution(self, data, **kwargs):
     """`ConvolutionalLayer.activate`, with PyTorch."""
     if data.ndim == 2:
         data = data[:, :, None]
-    if self.pad not in ("valid", "same") or data.shape[2] != self.weights.shape[0]:
-        return original_convolution(self, data, **kwargs)  # raises madmom's own error
+    smaller = data.shape[0] < self.weights.shape[2] or data.shape[1] < self.weights.shape[3]  # audio under about 2 seconds
+    if smaller or self.pad not in ("valid", "same") or data.shape[2] != self.weights.shape[0]:
+        return original_convolution(self, data, **kwargs)  # PyTorch refuses an input smaller than the filter
     # madmom convolves (kernel flipped); PyTorch correlates. (in, out, time, freq) -> (out, in, time, freq)
     # np.array copies: a flipped 1x1 kernel already counts as contiguous, but keeps a negative stride PyTorch refuses.
     kernels = np.array(self.weights[:, :, ::-1, ::-1].transpose(1, 0, 2, 3), dtype=np.float32, order="C")
