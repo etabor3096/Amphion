@@ -339,6 +339,11 @@ python benchmark/calibrate_confidence.py --results-dir /tmp/results --held-out  
 
 The first report is `reports/2026-12-10-confidence.md`.
 
+## What separation costs (#209)
+
+`tools/separation_loss.py` runs the guitar note stage on the separated guitar, on the song without drums and vocals, and on the full mix, and scores each.
+It needs the private audio. First report: `reports/2026-12-26-separation-loss.md`.
+
 ## Check the references
 
 Run from the repo root, with the pipeline's Python 3.10 virtualenv active (setup in `pipeline/README.md`):
