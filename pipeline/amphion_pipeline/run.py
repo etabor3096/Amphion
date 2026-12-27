@@ -11,10 +11,9 @@ from pathlib import Path
 from . import rc20
 from .audio import load_audio, sha256_file
 from .beats import track_beats
-from .bass_notes import detect_bass_notes_from_file
+from .bass_notes import detect_bass_notes_from_file, choose_bass_notes
 from .harmony import detect_chords, detect_key
-from .notes import detect_notes
-from .onsets import snap_part_to_onsets
+from .note_model import transcribe_file
 from .separate import INSTRUMENTS, separate_parts
 from .tab_assign import assign_strings_and_frets
 from .tempo_tuning import estimate_tempo, estimate_tuning_offset_cents
@@ -107,11 +106,11 @@ def analyze(
         with _stage("notes", timings):
             if "guitar" not in stems:  # a bass recorded alone has no guitar part (separate.py)
                 return []
-            return snap_part_to_onsets(detect_notes(stems["guitar"], "guitar"), stems["guitar"])
+            return transcribe_file(stems["guitar"], "guitar")
 
     def bass_task(stems):
-        with _stage("bass", timings):  # pitch tracking, not Basic Pitch: see bass_notes.py
-            return detect_bass_notes_from_file(stems["bass"])
+        with _stage("bass", timings):  # two note finders: bass_notes.py says which one is used when
+            return choose_bass_notes(transcribe_file(stems["bass"], "bass"), detect_bass_notes_from_file(stems["bass"]))
 
     def chords_task(harmonic):
         with _stage("chords", timings):

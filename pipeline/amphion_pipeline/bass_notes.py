@@ -178,3 +178,14 @@ def detect_bass_notes_from_file(path: Path) -> list[dict]:
     """Same, reading a WAV file (the separated bass part)."""
     audio, rate = librosa.load(str(path), sr=SAMPLE_RATE, mono=True)
     return detect_bass_notes(audio, rate)
+
+
+# The bass model (note_model.py) is the better reader, except on a phone recording of a full band, where the bass is faint and
+# it misses most notes. There it finds far fewer notes than the pitch tracker. On the benchmark's tuning songs it found 22% as many
+# on the one such song and 90% or more on the other two; this is the midpoint.
+MODEL_MIN_SHARE = 0.56
+
+
+def choose_bass_notes(from_model: list[dict], from_pitch: list[dict]) -> list[dict]:
+    """The model's notes, or the pitch tracker's when the model found too few of them to be trusted."""
+    return from_model if len(from_model) >= MODEL_MIN_SHARE * len(from_pitch) else from_pitch
