@@ -202,7 +202,7 @@ the pipeline virtualenv active (`mir-eval` is in `pipeline/requirements.txt`):
 ```bash
 python -m amphion_pipeline benchmark/audio/trimmed/maple-syrup.mp3 -o /tmp/results/maple-syrup.json   # once per manifest song
 python benchmark/score.py --results-dir /tmp/results            # writes benchmark/reports/<today>.md
-python benchmark/score.py --self-test                           # each reference against itself: every metric must be 100%
+python benchmark/score.py --self-test                           # each reference against itself: 100% on all but Playable
 ```
 
 `--results-dir` holds one `<song id>.json` per manifest song, as the pipeline wrote it. The scorer stops with an error if
@@ -212,6 +212,9 @@ one is missing, is not valid RC-20, or was made from a different audio file than
 | --- | --- |
 | Note precision, recall, F-measure | mir_eval matches a detected note to a reference note when the pitch is equal and the start is within 50 ms (RC-10). Note ends are not scored. Guitar and bass are scored separately, with totals for uploads and for mic recordings |
 | String and fret accuracy | Over the matched notes only, so it is separate from note detection: share on the right string, on the right fret, and on both |
+| Playable (#202) | Over all detected notes, no reference needed: share at most 4 frets from every note that starts within 250 ms, on a string that is not still ringing. Low on a reference that merges two guitars (What You Know scores 19% against itself), because two players made it |
+| Near position (#202) | Over the matched notes: share at most 4 frets from the reference's fret, on any string. A different but reachable position counts |
+| Fret offset (#202) | Matched notes on the right string: the most common fret difference, for the song and for each string. The same offset on every string points to a capo or a song tuned down; different offsets on some strings point to an alternate tuning |
 | Chord accuracy | The share of the reference's beats (its `beats` list) where the pipeline's chord is the reference's chord. A beat with no reference chord is not counted. A beat where the pipeline has no chord is wrong. A# and Bb are the same chord; C and Cm are not |
 
 A part the song has but the pipeline did not find (`null`) scores zero, it is not skipped. Totals add up the counts of
