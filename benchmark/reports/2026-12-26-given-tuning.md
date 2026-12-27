@@ -30,6 +30,6 @@ String / fret / both, of the matched notes:
 - The other 6 songs are in standard tuning, so their results are the ones without a tuning, not a second run.
 - **With no tuning given, all 8 result files are byte for byte the same** as without this change.
 - The two songs are held out (RC-10). Nothing was tuned on them: their tuning is an input, like the audio.
-- La Jolla's two runs also differ a little in what was detected: 12 notes of 1,402 have another start or length, or are in one run only, and some confidences moved. The bass
-  notes moved too, before the tuning is used, so the tuning did not cause it. The likely cause is the GPU, with another job running at the time; that was not proven.
-  Repeated twice without a tuning, La Jolla and Bleed The Freak matched the first run exactly.
+- La Jolla's two runs also differ a little in what was detected on the guitar: 12 notes have another start or length, or are in one run only, and some confidences moved.
+  Five bass confidences moved too (by at most 0.003), and the tuning is not used at that stage, so it did not cause this. The likely cause is the GPU, with another
+  job running at the time; that was not proven. Repeated twice without a tuning, La Jolla and Bleed The Freak matched the first run exactly.
