@@ -12,7 +12,8 @@
 - **What is left is the assigner's own.** With perfect notes and the true tuning, 29% of guitar positions and 32% of bass positions still differ from
   the reference. Most of the guitar's are in Maple Syrup (56.9%) and What You Know (46.8%), where the reference plays other shapes for the
   same notes. For the bass it is With Rob as My Witness (31.4%), whose positions are a choice made for the reference, not a published tab.
-- **Worse finding, not worse placing, costs the rest:** from perfect to detected notes, exact guitar positions fall from 70.8% to 49.4%.
+- **Wrong and missing notes also hurt placing.** With the true tuning, exact guitar positions fall from 70.8% on perfect notes to 49.4% on the detected
+  notes that matched, partly because the search has to fit the wrong notes in too, and partly because the matched notes are a different set.
 
 ## Given the reference's own notes
 
