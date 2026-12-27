@@ -7,7 +7,8 @@
 ## What stands out
 
 **Guitar.** Two thirds of the detected notes are wrong. The largest causes are:
-1. **Another note is sounding (36%).** In three of the six songs the reference merges two guitars or the record has more parts than the tab.
+1. **Another note is sounding (36%).** This only says the pitch fits nothing in the reference at that moment. It can be another instrument left in
+   the guitar part, a wrong guess, or a real note the tab leaves out; the numbers cannot tell which.
 2. **An overtone or another octave of a real note (28%):** 16% are 12, 19 or 24 semitones up, 12% another octave.
 3. **Right pitch at the wrong moment (26%):** 13% start 50 to 150 ms off, 13% are the same note detected again while it rings.
 
