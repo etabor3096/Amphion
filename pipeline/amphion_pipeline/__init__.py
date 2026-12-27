@@ -8,6 +8,6 @@ from . import fast_kernels
 from .rc20 import SCHEMA_VERSION
 from .run import analyze
 
-fast_kernels.install()  # same results, much faster chords, key, beats and bass notes
+fast_kernels.install()  # same results, much faster chords, key, beats, onsets and bass notes
 
 __all__ = ["SCHEMA_VERSION", "analyze"]

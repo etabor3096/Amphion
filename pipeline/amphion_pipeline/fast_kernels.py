@@ -1,10 +1,11 @@
-"""Faster versions of three slow inner loops in madmom and librosa. The math is the same, so the tabs are the same.
+"""Faster versions of a few slow inner loops in madmom and librosa. The math is the same, so the tabs are the same.
 
-Profiling a 3-minute song showed most of the time outside Demucs going to three loops, none of which used the hardware:
+Profiling a 3-minute song showed most of the time outside Demucs going to these loops, none of which used the hardware:
 
 * madmom's convolution (chords, key). madmom uses OpenCV when it is installed and otherwise falls back, silently, to
   `scipy.ndimage.convolve`, one channel and filter at a time on one core. Here PyTorch, already in the stack, does it.
-* madmom's LSTM (beats, downbeats), a Python-level loop over every frame. Here Numba compiles it.
+* madmom's recurrent layers (LSTM for beats, plain for onsets), a Python-level loop over every frame. Here Numba compiles it.
+* madmom's spectrogram (beats, onsets), one FFT call per frame. Here many frames go into each call.
 * librosa's Viterbi search (pYIN, the bass). It tries every jump between about 900 pitch states in every frame, although
   pYIN only allows short ones. Here the short jumps are searched one by one and all the others, which share one tiny
   probability, as a group. The path is exactly the same.
@@ -17,11 +18,16 @@ from __future__ import annotations
 import librosa.sequence
 import numba
 import numpy as np
+import scipy.fft
 import torch
+from madmom.audio import stft as madmom_stft
+from madmom.audio.signal import FramedSignal
 from madmom.ml.nn import activations, layers
 
 original_convolution = layers.ConvolutionalLayer.activate
 original_lstm = layers.LSTMLayer.activate
+original_recurrent = layers.RecurrentLayer.activate
+original_stft = madmom_stft.stft
 original_viterbi = librosa.sequence._viterbi
 
 
@@ -94,6 +100,56 @@ def lstm(self, data, reset=True):
 
 
 @numba.njit(nogil=True)
+def _recurrent_loop(out, recurrent, previous):
+    frames, hidden = out.shape
+    previous = previous.copy()
+    for t in range(frames):
+        for k in range(hidden):
+            p = previous[k]
+            for h in range(hidden):
+                out[t, h] += p * recurrent[k, h]
+        for h in range(hidden):
+            out[t, h] = np.tanh(out[t, h])
+        previous[:] = out[t]
+
+
+def recurrent(self, data, reset=True):
+    """`RecurrentLayer.activate`, compiled. Falls back to madmom for an activation function other than tanh."""
+    if self.activation_fn is not activations.tanh:
+        return original_recurrent(self, data, reset=reset)
+    if reset:
+        self.reset()
+    out = np.array(np.dot(data, self.weights) + self.bias, dtype=np.float32, order="C")
+    if len(out):
+        _recurrent_loop(out, np.array(self.recurrent_weights, dtype=np.float32), np.array(self._prev, dtype=np.float32))
+        self._prev = out[-1]
+    return out
+
+
+_FRAMES_PER_FFT = 256  # few enough to stay in the processor's cache
+
+
+def stft(frames, window, fft_size=None, circular_shift=False, include_nyquist=False, fftw=None):
+    """`madmom.audio.stft.stft`, many frames per FFT call. Falls back to madmom for the options the pipeline does not use."""
+    plain = isinstance(frames, FramedSignal) and frames.ndim == 2 and np.ndim(frames.signal) == 1 and window is not None
+    if not plain or circular_shift or fftw or fft_size not in (None, frames.frame_size):
+        return original_stft(frames, window, fft_size, circular_shift, include_nyquist, fftw)
+    size, count = int(frames.frame_size), len(frames)
+    bins = (size >> 1) + bool(include_nyquist)
+    # the same frame positions as madmom.audio.signal.signal_frame, with silence outside the signal
+    starts = (np.arange(count) * frames.hop_size).astype(int) - size // 2 - int(frames.origin)
+    signal = np.asarray(frames.signal)
+    before = max(0, -int(starts.min(initial=0)))
+    after = max(0, int(starts.max(initial=0)) + size - len(signal))
+    windows = np.lib.stride_tricks.sliding_window_view(np.pad(signal, (before, after)), size)
+    data = np.empty((count, bins), madmom_stft.STFT_DTYPE)
+    for i in range(0, count, _FRAMES_PER_FFT):
+        chunk = np.multiply(windows[starts[i : i + _FRAMES_PER_FFT] + before], window)
+        data[i : i + _FRAMES_PER_FFT] = scipy.fft.rfft(chunk, axis=1)[:, :bins]
+    return data
+
+
+@numba.njit(nogil=True)
 def _viterbi_loop(log_prob, starts, sources, weights, floor, log_p_init):
     steps, states = log_prob.shape
     value = log_prob[0] + log_p_init
@@ -137,4 +193,6 @@ def install() -> None:
     """Use the fast versions from now on, in this process. Calling it again changes nothing."""
     layers.ConvolutionalLayer.activate = convolution
     layers.LSTMLayer.activate = lstm
+    layers.RecurrentLayer.activate = recurrent
+    madmom_stft.stft = stft
     librosa.sequence._viterbi = viterbi

@@ -2,10 +2,12 @@
 import librosa
 import numpy as np
 import pytest
-from madmom.audio.signal import Signal
+from madmom.audio import stft as madmom_stft
+from madmom.audio.signal import FramedSignal, Signal
 from madmom.features.chords import CNNChordFeatureProcessor
 from madmom.features.downbeats import RNNDownBeatProcessor
 from madmom.features.key import CNNKeyRecognitionProcessor
+from madmom.features.onsets import RNNOnsetProcessor
 from madmom.ml.nn import layers
 
 from amphion_pipeline import fast_kernels
@@ -15,6 +17,8 @@ def with_originals(monkeypatch, compute):
     with monkeypatch.context() as patch:
         patch.setattr(layers.ConvolutionalLayer, "activate", fast_kernels.original_convolution)
         patch.setattr(layers.LSTMLayer, "activate", fast_kernels.original_lstm)
+        patch.setattr(layers.RecurrentLayer, "activate", fast_kernels.original_recurrent)
+        patch.setattr(madmom_stft, "stft", fast_kernels.original_stft)
         patch.setattr(librosa.sequence, "_viterbi", fast_kernels.original_viterbi)
         return compute()
 
@@ -22,15 +26,29 @@ def with_originals(monkeypatch, compute):
 def test_importing_the_pipeline_installs_them():
     assert layers.ConvolutionalLayer.activate is fast_kernels.convolution
     assert layers.LSTMLayer.activate is fast_kernels.lstm
+    assert layers.RecurrentLayer.activate is fast_kernels.recurrent
+    assert madmom_stft.stft is fast_kernels.stft
     assert librosa.sequence._viterbi is fast_kernels.viterbi
 
 
-@pytest.mark.parametrize("processor", [CNNChordFeatureProcessor, CNNKeyRecognitionProcessor, RNNDownBeatProcessor])
+NETWORKS = [CNNChordFeatureProcessor, CNNKeyRecognitionProcessor, RNNDownBeatProcessor, RNNOnsetProcessor]
+
+
+@pytest.mark.parametrize("processor", NETWORKS)
 def test_madmom_networks_give_the_same_output(processor, audio, monkeypatch):
     def compute():
         return np.asarray(processor()(Signal(audio.mono, sample_rate=audio.sample_rate)))
 
     np.testing.assert_allclose(compute(), with_originals(monkeypatch, compute), atol=1e-5)
+
+
+@pytest.mark.parametrize("samples", [100, 5000, 44100])  # the first is shorter than one frame
+@pytest.mark.parametrize("nyquist", [False, True])
+def test_spectrogram_is_the_same_at_the_edges_too(samples, nyquist):
+    signal = Signal(np.random.default_rng(1).uniform(-1, 1, samples).astype(np.float32), sample_rate=44100)
+    frames, window = FramedSignal(signal, frame_size=2048, hop_size=441), np.hanning(2048)
+    fast = fast_kernels.stft(frames, window, include_nyquist=nyquist)
+    np.testing.assert_allclose(fast, fast_kernels.original_stft(frames, window, include_nyquist=nyquist), atol=1e-4)
 
 
 def test_pyin_gives_exactly_the_same_pitch_track(audio, monkeypatch):
