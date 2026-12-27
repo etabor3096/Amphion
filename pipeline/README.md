@@ -58,6 +58,7 @@ missing file and 1 for any other failure; on failure no output file is written (
 | `harmony.py` | madmom | chord segments (from the song without drums and vocals), key |
 | `tempo_tuning.py` | librosa | tempo (BPM), tuning offset (cents from A = 440 Hz) |
 | `tab_assign.py` | project code | a string and fret for every note (P1-05); weights in `tab_weights.py` |
+| `fast_kernels.py` | PyTorch, Numba, SciPy | faster versions of madmom's and librosa's slow loops, with the same results (see *Speed* below) |
 | `run.py` | | runs the stages, builds and validates the document |
 
 ## The RC-20 format (fixed here, schema version 1)
@@ -207,8 +208,8 @@ question of RC-08 for a 4:05 song, in `docs/decisions/RC-07-song-limit-4-05.md`.
 ### Overlapping the stages (measured 2026-11-22)
 
 `analyze()` now runs the stages that do not need each other at the same time, in threads: beats and key, tempo and tuning
-(they only need the mixed audio) run while Demucs separates, then notes and chords (both need the separated parts) run
-side by side. `--sequential` on the command line, or `analyze(..., parallel=False)`, runs one stage at a time. `-v` now also
+(they only need the mixed audio) run while Demucs separates, then guitar notes, bass notes and chords (they need the separated
+parts) run side by side. In the timings, `notes` is the guitar and `bass` the bass; before 2026-12-26 `notes` was both. `--sequential` on the command line, or `analyze(..., parallel=False)`, runs one stage at a time. `-v` now also
 prints `total`, the real time; with overlap the stage times add up to more than it.
 
 Measured on the Apple M5 (4 performance, 6 efficiency cores, 16 GB) with Maple Syrup, a real 3-minute song, runs
@@ -234,6 +235,20 @@ On a 60 s excerpt, three alternating pairs averaged 39.5 s against 37.3 s (about
   noise, which is why the table alternates.
 - **What would move it further** is more or faster cores for Demucs, which is the GPU option (item 2) and a cost decision
   for Elijah, or a cloud CPU with more performance cores than this laptop has. P4-06 is where that gets measured.
+
+### Speed: compiled loops and a GPU for Demucs (measured 2026-12-26)
+
+Every table above is from before this change. Full before and after numbers: `../benchmark/reports/2026-12-26-speed.md`.
+
+- **madmom had been running without its fast convolution.** It uses OpenCV if that is installed and otherwise falls back, without
+  a warning, to SciPy on one core. We never installed OpenCV. `fast_kernels.py` does that convolution with PyTorch, so no library
+  was added. It also compiles madmom's recurrent layers, batches its spectrogram and shortens librosa's pYIN search.
+- **These patch library internals**, so `tests/test_fast_kernels.py` compares each with the original. Run it after changing a pin.
+- **Demucs uses a GPU when there is one** (`pick_device` in `separate.py`): NVIDIA, then Apple, then the CPU. Set
+  `AMPHION_DEVICE=cpu` to get what Cloud Run does today. The Apple GPU's parts differ from the CPU's at about -85 dB, enough to add
+  or drop a couple of borderline guitar notes in a song, so compare benchmark runs made on the same device.
+- **Tried on the Mac and not kept:** more than 4 CPU threads, several segments per batch (both slower) and half precision (slower,
+  and the parts came out wrong).
 
 ## What had to be pinned or built from source, and why (RISK-04)
 
