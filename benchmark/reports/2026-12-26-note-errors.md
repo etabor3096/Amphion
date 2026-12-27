@@ -11,7 +11,7 @@
    the guitar part, a wrong guess, or a real note the tab leaves out; the numbers cannot tell which.
 2. **An overtone or another octave of a real note (28%):** 16% are 12, 19 or 24 semitones up, 12% another octave.
 3. **Right pitch at the wrong moment (26%):** 13% start 50 to 150 ms off, and 13% start later still while
-   the note rings. In about two thirds of the later ones the note had also been found on time, so it was detected twice; the rest were only found late.
+   the note rings. In about a third of the later ones the note had also been found on time, so it was detected twice; the rest were only found late.
 
 Half of the missed guitar notes were not found at all in any octave, and notes shorter than 150 ms are missed 86% of the time against 58% for
 medium ones. Notes in chords are missed more (69%) than single notes (55%).
