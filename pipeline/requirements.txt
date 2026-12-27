@@ -15,6 +15,7 @@ setuptools==80.10.2    # below 81, for pkg_resources (madmom, resampy)
 torch==2.14.1          # Demucs
 demucs-mlx==1.6.1 ; sys_platform == "darwin" and platform_machine == "arm64"  # the same Demucs model, faster on a Mac's GPU; not installed on Linux
 onnxruntime==1.23.2    # runs Basic Pitch's ONNX model, the same on macOS and Linux (CoreML is macOS only)
+numba==0.68.1          # compiles the loops in amphion_pipeline/fast_kernels.py (librosa installs it too)
 soundfile==0.14.0      # reading and writing WAV in the pipeline and tests
 
 # --- output format, scoring and tests ---
