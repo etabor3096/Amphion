@@ -44,6 +44,52 @@ def test_an_extra_note_costs_precision_not_recall():
     assert c.f_measure == pytest.approx(2 * 3 / 7)
 
 
+# --- playability (#202) -------------------------------------------------------------------------------------------------
+
+
+def test_a_different_position_within_a_hand_span_is_near_but_not_right():
+    detected = [note(0.0, 64), note(1.0, 67, string=2, fret=7), note(2.0, 60, string=2, fret=1)]  # fret 7 against 3
+    c = score.score_notes(REFERENCE, detected)
+    assert c.string_fret_accuracy == pytest.approx(2 / 3)
+    assert c.near_share == 1.0
+    far = [note(0.0, 64), note(1.0, 67, string=3, fret=12), note(2.0, 60, string=2, fret=1)]
+    assert score.score_notes(REFERENCE, far).near_share == pytest.approx(2 / 3)
+
+
+@pytest.mark.parametrize(
+    "notes, playable",
+    [
+        ([note(0.0, fret=2), note(0.1, string=2, fret=6)], 2),  # 4 frets apart: one hand position
+        ([note(0.0, fret=2), note(0.1, string=2, fret=7)], 0),  # 5 apart, no time to move
+        ([note(0.0, fret=2), note(1.0, string=2, fret=12)], 2),  # time to move
+        ([note(0.0, fret=0), note(0.1, string=2, fret=12)], 2),  # an open string needs no finger
+        ([note(0.0, string=1, fret=1), note(0.2, string=1, fret=3)], 0),  # the string is still ringing
+        ([note(0.0, string=1, fret=1, duration=0.25), note(0.2, string=1, fret=3)], 2),  # a 50 ms overlap is forgiven
+        ([note(0.0, string=1, fret=1, duration=0.05), note(0.0, string=1, fret=3, duration=0.05)], 0),  # started together
+        ([note(0.0, string=None, fret=None)], 0),  # no position at all
+        ([], 0),
+    ],
+)
+def test_playable_notes(notes, playable):
+    assert score.count_playable(notes) == playable
+
+
+def test_a_capo_shows_as_one_offset_on_every_string():
+    reference = [note(i, 64 + i, string=1 + i % 3, fret=i) for i in range(6)]
+    capo = [dict(n, fret=n["fret"] + 2) for n in reference]
+    c = score.score_notes(reference, capo)
+    assert c.common_offset() == (2, 6, 6)
+    assert score._string_offsets(c) == "string 3: +2, string 2: +2, string 1: +2"
+
+
+def test_an_alternate_tuning_shows_as_an_offset_on_some_strings():
+    reference = [note(i, 64 + i, string=1 + i % 2, fret=5) for i in range(6)]
+    c = score.score_notes(reference, [dict(n, fret=5 if n["string"] == 1 else 3) for n in reference])
+    assert c.common_offset() == (0, 3, 6)  # a tie goes to 0, and the report says so
+    assert score._offset(c) == "0 (3 of 6, tied with -2)"
+    assert score._string_offsets(c) == "string 2: -2"
+
+
 def test_a_missed_note_costs_recall_not_precision():
     c = score.score_notes(REFERENCE, REFERENCE[:2])
     assert c.matched == 2
