@@ -339,6 +339,15 @@ python benchmark/calibrate_confidence.py --results-dir /tmp/results --held-out  
 
 The first report is `reports/2026-12-10-confidence.md`.
 
+## The ceiling of the string and fret step (#208)
+
+`tools/tab_ceiling.py` gives the assigner the reference's own notes, in standard and in the song's true tuning, to show how much of the string and fret
+error is its own. It needs no audio. First report: `reports/2026-12-26-tab-ceiling.md`.
+
+```bash
+python benchmark/tools/tab_ceiling.py --results-dir /tmp/results --out benchmark/reports/<date>-tab-ceiling.md
+```
+
 ## Check the references
 
 Run from the repo root, with the pipeline's Python 3.10 virtualenv active (setup in `pipeline/README.md`):

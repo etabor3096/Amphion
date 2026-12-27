@@ -26,7 +26,7 @@ def test_a_song_a_semitone_down_is_recovered_by_the_shift_and_by_its_tuning():
     flat = tuple(p - 1 for p in STANDARD)
     notes = part(flat, [(6, 1), (6, 3), (5, 1), (5, 3), (4, 1), (4, 3)] * 3)
     shift, tuning, counts = tab_ceiling.measure(notes, notes, "guitar")
-    assert shift == -1 and tuning == flat
+    assert shift == -1 and tuning == STANDARD[:3] + flat[3:]  # the three thin strings are never played
     assert counts["standard"].both_ok == counts["detected"].both_ok == 0
     assert counts["shifted"].both_ok == counts["true"].both_ok == counts["detected, true"].both_ok == len(notes)
 
