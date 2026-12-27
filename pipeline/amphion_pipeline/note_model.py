@@ -129,6 +129,12 @@ def _model(instrument: str) -> _Transcriber:
     return model.eval()
 
 
+def _device() -> str:
+    """An NVIDIA GPU if the pipeline uses one, else the CPU. Never an Apple GPU: it took 3 times as long as the CPU (111 s against 36 s
+    for Know Your Name's guitar), and guitar and bass running on it at the same time could hang."""
+    return "cuda" if pick_device() == "cuda" else "cpu"
+
+
 def _activations(model: _Transcriber, audio: np.ndarray, device: str) -> np.ndarray:
     """(3, frames, 88) for the whole part. It is read in 10-second pieces that overlap by half; each piece gives its middle."""
     half = SEGMENT // 2
@@ -191,7 +197,7 @@ def transcribe(audio: np.ndarray, instrument: str) -> list[dict]:
     `confidence` is the model's onset output at the note's start, 0.3 to 1: how sure it is that a note starts there. Its velocity
     output is not used: on the benchmark it is 0.7 to 0.8 for nearly every note, right or wrong.
     """
-    onset, offset, frame = _activations(_model(instrument), audio, pick_device())
+    onset, offset, frame = _activations(_model(instrument), audio, _device())
     low, high = PITCH_RANGE[instrument]
     found = []
     for pitch in range(low, high + 1):
