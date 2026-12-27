@@ -58,7 +58,7 @@ missing file and 1 for any other failure; on failure no output file is written (
 | `harmony.py` | madmom | chord segments (from the song without drums and vocals), key |
 | `tempo_tuning.py` | librosa | tempo (BPM), tuning offset (cents from A = 440 Hz) |
 | `tab_assign.py` | project code | a string and fret for every note (P1-05); weights in `tab_weights.py` |
-| `fast_kernels.py` | PyTorch, Numba, SciPy | faster versions of madmom's and librosa's slow loops, with the same results (see *Speed* below) |
+| `fast_kernels.py` | PyTorch, Numba, SciPy | faster versions of madmom's, librosa's and Basic Pitch's slow loops, with the same results (see *Speed* below) |
 | `run.py` | | runs the stages, builds and validates the document |
 
 ## The RC-20 format (fixed here, schema version 1)
@@ -242,11 +242,14 @@ Every table above is from before this change. Full before and after numbers: `..
 
 - **madmom had been running without its fast convolution.** It uses OpenCV if that is installed and otherwise falls back, without
   a warning, to SciPy on one core. We never installed OpenCV. `fast_kernels.py` does that convolution with PyTorch, so no library
-  was added. It also compiles madmom's recurrent layers, batches its spectrogram and shortens librosa's pYIN search.
+  was added. It also compiles madmom's recurrent layers and Basic Pitch's note search, batches madmom's spectrogram and shortens librosa's pYIN search.
 - **These patch library internals**, so `tests/test_fast_kernels.py` compares each with the original. Run it after changing a pin.
 - **Demucs uses a GPU when there is one** (`pick_device` in `separate.py`): NVIDIA, then Apple, then the CPU. Set
   `AMPHION_DEVICE=cpu` to get what Cloud Run does today. The Apple GPU's parts differ from the CPU's at about -85 dB, enough to add
   or drop a couple of borderline guitar notes in a song, so compare benchmark runs made on the same device.
+- **On a Mac, `demucs-mlx` runs the same Demucs model** about twice as fast as PyTorch's `mps` (`../benchmark/reports/2026-12-26-demucs-mlx.md`).
+  `requirements.txt` installs it only there, and its parts differ a little more from the CPU's (about -50 to -59 dB). Set `AMPHION_DEVICE=mps` for
+  PyTorch on the GPU.
 - **Tried on the Mac and not kept:** more than 4 CPU threads, several segments per batch (both slower) and half precision (slower,
   and the parts came out wrong).
 

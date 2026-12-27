@@ -37,7 +37,7 @@ def _model():
 def pick_device() -> str:
     """Where Demucs runs: `AMPHION_DEVICE` (cpu, cuda, mlx or mps) if it is set, else an NVIDIA or Apple GPU if there is one, else
     the CPU. Cloud Run as deployed has no GPU, so it uses the CPU. `mlx` and `mps` are both the Apple GPU: `mlx` runs the same
-    model through demucs-mlx, about 2.5 times faster than PyTorch's `mps`, and is used when that library is installed."""
+    model through demucs-mlx, about twice as fast as PyTorch's `mps`, and is used when that library is installed."""
     chosen = os.environ.get("AMPHION_DEVICE")
     if chosen:
         return chosen
