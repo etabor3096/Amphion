@@ -6,10 +6,10 @@ string and fret removed, and scores what it chooses. No audio, no model, and no 
 Three tunings are tried:
 
 * standard: what the pipeline assumes today.
-* shifted: the whole instrument moved by the song's most common fret offset (#202), as a capo or tuning down does.
+* shifted: the whole instrument moved by the song's most common fret offset (as in #202, here measured on perfect notes), as a capo or tuning down does.
 * true: each string's own tuning, read off the reference (pitch minus fret). It is the most a tuning fix could give.
 
-`--results-dir` holds the pipeline's own results. They are scored the same way in the standard and the true tuning, to show what
+`--results-dir` holds the pipeline's own results. They are scored the same way in all three tunings, to show what
 is left once real detected notes go in. The tuning is read from the answer sheet here, so none of this is a pipeline score.
 """
 from __future__ import annotations
@@ -64,6 +64,7 @@ def measure(reference: list[dict], detected: list[dict], instrument: str) -> tup
         "shifted": score.score_notes(reference, assign(reference, instrument, shift)),
         "true": score.score_notes(reference, assign(reference, instrument, tuning=tuning)),
         "detected": score.score_notes(reference, assign(detected, instrument)),
+        "detected, shifted": score.score_notes(reference, assign(detected, instrument, shift)),
         "detected, true": score.score_notes(reference, assign(detected, instrument, tuning=tuning)),
     }
 
@@ -94,8 +95,8 @@ def render(rows: list[list], source: str) -> str:
     lines += ["", "## Today's detected notes against the ceiling", "", "String and fret both right, and near position (#202): at most 4 frets from the reference, on any string.", ""]
     pair = lambda c: f"{score.pct(c.string_fret_accuracy)} / {score.pct(c.near_share)}"  # noqa: E731
     lines += score._table(
-        ["Song", "Part", "Detected, standard tuning (today)", "Detected, true tuning", "Perfect notes, standard", "Perfect notes, true tuning"],
-        [[song, part, *(pair(counts[r]) for r in ("detected", "detected, true", "standard", "true"))] for song, part, _, _, counts in rows],
+        ["Song", "Part", "Detected, standard tuning (today)", "Detected, shifted", "Detected, true tuning", "Perfect notes, standard", "Perfect notes, true tuning"],
+        [[song, part, *(pair(counts[r]) for r in ("detected", "detected, shifted", "detected, true", "standard", "true"))] for song, part, _, _, counts in rows],
         text_columns=2,
     )
     return "\n".join(lines) + "\n"
