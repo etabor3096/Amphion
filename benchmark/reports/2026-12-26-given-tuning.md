@@ -25,9 +25,11 @@ String / fret / both, of the matched notes:
 | Note F-measure, guitar / bass | 33.6% / 52.3% | 33.6% / 52.3% |
 
 - **Got worse:** the string alone on both guitars (85.9% to 79.8%, and 79.8% to 71.6%). Before, the string was often right with a wrong fret, so the note on the page
-  was still wrong.
+  was still wrong. Bleed The Freak's guitar also lost near positions (90.8% to 85.3%).
 - **Notes with no position** in Bleed The Freak fell from 52 to 29 on the guitar and from 72 to 0 on the bass.
+- The other 6 songs are in standard tuning, so their results are the ones without a tuning, not a second run.
 - **With no tuning given, all 8 result files are byte for byte the same** as without this change.
 - The two songs are held out (RC-10). Nothing was tuned on them: their tuning is an input, like the audio.
-- La Jolla's two runs differ by one detected guitar note and slightly in confidences, also in the bass, which the tuning cannot affect at that stage. That is the GPU, not
-  this change. Repeated without a tuning, La Jolla and Bleed The Freak matched the first run exactly.
+- La Jolla's two runs also differ a little in what was detected: 12 notes of 1,402 have another start or length, or are in one run only, and some confidences moved. The bass
+  notes moved too, before the tuning is used, so the tuning did not cause it. The likely cause is the GPU, with another job running at the time; that was not proven.
+  Repeated twice without a tuning, La Jolla and Bleed The Freak matched the first run exactly.

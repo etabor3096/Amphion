@@ -43,7 +43,7 @@ def test_instruments_left_out_are_standard():
 @pytest.mark.parametrize(
     "given",
     [{"guitar": [64, 59, 55, 50, 45]}, {"guitar": [64, 59, 55, 50, 45, 90]}, {"guitar": [64, 59, 55, 50, 45, 40.5]},
-     {"guitar": [64, 59, 55, 50, 45, True]}, {"guitar": None}, {"guitar": "EADGBE"}, {"banjo": [62, 59, 55, 50]}],
+     {"guitar": [64, 59, 55, 50, 45, True]}, {"guitar": None}, {"guitar": "EADGBE"}, {"bass": [38, 33, 28, 21]}, {"banjo": [62, 59, 55, 50]}],
 )
 def test_a_tuning_that_makes_no_sense_is_refused_before_any_work(given, monkeypatch):
     monkeypatch.setattr(run, "load_audio", lambda *_: pytest.fail("the audio was read"))
@@ -66,5 +66,19 @@ def test_the_command_line_passes_the_tuning_on(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "analyze", lambda *_, **options: given.update(options) or {})
     assert cli.main([str(song), "-o", str(tmp_path / "r.json"), "--guitar-tuning", "D2 A2 D3 G3 B3 E4"]) == 0
     assert given["open_strings"] == {"guitar": (64, 59, 55, 50, 45, 38)}
+
+
+@pytest.mark.parametrize("text, message", [("D2 nonsense", "not a list of note names: 'D2 nonsense'"), ("", "no strings given")])
+def test_the_command_line_says_what_is_wrong_with_a_tuning(text, message, capsys):
     with pytest.raises(SystemExit):
-        cli.main([str(song), "--guitar-tuning", "D2 nonsense"])
+        cli.main(["song.wav", "--guitar-tuning", text])
+    assert message in capsys.readouterr().err
+
+
+def test_the_bass_note_finder_hears_the_lowest_string_allowed():
+    import librosa
+
+    from amphion_pipeline import bass_notes
+    from amphion_pipeline.open_strings import LOWEST_PITCH
+
+    assert LOWEST_PITCH["bass"] == librosa.note_to_midi(bass_notes.LOWEST)
