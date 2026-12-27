@@ -364,6 +364,7 @@ error is its own. It needs no audio. First report: `reports/2026-12-26-tab-ceili
 ```bash
 python benchmark/tools/tab_ceiling.py --results-dir /tmp/results --out benchmark/reports/<date>-tab-ceiling.md
 ```
+
 ## What separation costs (#209)
 
 `tools/separation_loss.py` runs the guitar note stage on the separated guitar, on the song without drums and vocals, and on the full mix, and scores each.
