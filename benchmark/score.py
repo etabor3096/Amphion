@@ -14,6 +14,12 @@ What is scored (RC-10):
   mic recordings separately.
 * String and fret. Scored apart from note detection, over the notes that were matched: the share on the same string, the
   share on the same fret, and the share on both.
+* Playability (#202), which does not count a different but playable position as wrong:
+  - Playable: the share of ALL detected notes that a hand can reach together with the notes around them, on a string that
+    is not still ringing. It needs no reference.
+  - Near position: the share of matched notes placed within a hand span of the reference's fret, on any string.
+  - Fret offset: among matched notes on the right string, the most common fret difference from the reference, for the whole
+    song and for each string. An offset that is not 0 means the tab assumes the wrong tuning or misses a capo.
 * Chord accuracy. The share of beats whose chord matches the reference. The beats are the reference's own beat grid. A
   beat where the reference has no chord is not counted. A beat where the pipeline has no chord is wrong.
 
@@ -28,6 +34,8 @@ import argparse
 import datetime
 import json
 import sys
+from bisect import bisect_left, bisect_right
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -40,6 +48,9 @@ RC20_SCHEMA = HERE.parent / "pipeline" / "rc20.schema.json"
 
 ONSET_TOLERANCE = 0.05  # seconds. RC-10: "starts within 50 ms". Fixed; the Issue forbids changing it.
 PITCH_TOLERANCE_CENTS = 50.0  # pitches are whole MIDI numbers, 100 cents apart, so this means "same pitch"
+HAND_SPAN_FRETS = 5  # a hand covers this many neighboring frets, so two fretted notes in reach are at most 4 apart (#202)
+NEIGHBOR_SECONDS = 0.25  # notes that start this close to each other are played without moving the hand
+RINGING_TOLERANCE = 0.08  # seconds two notes may overlap on one string: detected note ends are not exact (as in tab_assign.py)
 INSTRUMENTS = ("guitar", "bass")
 INPUTS = ("upload", "mic")
 
@@ -68,10 +79,34 @@ class NoteCounts:
     string_ok: int = 0  # matched notes on the right string
     fret_ok: int = 0  # matched notes on the right fret
     both_ok: int = 0  # matched notes on the right string and fret
+    playable: int = 0  # detected notes in reach of their neighbors, on a free string
+    near_ok: int = 0  # matched notes within a hand span of the reference's fret
+    fret_offsets: Counter = field(default_factory=Counter)  # (string, detected fret - reference fret), right string only
 
     def add(self, other: "NoteCounts") -> None:
-        for name in ("reference", "detected", "matched", "string_ok", "fret_ok", "both_ok"):
+        for name in ("reference", "detected", "matched", "string_ok", "fret_ok", "both_ok", "playable", "near_ok"):
             setattr(self, name, getattr(self, name) + getattr(other, name))
+        self.fret_offsets.update(other.fret_offsets)
+
+    @property
+    def playable_share(self) -> float | None:
+        return _ratio(self.playable, self.detected)
+
+    @property
+    def near_share(self) -> float | None:
+        return _ratio(self.near_ok, self.matched)
+
+    def common_offset(self, string: int | None = None) -> tuple[int, int, int] | None:
+        """(fret difference, notes that have it, notes compared) for the most common one, or None with nothing to compare.
+        A tie goes to the difference closest to 0."""
+        seen: Counter = Counter()
+        for (on_string, offset), number in self.fret_offsets.items():
+            if string in (None, on_string):
+                seen[offset] += number
+        if not seen:
+            return None
+        offset = min(seen, key=lambda o: (-seen[o], abs(o), o))
+        return offset, seen[offset], sum(seen.values())
 
     @property
     def precision(self) -> float | None:
@@ -140,9 +175,33 @@ def _arrays(notes: list[dict]) -> tuple[np.ndarray, np.ndarray]:
     return intervals, hz
 
 
+def count_playable(notes: list[dict]) -> int:
+    """How many notes have a position a hand can reach with the notes around it, on a string that is not still ringing."""
+    placed = sorted((n for n in notes if n["string"] is not None), key=lambda n: n["startTime"])
+    starts = [n["startTime"] for n in placed]
+    longest = max((n["duration"] for n in placed), default=0.0)
+    playable = 0
+    for i, note in enumerate(placed):
+        start, end = note["startTime"], note["startTime"] + note["duration"]
+        near = placed[bisect_left(starts, start - NEIGHBOR_SECONDS) : bisect_right(starts, start + NEIGHBOR_SECONDS)]
+        in_reach = note["fret"] == 0 or all(abs(n["fret"] - note["fret"]) < HAND_SPAN_FRETS for n in near if n["fret"] > 0)
+        # Two notes on one string clash when either starts while the other still sounds, or when they start together.
+        clash = any(
+            j != i
+            and placed[j]["string"] == note["string"]
+            and (
+                abs(placed[j]["startTime"] - start) < 1e-6
+                or min(end, placed[j]["startTime"] + placed[j]["duration"]) - max(start, placed[j]["startTime"]) > RINGING_TOLERANCE
+            )
+            for j in range(bisect_left(starts, start - longest), bisect_right(starts, end))
+        )
+        playable += in_reach and not clash
+    return playable
+
+
 def score_notes(reference_notes: list[dict], detected_notes: list[dict]) -> NoteCounts:
     """Match detected notes to reference notes (pitch and onset only) and count the string and fret hits."""
-    counts = NoteCounts(reference=len(reference_notes), detected=len(detected_notes))
+    counts = NoteCounts(reference=len(reference_notes), detected=len(detected_notes), playable=count_playable(detected_notes))
     if not reference_notes or not detected_notes:
         return counts
     ref_intervals, ref_hz = _arrays(reference_notes)
@@ -163,6 +222,10 @@ def score_notes(reference_notes: list[dict], detected_notes: list[dict]) -> Note
         counts.string_ok += same_string
         counts.fret_ok += same_fret
         counts.both_ok += same_string and same_fret
+        if det["fret"] is not None and ref["fret"] is not None:
+            counts.near_ok += abs(det["fret"] - ref["fret"]) < HAND_SPAN_FRETS
+            if same_string:
+                counts.fret_offsets[ref["string"], det["fret"] - ref["fret"]] += 1
     return counts
 
 
@@ -283,6 +346,17 @@ def _table(header: list[str], rows: list[list[str]], text_columns: int = 3) -> l
     return lines
 
 
+def _offset(found: tuple[int, int, int] | None) -> str:
+    return "n/a" if found is None else f"{found[0]:+d} ({found[1]} of {found[2]})" if found[0] else f"0 ({found[1]} of {found[2]})"
+
+
+def _string_offsets(counts: NoteCounts) -> str:
+    """The strings whose most common fret difference is not 0, thickest first, as in `string 6: +1`."""
+    strings = sorted({string for string, _ in counts.fret_offsets}, reverse=True)
+    found = [(s, counts.common_offset(s)[0]) for s in strings]
+    return ", ".join(f"string {s}: {offset:+d}" for s, offset in found if offset) or ("none" if found else "n/a")
+
+
 def render_report(scores: list[SongScore], date: str, source: str, self_test: bool = False) -> str:
     note_totals, chord_totals = totals(scores)
     lines = [f"# Benchmark report {date}", ""]
@@ -315,6 +389,24 @@ def render_report(scores: list[SongScore], date: str, source: str, self_test: bo
         c = t.notes
         rows.append([f"**{t.label}** ({t.songs})", "", "", str(c.matched), pct(c.string_accuracy), pct(c.fret_accuracy), f"**{pct(c.string_fret_accuracy)}**"])
     lines += _table(["Song", "Input", "Part", "Matched notes", "String", "Fret", "String and fret"], rows)
+
+    lines += [
+        "",
+        "## Playability",
+        "",
+        f"Playable is the share of all detected notes at most {HAND_SPAN_FRETS - 1} frets from the notes that start up to {NEIGHBOR_SECONDS * 1000:.0f} ms away, on a string that is free. "
+        f"Near position is the share of matched notes at most {HAND_SPAN_FRETS - 1} frets from the reference, on any string. "
+        "Fret offset is the most common fret difference among matched notes on the right string: anything but 0 points to a capo or another tuning.",
+        "",
+    ]
+    rows = []
+    for s in scores:
+        for instrument, c in s.notes.items():
+            rows.append([s.title, s.input, instrument, pct(c.playable_share), pct(c.near_share), _offset(c.common_offset()), _string_offsets(c)])
+    for t in note_totals:
+        c = t.notes
+        rows.append([f"**{t.label}** ({t.songs})", "", "", f"**{pct(c.playable_share)}**", f"**{pct(c.near_share)}**", "", ""])
+    lines += _table(["Song", "Input", "Part", "Playable", "Near position", "Fret offset (notes)", "Strings with an offset"], rows)
 
     lines += ["", "## Chord accuracy", "", "The share of the reference's beats whose chord matches. A beat with no reference chord is not counted.", ""]
     rows = [[s.title, s.input, str(s.chords.beats), str(s.chords.correct), pct(s.chords.accuracy)] for s in scores]
