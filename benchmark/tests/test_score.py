@@ -252,7 +252,7 @@ def test_the_report_shows_every_metric_per_song_and_in_total():
         assert heading in report
     for column in ("Precision", "Recall", "F-measure", "String and fret", "Chord accuracy"):
         assert column in report
-    for section in report.split("\n## ")[1:]:
+    for section in report.split("\n## By tag")[0].split("\n## ")[1:]:
         for title in ("Know Your Name", "With Rob as My Witness", "Maple Syrup"):
             assert title in section
     assert "Total, guitar, all songs" in report and "Total, bass, mic recordings" in report and "Total, all songs" in report
