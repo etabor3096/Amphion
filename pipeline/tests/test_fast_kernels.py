@@ -74,6 +74,12 @@ def test_viterbi_finds_the_same_path_even_with_ties(seed):
     np.testing.assert_array_equal(logp, expected_logp)
 
 
+def test_opencv_is_never_used():
+    from madmom.ml.nn import layers
+
+    assert layers._convolve_opencv is None  # it crashes on the clip below, when it is installed
+
+
 @pytest.mark.parametrize("processor", NETWORKS)
 def test_very_short_audio_behaves_as_before(processor, monkeypatch):
     noise = np.random.default_rng(0).uniform(-0.5, 0.5, 22050).astype(np.float32)  # half a second

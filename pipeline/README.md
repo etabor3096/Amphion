@@ -243,6 +243,10 @@ Every table above is from before this change. Full before and after numbers: `..
 - **madmom had been running without its fast convolution.** It uses OpenCV if that is installed and otherwise falls back, without
   a warning, to SciPy on one core. We never installed OpenCV. `fast_kernels.py` does that convolution with PyTorch, so no library
   was added. It also compiles madmom's recurrent layers and Basic Pitch's note search, batches madmom's spectrogram and shortens librosa's pYIN search.
+  a warning, to SciPy on one core. We had never installed OpenCV. `fast_kernels.py` does that convolution with PyTorch, so no library
+  was added. It also compiles madmom's recurrent layers, batches its spectrogram and shortens librosa's pYIN search.
+- **OpenCV was tried too, and PyTorch is faster.** One 3:11 song, 4 alternating runs, median: chords 12.1 s with OpenCV 5.1.0 and 1.1 s with PyTorch,
+  key 3.6 s and 0.4 s, with the same chords and key. So OpenCV is not in `requirements.txt`, and having it installed changes nothing.
 - **These patch library internals**, so `tests/test_fast_kernels.py` compares each with the original. Run it after changing a pin.
 - **Demucs uses a GPU when there is one** (`pick_device` in `separate.py`): NVIDIA, then Apple, then the CPU. Set
   `AMPHION_DEVICE=cpu` to get what Cloud Run does today. The Apple GPU's parts differ from the CPU's at about -85 dB, enough to add
