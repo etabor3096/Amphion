@@ -42,3 +42,27 @@ def onset_env(C):
 
 def score(C_on, R_on):
     return (C_on * R_on).sum() / (np.linalg.norm(R_on) + 1e-9)
+
+
+ATTACK_HOP = 64  # 2.9 ms at SR
+ATTACK_FFT = 512
+
+
+def attack_env(path):
+    """How sharply the sound rises at each ATTACK_HOP frame, over all frequencies: a pluck or a drum hit is a peak.
+
+    Much finer in time than audio_cqt, whose windows for low notes are over 100 ms long, but it knows nothing of pitch.
+    """
+    y, _ = librosa.load(path, sr=SR, mono=True)
+    S = np.log1p(100 * np.abs(librosa.stft(y, n_fft=ATTACK_FFT, hop_length=ATTACK_HOP)))
+    rise = onset_env(S).mean(axis=0)
+    return rise - np.convolve(rise, np.ones(173) / 173, 'same')  # minus the half-second average
+
+
+def attack_shift(env, times, reach=0.08):
+    """The shift in seconds, within +-reach, that puts the note times on the attacks best."""
+    # a frame's window meets an attack half a window before the frame's centre does
+    frames = (np.asarray(times) - ATTACK_FFT / 2 / SR) * SR / ATTACK_HOP
+    steps = np.arange(-int(reach * SR / ATTACK_HOP), int(reach * SR / ATTACK_HOP) + 1)
+    grid = np.arange(len(env))
+    return float(steps[int(np.argmax([np.interp(frames + k, grid, env).mean() for k in steps]))] * ATTACK_HOP / SR)
