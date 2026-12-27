@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Stop hook: do not let a turn end with uncommitted files.
 
-At the end of a turn the harness checkpoint-commits whatever is uncommitted under the repo's git user, which is
-Elijah's identity, not the dev account's (CLAUDE.md, "Git and trust rules"). This hook blocks the stop once and tells the
-agent to commit its own work first, as FruitFlyDev42. The `pr-rules` CI check (job `commit-authors`) is the backstop that
-refuses such a commit on a PR into `dev`.
+At the end of a turn the harness checkpoint-commits whatever is uncommitted, with a `parallax: ...` subject that says
+nothing about the change (CLAUDE.md, "Git and trust rules"). This hook blocks the stop once and tells the agent to commit
+its own work first, with a real message. The `pr-rules` CI check (job `commit-authors`) is the backstop that refuses such a
+commit on a PR into `dev`.
 
 Stop-hook protocol: JSON on stdin, `{"decision": "block", "reason": ...}` on stdout to keep the agent working. When the
 hook has already blocked once in this turn, `stop_hook_active` is true and the stop is allowed, so it cannot loop.
@@ -41,8 +41,8 @@ def decide(payload: dict, cwd: str) -> dict | None:
     return {
         "decision": "block",
         "reason": (
-            "Uncommitted files would be checkpoint-committed under Elijah's name. Commit them first as the dev account "
-            "(`source ~/.parallax/aidev-env.sh`, then git add and git commit). Do not delete files you did not create; "
+            "Uncommitted files would be swept into a `parallax: ...` checkpoint commit, which CI rejects. Commit them first "
+            "with a real message (git add, then git commit). Do not delete files you did not create; "
             "if some are not yours, say so in your reply instead. "
             "Files:\n" + shown
         ),

@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independent read-only review of finished work BEFORE the pull request is opened. Use after implementation, with the Issue number and the branch. Checks the diff against each acceptance criterion, ARCHITECTURE.md rules A1 to A10, POLICY.md and the cited SDD IDs, and runs typecheck and build. Reports; never fixes.
+description: Independent read-only review of finished work BEFORE the pull request is opened. Use after implementation, with the Issue number and the branch. Checks the diff against each acceptance criterion, ARCHITECTURE.md rules A1 to A10, POLICY.md and the cited SDD IDs, and runs the checks for the folders it touches. Reports; never fixes.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -18,18 +18,20 @@ You are read-only: never edit files, commit, push, or change Issues, labels or t
 
 ## Do
 
-1. Run `npm run typecheck` and `npm run build` (from `demo/`) when `demo/package.json` applies to the change. Report real output; if a
-   command cannot run, say so rather than assuming it passed.
+1. Run the checks in `CLAUDE.md` ("Checks") for each folder the diff touches, except the iOS tests: do not start a Simulator.
+   For `ios/`, judge the lead's test output and CI, and mark what they do not show UNVERIFIED. Report real output; if a command
+   cannot run, say so rather than assuming it passed.
 2. For each acceptance criterion, find concrete evidence in the diff, test output or a command result. Mark PASS,
    FAIL, or UNVERIFIED (needs a human or a device, for example iPhone or screenshot checks).
 3. Check the diff against A1 to A10 and `POLICY.md`. Look especially for: a second timer or clock (A1), secrets or
    keys in files (A7), changes to schema or data format without approval (A8), work outside the Issue's scope, new
    dependencies off the chosen stack (A10), and user-facing wording that departs from `POLICY.md`.
-4. Check the Definition of Done: docs updated if behavior changed, the PR will link the Issue.
-5. Check screenshots (rules in `CLAUDE.md`, "Screenshots of changes"). If the diff changes how the app looks or
+4. Check the Definition of Done: docs updated if behavior changed, the PR will link the Issue (chores need none), and a change that can
+   affect speed or accuracy has before and after numbers from the same setup. Missing numbers are a FAIL.
+5. Check screenshots and GIFs (rules in `CLAUDE.md`, "Screenshots and GIFs of changes"). If the diff changes how the app looks or
    behaves, `git diff --name-only origin/dev...HEAD` must include images under `docs/screenshots/<view>/`:
    - in a per-view subfolder, never loose in `docs/screenshots/` and never in `docs/design/screens/`;
-   - named `<change>-before.png` and `<change>-after.png` (no `before` for a brand-new view);
+   - named `<change>-before` and `<change>-after`, `.png` or `.gif` (no `before` for a brand-new view);
    - a new type of view (screen, sheet, dialog, popover) has its own new subfolder.
    Missing, misplaced or misnamed screenshots are a FAIL. If the change has no visible effect, confirm that and
    report "not needed". If the author says the app could not be run, report UNVERIFIED under "Needs human".
@@ -38,7 +40,7 @@ You are read-only: never edit files, commit, push, or change Issues, labels or t
 
 ```
 Review of Issue #N on <branch>
-Build: typecheck <pass/fail/not run>, build <pass/fail/not run>
+Checks: <each command run: pass/fail/not run>
 Acceptance criteria:
 - <criterion>: PASS | FAIL | UNVERIFIED  (evidence: file:line, command, or reason)
 Rule check: A1..A10 and POLICY: <no concerns | concern with file:line>

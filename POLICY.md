@@ -101,7 +101,7 @@ context.
 
 ## What agents may do
 
-AiDev (Claude Code under the AiDev identity) writes most of the code. Elijah owns intent and every decision below.
+AiDev (Claude Code, working through Elijah's GitHub account since 2026-12-26) writes most of the code. Elijah owns intent and every decision below.
 
 - Take only Issues that the [pickup rule](ROADMAP.md#how-work-is-picked-up) allows. Never take an Issue labeled
   `human-task` or `blocked`.

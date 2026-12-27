@@ -61,12 +61,16 @@ class CommitAuthorTests(unittest.TestCase):
         lines = ["aaaaaaa1\tAiDev\t335737191+FruitFlyDev42@users.noreply.github.com\tdocs: x"]
         self.assertEqual(authors.find_blocked(lines), [])
 
-    def test_a_checkpoint_commit_is_blocked(self):
-        lines = ["bbbbbbb2\tSomeone\tsomeone@example.com\tparallax: checkpoint"]
-        self.assertEqual(authors.find_blocked(lines), ["bbbbbbb Someone: parallax: checkpoint"])
+    def test_elijahs_commits_pass(self):
+        self.assertEqual(authors.find_blocked(["aaaaaaa1\tElijahTabor\tsomeone@example.com\tdocs: x"]), [])
 
-    def test_a_changed_display_name_or_email_is_still_blocked(self):
-        for name, email in [("Elijah Tabor", "a@b.c"), ("elijah", "x+etabor3096@users.noreply.github.com"), ("", "")]:
+    def test_a_checkpoint_commit_is_blocked_for_every_author(self):
+        for name in ("ElijahTabor", "FruitFlyDev42"):
+            lines = [f"bbbbbbb2\t{name}\tsomeone@example.com\tparallax: checkpoint"]
+            self.assertEqual(authors.find_blocked(lines), [f"bbbbbbb {name}: parallax: checkpoint"])
+
+    def test_an_unknown_author_is_blocked(self):
+        for name, email in [("Someone", "a@b.c"), ("", "")]:
             self.assertTrue(authors.is_blocked(name, email), (name, email))
 
     def test_name_match_ignores_case(self):

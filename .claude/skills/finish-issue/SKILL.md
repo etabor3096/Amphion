@@ -1,44 +1,54 @@
 ---
 name: finish-issue
-description: Close out an implemented GitHub Issue. Runs the reviewer, opens the PR into dev with an evidence body, and moves the Project item to Agent Review. Use when the code for an Issue is done and committed on its branch.
-disable-model-invocation: true
+description: Close out an implemented GitHub Issue. Runs the reviewer, opens the PR into dev, waits for CI, merges, closes the Issue and updates the board. Use when the code for an Issue is done and committed on its branch.
 ---
 
 # Finish an Issue
 
-Use after the work for Issue `$ARGUMENTS` is implemented and committed on its own branch (from `dev`). This is the
-repeatable hand-off; the rules it enforces live in `CLAUDE.md`. Do not skip steps or reorder them.
+For Issue `$ARGUMENTS`, implemented and committed on its own branch from `dev`. Follow the steps in order. The rules are in
+`CLAUDE.md`; this is the procedure.
 
-1. **Review first.** Delegate to the `reviewer` agent with the Issue number and branch. Fix every FAIL it reports and
-   re-run it. Open the PR only on READY FOR PR. If it says ESCALATE, stop and ask Elijah; do not choose a side.
-2. **Last local checks.** `npm run typecheck` and `npm run build` pass from `demo/` (once `ios/`, `pipeline/` or `firebase/` have
-   commands in `CLAUDE.md`, run those too). For UI changes, take screenshots into `docs/screenshots/<view>/` as `CLAUDE.md` describes and commit them.
-3. **Push the branch** (never `staging` or `main`): `git push -u origin <branch>`.
-4. **Open the PR into dev**, always with an explicit base:
-   `gh pr create --base dev --label ai-generated --title "<type>: <summary> (#<n>)" --body-file <file>`
-   The body must have, in this order:
-   - `Reviewer verdict: READY FOR PR at <first 7 characters of the head commit>`, copied from the reviewer run on the
-     final commit. The `reviewer-verdict` check fails a code PR without it, or when a later commit was pushed after the
-     review (then run the reviewer again and update the line). Docs-only PRs are exempt.
-   - `Closes #<n>` and the Issue's plan key.
-   - **Acceptance criteria**: each criterion with PASS / UNVERIFIED and its evidence, copied from the reviewer report.
-   - **Checks run**: commands and results. Say plainly what was not run (for example an iPhone test).
-   - **Architecture and policy**: rules A1 to A10 / `POLICY.md` points checked, and any concern.
-   - **Needs Elijah**: anything only he can verify or decide.
-   - Screenshot(s) if the change is UI (the ones committed under `docs/screenshots/`).
-5. **Project status.** Move the item to **Agent Review** (`gh project item-edit`, Status field, option Agent Review
-   `244683b4`). After the PR merges into `dev`, move it to **Done in Dev** (`d635d035`). Never set Staging Candidate,
-   Released, or Human Review; the project hook blocks those.
-   **Then read it back** with `gh project item-list 1 --owner etabor3096 --format json` and confirm the item's
-   `status` is the new value. If the edit errored or the status did not change, do not retry with other commands
-   and do not report it as moved. Put it under **Needs Elijah** in the PR (and in the report), with the exact error.
-   The usual causes are a `gh` token without the `project` scope (`gh auth status` lists scopes; the fix is
-   `gh auth refresh -s project`, which Elijah runs) or an account without write access to the Project.
-6. **Merge** into `dev` only when CI is green (when a check exists), the reviewer said READY FOR PR, and no "Needs
-   Elijah" item is open. Otherwise leave the PR open and tell Elijah what is waiting on him. Merge as the dev account
-   with `gh pr merge <number> --repo etabor3096/Amphion --merge`.
-7. **Report** to Elijah: PR link, reviewer verdict, what was and was not verified, and the Project status as read
-   back in step 5 (not the status you meant to set).
+1. **Check.** Run the `CLAUDE.md` checks for each folder touched, and commit any screenshots. Done when all pass on a clean tree.
+2. **Review.** Give the `reviewer` agent the Issue number, the branch and your test output. Fix every FAIL, commit, and run it
+   again. Done on READY FOR PR for the current head commit. On ESCALATE, park the Issue and ask Elijah.
+3. **Open the PR.** `git push -u origin <branch>`, then
+   `gh pr create --base dev --label ai-generated --title "<type>: <summary> (#<n>)" --body-file <file>`, with this body:
+   - `Reviewer verdict: READY FOR PR at <first 7 characters of the head commit>` (not needed for a docs-only PR)
+   - `Closes #<n>` and the Issue's plan key
+   - **Acceptance criteria**: each one PASS or UNVERIFIED, with its evidence
+   - **Checks run**: commands and results, and what was not run
+   - **Decisions**: choices you made, and any rule A1 to A10 or `POLICY.md` concern
+   - **Needs Elijah**: only what he alone can verify or decide. Say for each item whether it blocks the merge
+   - **Before / after**: the benchmark table, for a change that can affect speed or accuracy
+   - Screenshots or GIFs, for a UI change
 
-Project IDs: project `PVT_kwHOCrib984Bl-YB` (number 1, owner `etabor3096`), Status field `PVTSSF_lAHOCrib984Bl-YBzhkpI84`.
-Get an item id with `gh project item-list 1 --owner etabor3096 --format json`.
+   Then set Status to Agent Review.
+4. **Wait for CI.** Call `watch_pull_request`, and do other work or end the turn. After any new commit, repeat step 2 and update
+   the verdict line. Done when every check is green.
+5. **Merge** with `gh pr merge <number> --repo etabor3096/Amphion --merge`, if the change is small (`CLAUDE.md`, "Who merges") and no
+   Needs Elijah item blocks it. For a large change, ask Elijah to review it, leave it open and go to step 7. An item blocks
+   when it is on the "Park and ask" list in `CLAUDE.md`. A check only he can do later (a real iPhone, listening by ear) does
+   not block: merge, and list it in the report.
+6. **Close out.** If every criterion passes, close the Issue with `gh issue close <n>`: PRs into `dev` don't close it. Closing
+   makes the board set Released by itself, so wait about 20 seconds, then set Done in Dev. If a criterion is still
+   unverified, leave the Issue open, set Done in Dev, and comment with what is left.
+7. **Report**: PR link, verdict, what was not verified, and the Status you read back.
+
+## Setting Status
+
+Get the item ID, set the value, then read it back:
+
+```sh
+gh project item-list 1 --owner etabor3096 --limit 400 --format json --jq '.items[]|select(.content.number==<n>)|{id,status}'
+gh project item-edit --project-id PVT_kwHOCrib984Bl-YB --id <item id> \
+  --field-id PVTSSF_lAHOCrib984Bl-YBzhkpI84 --single-select-option-id <option>
+```
+
+Options: Agent Review `244683b4`, Done in Dev `d635d035`. For another Status, use `gh project field-list 1 --owner etabor3096 --format json`. If the read-back shows
+the old value, report the exact error under Needs Elijah instead of saying it moved.
+
+## When something fails
+
+- **`reviewer-verdict` or `commit-authors` shows cancelled** after a body edit: `gh run rerun <id>` on that run.
+- **`reviewer-verdict` failed on an old commit:** a rerun reuses the old body. Rerun the newer run, from the body edit.
+- **A macOS job is cancelled with no log:** no runner was free. Rerun it.

@@ -1,11 +1,10 @@
-"""PR check: no commit in the pull request is authored under Elijah's identity, except merge commits.
+"""PR check: every non-merge commit is by a known author, and none is a harness checkpoint commit.
 
-The harness checkpoint-commits uncommitted files under the repo's git user at the end of a turn. Those commits must not
-reach `dev`: work is committed as the dev account (FruitFlyDev42) before a turn ends. Merge commits are allowed, because
-merging through Parallax is recorded under Elijah.
+Known authors are Elijah (work is done through his account since 2026-12-26) and the retired dev account (FruitFlyDev42).
+The harness commits leftover files at the end of a turn with a subject starting `parallax:`. Those must not reach `dev`:
+work is committed with a real message before a turn ends.
 
-The check is an allowlist (the dev account's names), not a list of Elijah's spellings and emails, so a changed display
-name or another email cannot get past it, and no personal email is written in this repo.
+Elijah is matched by git name, so no personal email is written in this repo.
 
 Usage: check_commit_authors.py <git-range>      (the workflow passes HEAD^1..HEAD^2 of the PR merge commit)
 Standard library only, so the workflow needs no install step.
@@ -13,11 +12,14 @@ Standard library only, so the workflow needs no install step.
 import subprocess
 import sys
 
-ALLOWED_NAMES = {"fruitflydev42", "aidev"}
+ALLOWED_NAMES = {"elijahtabor", "fruitflydev42", "aidev"}
 ALLOWED_EMAIL_PARTS = ("fruitflydev42",)
+CHECKPOINT_PREFIX = "parallax:"
 
 
-def is_blocked(name: str, email: str) -> bool:
+def is_blocked(name: str, email: str, subject: str = "") -> bool:
+    if subject.strip().lower().startswith(CHECKPOINT_PREFIX):
+        return True
     allowed = name.strip().lower() in ALLOWED_NAMES or any(p in email.lower() for p in ALLOWED_EMAIL_PARTS)
     return not allowed
 
@@ -30,7 +32,7 @@ def find_blocked(log_lines: list[str]) -> list[str]:
         if len(parts) < 4:
             continue
         sha, name, email, subject = parts[0], parts[1], parts[2], "\t".join(parts[3:])
-        if is_blocked(name, email):
+        if is_blocked(name, email, subject):
             blocked.append(f"{sha[:7]} {name}: {subject}")
     return blocked
 
@@ -45,11 +47,11 @@ def main(argv: list[str]) -> int:
     ).stdout.splitlines()
     blocked = find_blocked(log)
     if blocked:
-        print("These commits are not authored by the dev account (FruitFlyDev42), for example harness checkpoint commits under Elijah's name. Recommit the work as the dev account:")
+        print("These commits are harness checkpoints (`parallax: ...`) or have an unknown author. Recommit the work as ElijahTabor with a real message:")
         for line in blocked:
             print("  " + line)
         return 1
-    print(f"No non-merge commit in {argv[1]} is authored by anyone but the dev account ({len(log)} commits checked).")
+    print(f"Every non-merge commit in {argv[1]} has a known author and none is a checkpoint ({len(log)} commits checked).")
     return 0
 
 
