@@ -12,7 +12,9 @@ python benchmark/tools/separation_loss.py --audio-dir benchmark/audio/trimmed --
 **What separation costs.** On the one recording of a guitar alone (La Jolla), separating loses 4 points: 53.3% against 57.3% on the recording itself.
 For the other five songs together it is worth keeping: 30.5% separated, 29.0% without drums and vocals, 25.2% on the full mix. It helps the two cleaner
 uploads most (Maple Syrup, What You Know) and hurts Bleed The Freak (7.4% against 14.4%), where the distorted guitar is probably spread over several
-parts. No single input wins every song, and even a clean solo guitar stays under 60%, so **the note finder, not the separation, is the larger limit.**
+parts. On the three mic recordings together, separation scores lowest: 31.4%, against 34.6% without drums and vocals and 33.2% on the full mix. No single
+input wins every song, and even a solo guitar stays under 60%, which suggests **the note finder is a larger limit than the separation.** That rests on one
+solo recording, whose reference is not checked by ear yet.
 
 Six songs, four of them held out, so this says where the loss is; it does not choose a setting (RC-10).
 
