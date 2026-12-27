@@ -61,8 +61,8 @@ class _InlineExecutor:
 
 # Threads, not processes: the heavy work (PyTorch, ONNX Runtime, NumPy) runs outside the GIL, and the stages share
 # the audio in memory instead of copying it. Separation runs on the calling thread. Beats and details (2 stages) run
-# during it, then notes and chords (2 stages) after it, so 4 workers means nothing ever waits for a free one.
-_WORKERS = 4
+# during it, then notes, bass and chords (3 stages) after it, so 5 workers means nothing ever waits for a free one.
+_WORKERS = 5
 
 
 def analyze(
@@ -79,8 +79,8 @@ def analyze(
     Any failure in separation, note detection, beats or chords raises: a partial tab is never returned (RC-09).
 
     Stages that do not need each other run at the same time (`parallel=True`, the default). Beats and the key, tempo and
-    tuning only need the mixed audio, so they run while Demucs separates. Notes and chords both need the separated
-    parts and run side by side once separation is done. The result is identical to `parallel=False`. Each entry in
+    tuning only need the mixed audio, so they run while Demucs separates. Notes (the guitar), bass and chords need the
+    separated parts and run side by side once separation is done. The result is identical to `parallel=False`. Each entry in
     `timings` is that stage's own duration, so with `parallel=True` they add up to more than the real time taken;
     `timings["total"]` is the real time from loading to the finished tab.
     """
@@ -103,17 +103,15 @@ def analyze(
                 _detail("tuning", lambda: estimate_tuning_offset_cents(audio.mono, audio.sample_rate)),
             )
 
-    def notes_task(stems):
-        tabs: dict[str, list[dict]] = {}
+    def guitar_task(stems):
         with _stage("notes", timings):
-            for instrument in INSTRUMENTS:
-                if instrument not in stems:  # a bass recorded alone has no guitar part (separate.py)
-                    tabs[instrument] = []
-                elif instrument == "bass":  # pitch tracking, not Basic Pitch: see bass_notes.py
-                    tabs[instrument] = detect_bass_notes_from_file(stems[instrument])
-                else:
-                    tabs[instrument] = snap_part_to_onsets(detect_notes(stems[instrument], instrument), stems[instrument])
-        return tabs
+            if "guitar" not in stems:  # a bass recorded alone has no guitar part (separate.py)
+                return []
+            return snap_part_to_onsets(detect_notes(stems["guitar"], "guitar"), stems["guitar"])
+
+    def bass_task(stems):
+        with _stage("bass", timings):  # pitch tracking, not Basic Pitch: see bass_notes.py
+            return detect_bass_notes_from_file(stems["bass"])
 
     def chords_task(harmonic):
         with _stage("chords", timings):
@@ -126,13 +124,14 @@ def analyze(
             details_future = pool.submit(details_task)
             with _stage("separate", timings):
                 stems, harmonic = separate_parts(audio.stereo, audio.sample_rate, Path(work_dir))
-            notes_future = pool.submit(notes_task, stems)
+            guitar_future = pool.submit(guitar_task, stems)
+            bass_future = pool.submit(bass_task, stems)
             chords_future = pool.submit(chords_task, harmonic)
             # result() re-raises a stage's error here, so a failed stage means no document (RC-09).
             beats, downbeats, beats_per_bar = beats_future.result()
             key, bpm, tuning = details_future.result()
             chords = chords_future.result()
-            tabs = notes_future.result()
+            tabs = {"guitar": guitar_future.result(), "bass": bass_future.result()}
 
     with _stage("tab", timings):
         for instrument in INSTRUMENTS:
