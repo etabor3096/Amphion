@@ -318,3 +318,30 @@ def test_self_test_and_results_dir_are_exclusive(results):
         score.main(["--self-test", "--results-dir", str(results)])
     with pytest.raises(SystemExit):
         score.main([])
+
+
+def test_tag_totals_add_up_to_the_all_song_total():
+    def one(name, tags, *counts):
+        return score.SongScore(name, name, "mic", {"guitar": score.NoteCounts(*counts)}, tags=tags)
+
+    scores = [one("a", {"tone": "clean"}, 10, 10, 5), one("b", {"tone": "distorted"}, 20, 20, 1), one("c", {"tone": "clean"}, 5, 5, 5), one("d", {}, 1, 1, 0)]
+    found = score.tag_totals(scores, "tone", ("clean", "crunch", "distorted"))
+    assert [(value, instrument, t.songs, t.notes.matched) for value, instrument, t in found] == [
+        ("clean", "guitar", 2, 10), ("distorted", "guitar", 1, 1), ("not tagged", "guitar", 1, 0),
+    ]
+    everything = score.totals(scores)[0][0].notes
+    assert sum(t.notes.reference for _, _, t in found) == everything.reference
+    assert "### Tone" in score.render_report(scores, "2026-01-01", "x")
+
+
+def test_every_benchmark_song_is_tagged_and_the_split_matches_the_tuning_songs():
+    import json
+
+    import calibrate_confidence
+
+    songs = json.loads((score.HERE / "manifest.json").read_text())["songs"]
+    for song in songs:
+        assert {"guitarType", "mix", "split"} <= set(song), song["id"]
+        assert ("tone" in song) == (song["guitarType"] != "none"), song["id"]
+        assert (song["guitarType"] != "none") == ("guitar" in song["instruments"]), song["id"]
+    assert {s["id"] for s in songs if s["split"] == "tuning"} == set(calibrate_confidence.TUNING_SONGS)

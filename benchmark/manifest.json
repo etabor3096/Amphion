@@ -1,5 +1,5 @@
 {
-  "manifestVersion": 1,
+  "manifestVersion": 2,
   "songs": [
     {
       "id": "know-your-name",
@@ -9,6 +9,10 @@
         "guitar",
         "bass"
       ],
+      "guitarType": "electric",
+      "tone": "clean",
+      "mix": "band",
+      "split": "tuning",
       "audioFile": "know-your-name.m4a",
       "audioSha256": "8c581bb2261d8d05bf0fbe810de25f3aca3b3929c7fedd2fdd1f1565d219aebb",
       "duration": 179.904,
@@ -28,6 +32,9 @@
       "instruments": [
         "bass"
       ],
+      "guitarType": "none",
+      "mix": "solo",
+      "split": "tuning",
       "audioFile": "with-rob-as-my-witness.m4a",
       "audioSha256": "23a8d29f9fdd02041f7b877fc03ae7e03ad9ee13555d00c7364442f4f30b2d86",
       "duration": 179.904,
@@ -48,6 +55,10 @@
         "guitar",
         "bass"
       ],
+      "guitarType": "electric",
+      "tone": "crunch",
+      "mix": "band",
+      "split": "tuning",
       "audioFile": "maple-syrup.mp3",
       "audioSha256": "55936f38f3bbfc04287c83927f087873ce1826ed21aa22cfd3bfcf987d8f7eca",
       "duration": 179.906,
@@ -67,6 +78,9 @@
       "instruments": [
         "bass"
       ],
+      "guitarType": "none",
+      "mix": "solo",
+      "split": "held-out",
       "audioFile": "earth-angel.m4a",
       "audioSha256": "f2b51f8d0a30ecbf4066fe1e92a683bb1100465bc4cf32c2007f6bdb3ef1bea5",
       "duration": 170.261,
@@ -87,6 +101,10 @@
         "guitar",
         "bass"
       ],
+      "guitarType": "electric",
+      "tone": "clean",
+      "mix": "band",
+      "split": "held-out",
       "audioFile": "my-girl.m4a",
       "audioSha256": "93d0e0c7e482ff7b7bd74b5266d9a9343cdf5b044d1ac383462a9c13696acc02",
       "duration": 165.653,
@@ -106,6 +124,10 @@
       "instruments": [
         "guitar"
       ],
+      "guitarType": "acoustic",
+      "tone": "clean",
+      "mix": "solo",
+      "split": "held-out",
       "audioFile": "la-jolla.m4a",
       "audioSha256": "1ed4e2976fb91b975f3d40f70cef894ade4ef5bda5ba3afbbdca1b844b2a25d2",
       "duration": 209.621,
@@ -126,6 +148,10 @@
         "guitar",
         "bass"
       ],
+      "guitarType": "electric",
+      "tone": "distorted",
+      "mix": "band",
+      "split": "held-out",
       "audioFile": "bleed-the-freak.mp3",
       "audioSha256": "87242667545921b4f7a71a37a0a9eb1f523af2843ea52fcab5ff93611b49ef0a",
       "duration": 242.765,
@@ -146,6 +172,10 @@
         "guitar",
         "bass"
       ],
+      "guitarType": "electric",
+      "tone": "clean",
+      "mix": "band",
+      "split": "held-out",
       "audioFile": "what-you-know.mp3",
       "audioSha256": "c39c239ac5d25497aa7d9ff3020b3b08454a1f82f060b3cf320d0063b5f86c9e",
       "duration": 191.412,

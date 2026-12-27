@@ -13,7 +13,7 @@ Does not belong here: the benchmark audio. It may be copyrighted, so it lives in
 
 | File | Holds |
 | --- | --- |
-| `manifest.json` | One entry per song: title, input type (`upload` or `mic`), instruments, the private audio file name and its SHA-256, duration, where the file was cut from, the reference path, and `referenceStatus` |
+| `manifest.json` | One entry per song: title, input type (`upload` or `mic`), instruments, tags (below), the private audio file name and its SHA-256, duration, where the file was cut from, the reference path, and `referenceStatus` |
 | `manifest.schema.json` | The JSON Schema for the manifest. It caps `duration` at 245 s (RC-07) |
 | `references/<id>.json` | The reference tab for one song, in the RC-20 format (`pipeline/rc20.schema.json`) |
 | `check_references.py` | The schema check (below) |
@@ -97,6 +97,13 @@ The tab text can carry `tuning` and `capo` lines for a song that is not in stand
 `tools/make_reference/grid_from_timing.py` puts the beat grid on the tab's fitted bars (a bar split into
 `--beats-per-bar` parts), for a song where no beat tracker is used. Earth Angel's tab text and timing are kept with the
 audio, like the other tabs.
+
+### Tags (#203)
+
+Each manifest entry can carry `guitarType` (`acoustic`, `electric`, `none`), `tone` (`clean`, `crunch`, `distorted`), `mix` (`solo`: one
+instrument is all or nearly all of the recording, or `band`) and `split` (`tuning` or `held-out`). `score.py` totals by each one.
+**The guitar types and tones are drafts, not yet confirmed by ear.** Bleed The Freak has an acoustic guitar as well as the
+distorted lead, and is tagged by its lead.
 
 ### Key, tempo, time and tuning (given by Elijah, 2026-11-20)
 
@@ -216,6 +223,8 @@ one is missing, is not valid RC-20, or was made from a different audio file than
 | Near position (#202) | Over the matched notes: share at most 4 frets from the reference's fret, on any string. A different but reachable position counts |
 | Fret offset (#202) | Matched notes on the right string: the most common fret difference, for the song and for each string. The same offset on every string points to a capo or a song tuned down; different offsets on some strings point to an alternate tuning |
 | Chord accuracy | The share of the reference's beats (its `beats` list) where the pipeline's chord is the reference's chord. A beat with no reference chord is not counted. A beat where the pipeline has no chord is wrong. A# and Bb are the same chord; C and Cm are not |
+
+The report also totals the note scores by each of the manifest's tags.
 
 A part the song has but the pipeline did not find (`null`) scores zero, it is not skipped. Totals add up the counts of
 every song in the group, then divide. The 50 ms window is a constant in `score.py` and the RISK-01 bars are not in it:
