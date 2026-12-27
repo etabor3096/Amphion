@@ -56,6 +56,14 @@ NEIGHBOR_SECONDS = 0.25  # notes that start this close to each other are played 
 RINGING_TOLERANCE = 0.08  # seconds two notes may overlap on one string: detected note ends are not exact (as in tab_assign.py)
 INSTRUMENTS = ("guitar", "bass")
 INPUTS = ("upload", "mic")
+# The manifest's tags to total by (#203): (manifest field, heading, the values in report order).
+TAGS = (
+    ("guitarType", "Guitar", ("acoustic", "electric", "none")),
+    ("tone", "Tone", ("clean", "crunch", "distorted")),
+    ("mix", "Mix", ("solo", "band")),
+    ("input", "Input", INPUTS),
+    ("split", "Tuning or held-out", ("tuning", "held-out")),
+)
 
 # Enharmonic spellings the schema allows (^[A-G][#b]?m?$), written as a pitch class so A# and Bb compare equal.
 _PITCH_CLASS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
@@ -169,6 +177,7 @@ class SongScore:
     input: str  # "upload" or "mic"
     notes: dict[str, NoteCounts] = field(default_factory=dict)  # only the parts the song has
     chords: ChordCounts = field(default_factory=ChordCounts)
+    tags: dict[str, str] = field(default_factory=dict)  # the manifest's value for each field in TAGS
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -294,7 +303,8 @@ def score_chords(reference: dict, detected: dict) -> ChordCounts:
 
 def score_song(song: dict, reference: dict, detected: dict) -> SongScore:
     """Score one manifest entry. `song` is its manifest entry, the other two are RC-20 documents."""
-    score = SongScore(id=song["id"], title=song["title"], input=song["input"])
+    tags = {name: song[name] for name, _, _ in TAGS if name in song}
+    score = SongScore(id=song["id"], title=song["title"], input=song["input"], tags=tags)
     for instrument in song["instruments"]:
         ref_part, det_part = reference.get(instrument), detected.get(instrument)
         score.notes[instrument] = score_notes(
@@ -343,6 +353,22 @@ def totals(scores: list[SongScore]) -> tuple[list[Total], list[Total]]:
         where = "all songs" if input_type is None else ("uploads" if input_type == "upload" else "mic recordings")
         chord_totals.append(Total(f"Total, {where}", chords=pooled_chords, songs=len(group)))
     return note_totals, chord_totals
+
+
+def tag_totals(scores: list[SongScore], tag: str, values: tuple[str, ...]) -> list[tuple[str, str, Total]]:
+    """(tag value, instrument, pooled counts) for each value that has songs. Songs without the tag are pooled as "not tagged",
+    so the rows of one instrument always add up to its all-song total."""
+    found = []
+    for value in (*values, None):
+        tagged = [s for s in scores if s.tags.get(tag) == value]
+        for instrument in INSTRUMENTS:
+            group = [s for s in tagged if instrument in s.notes]
+            if group:
+                pooled = NoteCounts()
+                for s in group:
+                    pooled.add(s.notes[instrument])
+                found.append((value or "not tagged", instrument, Total(value or "not tagged", notes=pooled, songs=len(group))))
+    return found
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -434,6 +460,18 @@ def render_report(scores: list[SongScore], date: str, source: str, self_test: bo
     for t in chord_totals:
         rows.append([f"**{t.label}** ({t.songs})", "", str(t.chords.beats), str(t.chords.correct), f"**{pct(t.chords.accuracy)}**"])
     lines += _table(["Song", "Input", "Beats counted", "Correct", "Chord accuracy"], rows, text_columns=2)
+
+    lines += ["", "## By tag", "", "The same counts, pooled by the tags in `manifest.json`. Many groups hold one song, so read them as that song.", ""]
+    for tag, heading, values in TAGS:
+        rows = [
+            [value, instrument, str(t.songs), str(t.notes.reference), pct(t.notes.precision), pct(t.notes.recall), f"**{pct(t.notes.f_measure)}**",
+             pct(t.notes.string_fret_accuracy), pct(t.notes.playable_share), pct(t.notes.near_share)]
+            for value, instrument, t in tag_totals(scores, tag, values)
+        ]
+        lines += [f"### {heading}", ""]
+        lines += _table([heading, "Part", "Songs", "Reference notes", "Precision", "Recall", "F-measure", "String and fret", "Playable", "Near position"], rows, text_columns=2)
+        lines += [""]
+    lines.pop()
     return "\n".join(lines) + "\n"
 
 
