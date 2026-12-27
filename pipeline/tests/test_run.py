@@ -53,9 +53,9 @@ def test_the_temp_folder_is_used_then_gone_after_success(clip_path, tmp_path, mo
     seen = []
     real = run.detect_notes
 
-    def spy(stem_path, instrument):
+    def spy(stem_path, instrument, lowest_pitch):
         seen.append(sorted(p.name for p in Path(tmp_path).glob("amphion-*/*")))  # the parts exist here, under tmp_path
-        return real(stem_path, instrument)
+        return real(stem_path, instrument, lowest_pitch)
 
     monkeypatch.setattr(run, "detect_notes", spy)
     analyze(clip_path, tmp_root=tmp_path)
@@ -66,7 +66,7 @@ def test_the_temp_folder_is_used_then_gone_after_success(clip_path, tmp_path, mo
 def test_the_temp_folder_is_gone_after_an_exception(clip_path, tmp_path, monkeypatch):
     from amphion_pipeline import run
 
-    def boom(stem_path, instrument):
+    def boom(stem_path, instrument, lowest_pitch):
         assert list(Path(tmp_path).glob("amphion-*/guitar.wav")), "parts should exist while the stage runs"
         raise RuntimeError("note detection failed")
 
