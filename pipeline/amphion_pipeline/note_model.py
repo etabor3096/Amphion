@@ -33,6 +33,7 @@ HOP = 160  # 100 frames a second
 FFT = 2048
 FRAMES_PER_SECOND = SAMPLE_RATE // HOP
 SEGMENT = 10 * SAMPLE_RATE  # the length the model was trained on
+CONTEXT = 8  # frames: eight 3-wide convolutions, one frame each side per convolution
 LOWEST_PITCH = 21  # the first of the 88 outputs is A0
 ONSET_THRESHOLD = OFFSET_THRESHOLD = 0.3  # the authors' defaults, not tuned on the benchmark
 FRAME_THRESHOLD = 0.1
@@ -65,11 +66,14 @@ class _AcousticModel(nn.Module):
         self.gru = nn.GRU(768, 256, num_layers=2, batch_first=True, bidirectional=True)
         self.fc = nn.Linear(512, 88)
 
-    def forward(self, x):
+    def features(self, x):
+        """The convolutions, most of the work. Each frame depends only on the CONTEXT frames either side of it."""
         x = self.conv_block4(self.conv_block3(self.conv_block2(self.conv_block1(x))))
         x = self.fc5(x.transpose(1, 2).flatten(2))
-        x = F.relu(self.bn5(x.transpose(1, 2)).transpose(1, 2))
-        return torch.sigmoid(self.fc(self.gru(x)[0]))
+        return F.relu(self.bn5(x.transpose(1, 2)).transpose(1, 2))
+
+    def forward(self, features):
+        return torch.sigmoid(self.fc(self.gru(features)[0]))
 
 
 class _Transcriber(nn.Module):
@@ -89,16 +93,26 @@ class _Transcriber(nn.Module):
         self.frame_gru = nn.GRU(88 * 3, 256, batch_first=True, bidirectional=True)
         self.frame_fc = nn.Linear(512, 88)
 
-    def forward(self, audio):
-        """(batch, samples) to (batch, 3, frames, 88): onset, offset and frame. Velocity only feeds the onsets."""
-        spectrum = torch.stft(audio, FFT, HOP, window=self.window, center=True, pad_mode="reflect", return_complex=True)
+    def spectrogram(self, audio):
+        """(samples,) to (1, 1, frames, 229)."""
+        spectrum = torch.stft(audio[None], FFT, HOP, window=self.window, center=True, pad_mode="reflect", return_complex=True)
         x = (spectrum.real**2 + spectrum.imag**2).transpose(1, 2) @ self.mel
         x = 10.0 * torch.log10(x.clamp(min=1e-10))
-        x = self.bn0(x[:, None].transpose(1, 3)).transpose(1, 3)
-        frame, onset, offset, velocity = (m(x) for m in (self.frame_model, self.reg_onset_model, self.reg_offset_model, self.velocity_model))
+        return self.bn0(x[:, None].transpose(1, 3)).transpose(1, 3)
+
+    def features(self, x):
+        """Spectrogram frames to (4, frames, 768): one set for each of the four acoustic models."""
+        x = x.contiguous(memory_format=torch.channels_last)
+        return torch.cat([m.features(x) for m in (self.frame_model, self.reg_onset_model, self.reg_offset_model, self.velocity_model)])
+
+    def forward(self, features):
+        """(4, frames, 768) to (3, frames, 88): onset, offset and frame. Velocity only feeds the onsets."""
+        frame, onset, offset, velocity = (
+            m(x[None]) for m, x in zip((self.frame_model, self.reg_onset_model, self.reg_offset_model, self.velocity_model), features)
+        )
         onset = torch.sigmoid(self.reg_onset_fc(self.reg_onset_gru(torch.cat((onset, onset**0.5 * velocity), dim=2))[0]))
         frame = torch.sigmoid(self.frame_fc(self.frame_gru(torch.cat((frame, onset, offset), dim=2))[0]))
-        return torch.stack((onset, offset, frame), dim=1)
+        return torch.cat((onset, offset, frame))
 
 
 def weights_path(instrument: str) -> str:
@@ -126,7 +140,7 @@ def _model(instrument: str) -> _Transcriber:
     weights = {name: value for name, value in weights.items() if not name.startswith(("spectrogram_extractor.", "logmel_extractor."))}
     model = _Transcriber()
     model.load_state_dict({**weights, "mel": mel, "window": model.window})
-    return model.eval()
+    return model.eval().to(memory_format=torch.channels_last)  # the faster layout for the convolutions
 
 
 def _device() -> str:
@@ -136,19 +150,30 @@ def _device() -> str:
 
 
 def _activations(model: _Transcriber, audio: np.ndarray, device: str) -> np.ndarray:
-    """(3, frames, 88) for the whole part. It is read in 10-second pieces that overlap by half; each piece gives its middle."""
+    """(3, frames, 88) for the whole part. It is read in 10-second pieces that overlap by half; each piece gives its middle.
+    Two pieces share each half, so its convolutions are computed once and used in both."""
     half = SEGMENT // 2
     pieces = max(1, 2 * int(np.ceil(len(audio) / SEGMENT)) - 1)
     padded = np.zeros((pieces + 1) * half, dtype=np.float32)
     padded[: len(audio)] = audio
-    quarter = SEGMENT // HOP // 4
-    out = []
+    frames = half // HOP
+    quarter = frames // 2
     model.to(device)
     with torch.inference_mode():
+        spectrogram = model.spectrogram(torch.from_numpy(padded).to(device))
+
+        def half_features(i: int) -> torch.Tensor:
+            start = i * frames
+            first = max(0, start - CONTEXT)
+            return model.features(spectrogram[:, :, first : start + frames + CONTEXT])[:, start - first :][:, :frames]
+
+        out = []
+        left = half_features(0)
         for i in range(pieces):
-            piece = torch.from_numpy(padded[i * half : i * half + SEGMENT])[None].to(device)
-            found = model(piece)[0].cpu().numpy()[:, :-1]  # the last frame is the next piece's first
+            right = half_features(i + 1)
+            found = model(torch.cat((left, right), dim=1)).cpu().numpy()
             out.append(found[:, 0 if i == 0 else quarter : 4 * quarter if i == pieces - 1 else 3 * quarter])
+            left = right
     return np.concatenate(out, axis=1)
 
 
