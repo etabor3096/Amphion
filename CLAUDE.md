@@ -40,9 +40,16 @@ Done means every acceptance criterion has concrete evidence and the PR is merged
 - **Small** (a fix, chore, docs, config, tooling, tests, or a contained change to one behavior): open the PR and merge it into `dev`
   yourself once CI is green.
 - **Large** (a new feature or screen, a swapped model or library, a change across several components, or a change to what the
-  pipeline outputs): open the PR, ask Elijah to review it, and leave it open. Keep working on something that doesn't depend on it.
+  pipeline outputs): open the PR, ask Elijah in chat to review it, and leave it open. Keep working on something that doesn't depend on it.
 - **Loosening a guardrail** (hooks, CI checks, the limits in this file) is large, unless Elijah asked for that change in chat.
 - Unsure which: treat it as large.
+
+### What a PR says
+
+- The PR describes the change: what was done and why, before and after numbers, checks, and what was not verified.
+- Never address Elijah in a PR title, body or comment: no "Elijah: this is waiting for your review" and no list of what he needs to do.
+  Review requests, questions and status go in chat. A question that blocks an Issue goes on the Issue (see park, above).
+- When Elijah approves a PR in chat, make any edits he asked for, then merge it.
 
 ## Taking work
 
