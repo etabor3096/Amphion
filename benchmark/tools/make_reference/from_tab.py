@@ -15,6 +15,8 @@ The config names the song, its tab text files (in --tabs-dir, format in tabtext.
     band          [lo, hi] MIDI pitches of the audio to compare (default [28, 90])
     local_range   seconds each bar may move from the global fit (default 0.15)
     refine_peaks  how many of the best coarse offsets to refine (default 1); use 4 or so for a riff that repeats every beat or two
+    attack_bars   optional: last step, move each bar by up to 80 ms so the notes of the bars around it (this many on each
+                  side, all parts) start on the audio's attacks. For a song whose fit is right to the beat but tens of ms off
     anchors       optional {bar: seconds} to pin bars by hand; bars up to the last anchor are placed between them
 
 It fits a start offset and tempo scale for the whole song to the audio's note onsets, then lets each bar move a little
@@ -161,6 +163,19 @@ def main():
         ys.append(goff + gsc * beat2nom(b0) + shift)
     xs = np.array(xs)
     ys = np.array(ys)
+    if cfg.get('attack_bars'):
+        reach = int(cfg['attack_bars'])
+        env = align.attack_env(str(Path(args.audio_dir) / song['audioFile']))
+        starts = np.array(sorted({n['start'] for _, notes in parts.values() for n in notes}))
+        times = np.interp(starts, xs, ys)
+        fine = []
+        for i in range(len(xs)):
+            lo_b, hi_b = xs[max(0, i - reach)], xs[min(len(xs) - 1, i + reach + 1)]
+            near = times[(starts >= lo_b) & (starts < hi_b) & (times < dur)]
+            fine.append(align.attack_shift(env, near) if len(near) >= 8 else 0.0)
+        fine = [float(np.median(fine[max(0, i - 2):i + 3])) for i in range(len(fine))]  # one bar cannot jump alone
+        ys = ys + np.array(fine)
+        print('attack shifts (ms)', ' '.join(f'{bn}:{1000 * f:+.0f}' for (bn, *_), f in zip(bars_ref, fine)))
     anchors = {int(k): float(v) for k, v in cfg.get('anchors', {}).items()}
     if anchors:
         abars = sorted(anchors)
