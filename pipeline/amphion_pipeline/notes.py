@@ -10,12 +10,15 @@ from basic_pitch.inference import predict
 FREQUENCY_RANGE_HZ = {"guitar": (75.0, 1400.0), "bass": (35.0, 450.0)}
 
 
-def detect_notes(stem_path: Path, instrument: str) -> list[dict]:
+def detect_notes(stem_path: Path, instrument: str, lowest_pitch: int | None = None) -> list[dict]:
     """Return the detected notes in time order. string and fret are null until the tab-assignment step (P1-05).
 
+    `lowest_pitch` is the lowest open string (MIDI). When it is below the instrument's usual range, the range starts there.
     `confidence` is Basic Pitch's note amplitude, 0 to 1. Calibrating what counts as low is P6-01 (OQ-01).
     """
     low, high = FREQUENCY_RANGE_HZ[instrument]
+    if lowest_pitch is not None:
+        low = min(low, 440.0 * 2.0 ** ((lowest_pitch - 69) / 12.0))
     _, _, events = predict(
         str(stem_path),
         build_icassp_2022_model_path(FilenameSuffix.onnx),  # the same backend on macOS and Linux

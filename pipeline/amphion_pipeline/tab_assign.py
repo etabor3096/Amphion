@@ -37,11 +37,12 @@ def tuning_shift_semitones(tuning_offset_cents: float | None) -> int:
     return int(math.floor(tuning_offset_cents / 100.0 + 0.5))
 
 
-def positions_for(pitch: int, instrument: str, shift: int = 0) -> list[tuple[int, int]]:
-    """Every legal (string, fret) for a MIDI pitch, lowest fret first."""
+def positions_for(pitch: int, instrument: str, shift: int = 0, open_pitches: tuple[int, ...] | None = None) -> list[tuple[int, int]]:
+    """Every legal (string, fret) for a MIDI pitch, lowest fret first. `open_pitches` is the tuning, string 1 first (default:
+    standard)."""
     options = [
         (string, pitch - (open_pitch + shift))
-        for string, open_pitch in enumerate(OPEN_STRING_PITCHES[instrument], start=1)
+        for string, open_pitch in enumerate(open_pitches or OPEN_STRING_PITCHES[instrument], start=1)
     ]
     return sorted(((s, f) for s, f in options if 0 <= f <= MAX_FRET), key=lambda sf: (sf[1], sf[0]))
 
@@ -53,15 +54,17 @@ class _Column:
     options: list[list[tuple[int, int]]]  # legal positions for each note
 
 
-def _group_columns(notes: list[dict], instrument: str, shift: int, weights: TabWeights) -> list[_Column]:
+def _group_columns(
+    notes: list[dict], instrument: str, shift: int, weights: TabWeights, open_pitches: tuple[int, ...] | None
+) -> list[_Column]:
     order = sorted(range(len(notes)), key=lambda i: (notes[i]["startTime"], notes[i]["pitch"]))
     columns: list[_Column] = []
     for i in order:
         if columns and notes[i]["startTime"] - columns[-1].start <= weights.column_window:
             columns[-1].indexes.append(i)
-            columns[-1].options.append(positions_for(notes[i]["pitch"], instrument, shift))
+            columns[-1].options.append(positions_for(notes[i]["pitch"], instrument, shift, open_pitches))
         else:
-            columns.append(_Column(notes[i]["startTime"], [i], [positions_for(notes[i]["pitch"], instrument, shift)]))
+            columns.append(_Column(notes[i]["startTime"], [i], [positions_for(notes[i]["pitch"], instrument, shift, open_pitches)]))
     return columns
 
 
@@ -130,17 +133,19 @@ def assign_strings_and_frets(
     instrument: str,
     tuning_offset_cents: float | None = 0.0,
     weights: TabWeights | None = None,
+    open_pitches: tuple[int, ...] | None = None,
 ) -> list[dict]:
     """Return copies of `notes` (same order) with `string` and `fret` filled in. Nothing is added or removed.
 
     `notes` need `startTime`, `duration` and `pitch`. A note keeps null string and fret only when no legal position exists.
-    `weights` defaults to the instrument's own set in `tab_weights.WEIGHTS_BY_INSTRUMENT`.
+    `weights` defaults to the instrument's own set in `tab_weights.WEIGHTS_BY_INSTRUMENT`. `open_pitches` is the tuning, string 1
+    first, and defaults to standard.
     """
     if not notes:
         return []
     weights = WEIGHTS_BY_INSTRUMENT[instrument] if weights is None else weights
     shift = tuning_shift_semitones(tuning_offset_cents)
-    columns = _group_columns(notes, instrument, shift, weights)
+    columns = _group_columns(notes, instrument, shift, weights, open_pitches)
     ends = [n["startTime"] + n["duration"] for n in notes]
     cache: dict[tuple[int, int], list] = {}
 

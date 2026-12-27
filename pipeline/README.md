@@ -39,6 +39,7 @@ present). It checks that the stack works together, not that it is accurate. Accu
 ```bash
 cd pipeline && source .venv/bin/activate
 python -m amphion_pipeline song.wav -o result.json     # add -v to print the time each stage takes
+python -m amphion_pipeline song.wav -o result.json --guitar-tuning "D2 A2 D3 G3 B3 E4"     # not in standard tuning (also --bass-tuning)
 ```
 
 MP3, M4A and WAV are read. M4A (and any other compressed format librosa cannot decode itself) needs `ffmpeg` on the
@@ -57,6 +58,7 @@ missing file and 1 for any other failure; on failure no output file is written (
 | `beats.py` | madmom | beat and downbeat times, beats per bar |
 | `harmony.py` | madmom | chord segments (from the song without drums and vocals), key |
 | `tempo_tuning.py` | librosa | tempo (BPM), tuning offset (cents from A = 440 Hz) |
+| `open_strings.py` | project code | the tuning the user gives, checked (#225) |
 | `tab_assign.py` | project code | a string and fret for every note (P1-05); weights in `tab_weights.py` |
 | `run.py` | | runs the stages, builds and validates the document |
 
@@ -136,6 +138,9 @@ partial tabs through the whole song (`beam_width` in `tab_weights.py`, 32 by def
 - **Tuning offset.** The pipeline's own estimate is a fraction of a semitone, so it never moves a position. A whole
   semitone offset cannot be measured (OQ-05), but the code supports one: `tuning_offset_cents=-100` makes the open low
   string one semitone flat, so pitch 39 is fret 0 on string 6 instead of unplayable.
+- **Tuning the user gives (#225).** `analyze(open_strings=...)`, or `--guitar-tuning` and `--bass-tuning`, set the open strings; without
+  them the tuning is standard. `open_strings.py` checks them. The guitar note finder also listens lower when the lowest string is
+  below its usual 75 Hz.
 - **A note with no legal position** keeps `string` and `fret` null and a warning is logged with the count. That happens
   for a pitch below the lowest string (for example a detector error one semitone below a bass's low E), above fret 20, or
   a seventh simultaneous note on a six-string guitar. It is never dropped and never given a wrong position.

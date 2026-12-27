@@ -105,6 +105,10 @@ instrument is all or nearly all of the recording, or `band`) and `split` (`tunin
 **The guitar types and tones are drafts, not yet confirmed by ear.** Bleed The Freak has an acoustic guitar as well as the
 distorted lead, and is tagged by its lead.
 
+`tuning` gives the open strings, thickest first, of an instrument that is not in standard tuning, as its published tab says. It is what
+a user would tell the app (#225). `score.py` does not use it: pass it to the pipeline to measure a run where the user gave the tuning,
+and say so in the report.
+
 ### Key, tempo, time and tuning (given by Elijah, 2026-11-20)
 
 | Song | Key | `bpm` in the reference | Other tempo levels | Time | Tuning |

@@ -128,6 +128,9 @@
       "tone": "clean",
       "mix": "solo",
       "split": "held-out",
+      "tuning": {
+        "guitar": "F2 A2 C3 G3 C4 E4"
+      },
       "audioFile": "la-jolla.m4a",
       "audioSha256": "1ed4e2976fb91b975f3d40f70cef894ade4ef5bda5ba3afbbdca1b844b2a25d2",
       "duration": 209.621,
@@ -152,6 +155,10 @@
       "tone": "distorted",
       "mix": "band",
       "split": "held-out",
+      "tuning": {
+        "guitar": "D#2 G#2 C#3 F#3 A#3 D#4",
+        "bass": "D#1 G#1 C#2 F#2"
+      },
       "audioFile": "bleed-the-freak.mp3",
       "audioSha256": "87242667545921b4f7a71a37a0a9eb1f523af2843ea52fcab5ff93611b49ef0a",
       "duration": 242.765,
