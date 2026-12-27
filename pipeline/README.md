@@ -99,12 +99,12 @@ types have to accept null before a result loads unchanged. Decisions worth knowi
 Riley et al. trained for guitar (`guitar-gaps.pth`, arXiv:2408.08653) and bass (`filobass_20000_iterations.pth`). They come from
 https://huggingface.co/xavriley/midi-transcription-models (tagged MIT) at a pinned revision, and load without running any code from the
 file. The network code is a small inference-only version of the authors', with their default thresholds. Before the change below it
-gave exactly the same notes on the three guitar parts compared. It replaced Basic Pitch on 2026-12-26: `benchmark/reports/2026-12-26-note-models-after.md` has the scores. `notes.py` (Basic Pitch) and
+gave exactly the same notes on the two guitar parts compared (La Jolla and What You Know). It replaced Basic Pitch on 2026-12-26: `benchmark/reports/2026-12-26-note-models-after.md` has the scores. `notes.py` (Basic Pitch) and
 `onsets.py` are no longer part of a run. They stay for `benchmark/tools/separation_loss.py` and for comparison.
 
 **The bass has a fallback.** On a phone recording of a full band the bass is faint and the model misses most of it. So the pitch tracker
 below runs too, and `choose_bass_notes` uses its notes when the model finds fewer than 56% as many. That limit is the midpoint between
-the tuning song where the model fails (22%) and the lowest where it works (90%). It is not perfect: on My Girl (65%) the model is
+the tuning song where the model fails (22%) and the lowest where it works (90%). It is not perfect: on My Girl (62%) the model is
 used although the pitch tracker scores higher.
 
 **Speed.** The network reads 10-second pieces that overlap by half. The authors' code computes everything twice; `_activations` computes the

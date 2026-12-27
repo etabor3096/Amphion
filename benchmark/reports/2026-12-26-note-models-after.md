@@ -2,6 +2,7 @@
 
 - Results: a local run of all 8 songs with the guitar and bass note models (`note_model.py`), Demucs on the Apple GPU, not committed
 - Compare with `2026-12-26-bleed-reference-after.md`: same references, Basic Pitch and pYIN instead of the models. Speed: `2026-12-26-note-models-speed.md`
+- La Jolla, Maple Syrup and With Rob as My Witness were rerun after note ends were limited to the length of the song; no other song had a note past its end
 - Songs scored: 8 (the full RC-10 set is 10)
 - Note match: pitch equal and onset within 50 ms (mir_eval 0.8.2); note ends are not scored
 - Totals pool the counts of every song in the group; they are not an average of the per-song percentages
@@ -70,7 +71,7 @@ Playable is the share of all detected notes at most 4 frets from the notes that 
 | Earth Angel | mic | bass | 99.1% | 64.8% | 0 (142 of 142) | none |
 | My Girl | mic | guitar | 89.2% | 57.5% | 0 (72 of 72) | none |
 | My Girl | mic | bass | 100.0% | 100.0% | 0 (28 of 28) | none |
-| La Jolla | mic | guitar | 98.5% | 98.4% | 0 (185 of 460) | string 6: +1, string 4: -2, string 2: +1 |
+| La Jolla | mic | guitar | 98.4% | 98.4% | 0 (185 of 460) | string 6: +1, string 4: -2, string 2: +1 |
 | Bleed The Freak | upload | guitar | 85.2% | 89.6% | -1 (327 of 327) | string 6: -1, string 5: -1, string 4: -1, string 3: -1, string 1: -1 |
 | Bleed The Freak | upload | bass | 94.8% | 90.3% | -1 (184 of 184) | string 4: -1, string 3: -1, string 2: -1, string 1: -1 |
 | What You Know | upload | guitar | 58.1% | 43.2% | 0 (351 of 351) | none |
@@ -108,7 +109,7 @@ The same counts, pooled by the tags in `manifest.json`. Many groups hold one son
 
 | Guitar | Part | Songs | Reference notes | Precision | Recall | F-measure | String and fret | Playable | Near position |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| acoustic | guitar | 1 | 840 | 63.8% | 67.3% | **65.5%** | 32.7% | 98.5% | 98.4% |
+| acoustic | guitar | 1 | 840 | 63.8% | 67.3% | **65.5%** | 32.7% | 98.4% | 98.4% |
 | electric | guitar | 5 | 5995 | 39.0% | 45.0% | **41.8%** | 42.2% | 77.5% | 64.8% |
 | electric | bass | 5 | 1693 | 72.2% | 52.6% | **60.8%** | 57.2% | 97.8% | 85.4% |
 | none | bass | 2 | 948 | 82.5% | 76.9% | **79.6%** | 37.6% | 97.5% | 37.6% |
@@ -129,7 +130,7 @@ The same counts, pooled by the tags in `manifest.json`. Many groups hold one son
 
 | Mix | Part | Songs | Reference notes | Precision | Recall | F-measure | String and fret | Playable | Near position |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| solo | guitar | 1 | 840 | 63.8% | 67.3% | **65.5%** | 32.7% | 98.5% | 98.4% |
+| solo | guitar | 1 | 840 | 63.8% | 67.3% | **65.5%** | 32.7% | 98.4% | 98.4% |
 | solo | bass | 2 | 948 | 82.5% | 76.9% | **79.6%** | 37.6% | 97.5% | 37.6% |
 | band | guitar | 5 | 5995 | 39.0% | 45.0% | **41.8%** | 42.2% | 77.5% | 64.8% |
 | band | bass | 5 | 1693 | 72.2% | 52.6% | **60.8%** | 57.2% | 97.8% | 85.4% |
@@ -149,5 +150,5 @@ The same counts, pooled by the tags in `manifest.json`. Many groups hold one son
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | tuning | guitar | 2 | 2158 | 41.4% | 47.8% | **44.4%** | 69.3% | 86.3% | 77.3% |
 | tuning | bass | 3 | 1109 | 80.1% | 62.4% | **70.1%** | 43.5% | 97.3% | 43.5% |
-| held-out | guitar | 4 | 4677 | 42.0% | 47.7% | **44.6%** | 27.3% | 76.9% | 67.5% |
+| held-out | guitar | 4 | 4677 | 42.0% | 47.7% | **44.6%** | 27.3% | 76.8% | 67.5% |
 | held-out | bass | 4 | 1532 | 74.0% | 60.5% | **66.6%** | 52.0% | 97.9% | 79.1% |

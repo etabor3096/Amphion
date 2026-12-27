@@ -65,6 +65,15 @@ def test_both_models_can_load_at_the_same_time():
         assert all("bn0.weight" in weights for weights in pool.map(note_model._load_weights, paths))
 
 
+def test_a_note_still_ringing_when_the_song_ends_stops_there(monkeypatch):
+    activations = np.zeros((3, 1000, 88))
+    activations[0, 98:103, 57 - note_model.LOWEST_PITCH] = [0.3, 0.6, 0.9, 0.6, 0.3]
+    activations[2, 100:400, 57 - note_model.LOWEST_PITCH] = 0.8
+    monkeypatch.setattr(note_model, "_activations", lambda *_: activations)
+    (note,) = note_model.transcribe(np.zeros(2 * note_model.SAMPLE_RATE, dtype=np.float32), "guitar")
+    assert (note["startTime"], note["duration"]) == (1.0, 1.0)
+
+
 def _outputs(frames=100):
     return {name: np.zeros(frames) for name in ("onset", "offset", "frame")}
 

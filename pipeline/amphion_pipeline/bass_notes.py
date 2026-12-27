@@ -3,7 +3,8 @@
 Why not Basic Pitch (benchmark, P1-06): a phone microphone barely records a bass's lowest notes, so the fundamental is
 several times weaker than its 2nd and 3rd harmonics, and Basic Pitch reports the harmonic: notes 12, 19 or 24 semitones too
 high. pYIN follows the period of the whole waveform, so it still finds the fundamental when it is weak. A bass plays one
-note at a time, so one pitch track is enough. Basic Pitch still finds the guitar notes (`notes.py`).
+note at a time, so one pitch track is enough. Since 2026-12-26 this is the fallback for the bass model (`note_model.py`):
+`choose_bass_notes`, below, picks between them.
 
 The track is cut into notes at onsets and at pitch changes that last a few frames, short octave jumps are fixed, and
 quiet or unsteady stretches are dropped. Every number is a named, adjustable value in `BassParams`.
@@ -182,7 +183,7 @@ def detect_bass_notes_from_file(path: Path) -> list[dict]:
 
 # The bass model (note_model.py) is the better reader, except on a phone recording of a full band, where the bass is faint and
 # it misses most notes. There it finds far fewer notes than the pitch tracker. On the benchmark's tuning songs it found 22% as many
-# on the one such song and 90% or more on the other two; this is the midpoint.
+# on the one such song and about 90% or more on the other two; this is the midpoint.
 MODEL_MIN_SHARE = 0.56
 
 

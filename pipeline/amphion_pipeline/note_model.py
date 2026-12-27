@@ -225,24 +225,26 @@ def transcribe(audio: np.ndarray, instrument: str) -> list[dict]:
     """
     onset, offset, frame = _activations(_model(instrument), audio, _device())
     low, high = PITCH_RANGE[instrument]
+    length = len(audio) / SAMPLE_RATE  # the last piece is padded with silence, where a note can seem to ring on
     found = []
     for pitch in range(low, high + 1):
         k = pitch - LOWEST_PITCH
         for start, end, sure in _notes_of_pitch(onset[:, k], offset[:, k], frame[:, k]):
             start, end = max(0.0, start / FRAMES_PER_SECOND), end / FRAMES_PER_SECOND
-            found.append((start, pitch, max(0.01, end - start), sure))
+            if start < length:
+                found.append((start, pitch, max(0.01, min(end, length) - start), sure))
     return [
         {
             "id": f"{instrument}-{index}",
             "startTime": round(float(start), 3),
-            "duration": round(float(length), 3),
+            "duration": round(float(duration), 3),
             "string": None,
             "fret": None,
             "pitch": pitch,
             "confidence": round(min(1.0, max(0.0, sure)), 3),
             "edited": False,
         }
-        for index, (start, pitch, length, sure) in enumerate(sorted(found))
+        for index, (start, pitch, duration, sure) in enumerate(sorted(found))
     ]
 
 

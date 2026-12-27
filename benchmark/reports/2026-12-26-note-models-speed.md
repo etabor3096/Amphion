@@ -19,7 +19,12 @@ My Girl (2:46), 3 rounds, alternating the four columns. Seconds: median (lowest 
 
 ## Every benchmark song
 
-One run each, after, Apple GPU: 37.7 to 76.1 s a song, 425.3 s for all 8 (192.8 s in `2026-12-26-speed.md`, on another occasion).
+One run each, after, Apple GPU: 37.7 to 76.1 s a song, 425.2 s for all 8 (192.8 s in `2026-12-26-speed.md`, on another occasion).
+
+## Memory
+
+Bleed The Freak (4:03), one run, after, CPU only: 142 s and a peak of 7.2 GB. The 2.9 to 4.1 GB in `pipeline/function/deploy.sh` is from older
+code. It fits the deployed 16 GiB, but going back to 8 GiB is no longer safe to assume. The code before this change was not measured the same way.
 
 ## Not measured
 
