@@ -7,7 +7,7 @@
 
 - **How much is the assigner's own.** Given perfect notes and the true tuning, 29% of guitar positions and 32% of bass positions still differ from the
   reference. Without the tuning it is 52% and 45%, so the tuning accounts for 23 points on the guitar and 13 on the bass. The assigner's own share is the larger
-  one over all songs; the tuning is nearly all of it on the two songs that are not in standard tuning.
+  one over all songs; the tuning is most of it on the two songs that are not in standard tuning.
 - **What one shift per song recovers.** On today's detected notes, exact guitar positions go from 36.6% to 40.8% and bass from 55.7% to 60.2%. On perfect
   notes, 48.1% to 65.3% and 55.3% to 67.8%.
 - **What each string's own tuning recovers.** On today's notes, guitar 36.6% to 49.4%; bass the same 60.2%. A shift is enough for Bleed The Freak (a half step
@@ -16,7 +16,7 @@
   reference plays them in other places. On the bass it is most of all With Rob as My Witness (31.4%), whose positions are a choice made for the reference, not
   a published tab.
 - **Wrong and missing notes hurt placing too.** With the true tuning, exact guitar positions are 70.8% on perfect notes and 49.4% on today's matched notes.
-  On the same matched notes alone, perfect input gives 60.8%, so about half of that gap is the notes around them and half is a different set of notes.
+  Scored on those same matched notes only, the run on perfect notes gets 60.8% (worked out separately; the tool does not print it), so about half of that gap is the notes around them and half is a different set of notes.
 
 The shift is the most common fret offset on perfect notes. For La Jolla that is -2; on detected notes (#202) its offset is 0, tied with -2.
 
