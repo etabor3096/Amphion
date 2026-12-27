@@ -10,7 +10,8 @@
 1. **Another note is sounding (36%).** This only says the pitch fits nothing in the reference at that moment. It can be another instrument left in
    the guitar part, a wrong guess, or a real note the tab leaves out; the numbers cannot tell which.
 2. **An overtone or another octave of a real note (28%):** 16% are 12, 19 or 24 semitones up, 12% another octave.
-3. **Right pitch at the wrong moment (26%):** 13% start 50 to 150 ms off, 13% are the same note detected again while it rings.
+3. **Right pitch at the wrong moment (26%):** 13% start 50 to 150 ms off, and 13% start later still while
+   the note rings. In about two thirds of the later ones the note had also been found on time, so it was detected twice; the rest were only found late.
 
 Half of the missed guitar notes were not found at all in any octave, and notes shorter than 150 ms are missed 86% of the time against 58% for
 medium ones. Notes in chords are missed more (69%) than single notes (55%).
@@ -21,20 +22,20 @@ to the nearest attack in the audio (`onsets.py`) and bass note starts are not. O
 **Confidence does not separate right from wrong.** The medians are 0.51 and 0.44 for the guitar and overlap widely, so a simple cut-off would drop
 real notes too.
 
-The songs behind the bass timing finding include Maple Syrup, a tuning song (67% of its wrong notes, 28 of 42), so a fix can be tuned without the
-held-out songs (RC-10). References that were not checked by ear may be off themselves, above all in timing.
+Of the 284 bass near misses on uploads, only 28 are in a tuning song (Maple Syrup, 67% of its wrong notes); Bleed The Freak and What You Know, which
+have the rest, are held out. A timing fix has to be tuned on the tuning songs (RC-10), which show the problem on few notes. References that were not checked by ear may be off themselves, above all in timing.
 
 ## Wrong notes (detected, not in the reference)
 
 - **Duplicate**: same pitch as a matched note, at most 100 ms away
 - **Near miss**: right pitch, starts 50 to 150 ms off
-- **Struck again**: right pitch while the reference note still sounds, more than 150 ms after its start
+- **Late or repeated**: right pitch while the reference note still sounds, more than 150 ms after its start
 - **Harmonic**: 12, 19 or 24 semitones above a sounding reference note
 - **Wrong octave**: any other octave of a sounding reference note
 - **Wrong pitch**: the reference has another note sounding
 - **No reference note sounding**: bleed or noise
 
-| Song | Part | Notes | Duplicate | Near miss | Struck again | Harmonic | Wrong octave | Wrong pitch | No reference note sounding |
+| Song | Part | Notes | Duplicate | Near miss | Late or repeated | Harmonic | Wrong octave | Wrong pitch | No reference note sounding |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Know Your Name | guitar | 1004 of 1236 | 0.6% | 17.0% | 18.8% | 10.3% | 14.3% | 38.9% | 0.0% |
 | Know Your Name | bass | 93 of 125 | 0.0% | 20.4% | 23.7% | 40.9% | 2.2% | 10.8% | 2.2% |
@@ -58,7 +59,7 @@ held-out songs (RC-10). References that were not checked by ear may be off thems
 
 ## Missed notes (in the reference, not detected)
 
-- **Near miss**: right pitch, found 50 to 150 ms off
+- **Near miss**: right pitch, found 50 to 150 ms off. For 13% of the guitar's, that detected note belongs to another reference note
 - **Not struck again**: a detected note of the same pitch is still sounding
 - **Found in another octave**
 - **Not found at all**

@@ -31,7 +31,7 @@ SHORT, LONG = 0.15, 0.4  # seconds
 WRONG = {
     "duplicate": "Duplicate: same pitch as a matched note, at most 100 ms away",
     "near": "Near miss: right pitch, starts 50 to 150 ms off",
-    "again": "Struck again: right pitch while the reference note still sounds, more than 150 ms after its start",
+    "again": "Late or repeated: right pitch while the reference note still sounds, more than 150 ms after its start",
     "harmonic": "Harmonic: 12, 19 or 24 semitones above a sounding reference note",
     "octave": "Wrong octave: any other octave of a sounding reference note",
     "pitch": "Wrong pitch: the reference has another note sounding",
