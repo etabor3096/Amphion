@@ -339,6 +339,15 @@ python benchmark/calibrate_confidence.py --results-dir /tmp/results --held-out  
 
 The first report is `reports/2026-12-10-confidence.md`.
 
+## Why notes are wrong or missed (#210)
+
+`tools/note_errors.py` gives every wrong and every missed note one cause: a near miss in time, an overtone, another octave, a different pitch, or
+nothing there. It uses `score.py`'s matches and changes no score. First report: `reports/2026-12-26-note-errors.md`.
+
+```bash
+python benchmark/tools/note_errors.py --results-dir /tmp/results --out benchmark/reports/<date>-note-errors.md
+```
+
 ## Check the references
 
 Run from the repo root, with the pipeline's Python 3.10 virtualenv active (setup in `pipeline/README.md`):
