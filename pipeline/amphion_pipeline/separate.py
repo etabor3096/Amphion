@@ -48,7 +48,7 @@ def _run_model(model, wav: torch.Tensor) -> torch.Tensor:
     """Separate normalized (channels, samples) audio into (parts, channels, samples), on the CPU's memory."""
 
     def run(device: str) -> torch.Tensor:
-        with torch.inference_mode():
+        with torch.no_grad():  # not inference_mode: on the CPU it rounds differently, which moves a few borderline notes
             # shifts=0: Demucs's default (shifts=1) runs the model once at a RANDOM time offset, so the parts, and the notes
             # found in them, differ from run to run. shifts=0 runs it once with no offset: the same cost, and a repeatable
             # result, which the benchmark needs (RC-10).
