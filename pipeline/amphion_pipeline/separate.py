@@ -1,6 +1,7 @@
 """Stage 1: separate the guitar and bass parts from the mix (Demucs, 6-part model, DD-16)."""
 from __future__ import annotations
 
+import importlib.util
 import logging
 import os
 from functools import lru_cache
@@ -34,14 +35,34 @@ def _model():
 
 
 def pick_device() -> str:
-    """Where Demucs runs: `AMPHION_DEVICE` (cpu, mps or cuda) if it is set, else an NVIDIA or Apple GPU if there is one, else
-    the CPU. Cloud Run as deployed has no GPU, so it uses the CPU."""
+    """Where Demucs runs: `AMPHION_DEVICE` (cpu, cuda, mlx or mps) if it is set, else an NVIDIA or Apple GPU if there is one, else
+    the CPU. Cloud Run as deployed has no GPU, so it uses the CPU. `mlx` and `mps` are both the Apple GPU: `mlx` runs the same
+    model through demucs-mlx, about 2.5 times faster than PyTorch's `mps`, and is used when that library is installed."""
     chosen = os.environ.get("AMPHION_DEVICE")
     if chosen:
         return chosen
     if torch.cuda.is_available():
         return "cuda"
-    return "mps" if torch.backends.mps.is_available() else "cpu"
+    if not torch.backends.mps.is_available():
+        return "cpu"
+    return "mlx" if importlib.util.find_spec("demucs_mlx") else "mps"
+
+
+@lru_cache(maxsize=1)
+def _mlx_separator():
+    from demucs_mlx.api import Separator  # Apple only, so it is not imported on Linux
+
+    return Separator(MODEL_NAME, shifts=0, overlap=0.25)  # the same settings as in `_run_model`
+
+
+def _run_mlx(sources: list[str], wav: torch.Tensor) -> torch.Tensor:
+    import mlx.core as mx
+
+    parts = _mlx_separator().separate_tensor(mx.array(wav.numpy()))[1]
+    result = torch.from_numpy(np.stack([np.array(parts[name]) for name in sources]))
+    del parts
+    mx.clear_cache()
+    return result
 
 
 def _run_model(model, wav: torch.Tensor) -> torch.Tensor:
@@ -57,6 +78,8 @@ def _run_model(model, wav: torch.Tensor) -> torch.Tensor:
     device = pick_device()
     if device == "cpu":
         return run("cpu")
+    if device == "mlx":
+        return _run_mlx(model.sources, wav)
     try:
         return run(device)
     except RuntimeError as error:  # a GPU out of memory: slower is better than a failed song
