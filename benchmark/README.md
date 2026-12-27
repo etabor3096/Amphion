@@ -202,7 +202,7 @@ the pipeline virtualenv active (`mir-eval` is in `pipeline/requirements.txt`):
 ```bash
 python -m amphion_pipeline benchmark/audio/trimmed/maple-syrup.mp3 -o /tmp/results/maple-syrup.json   # once per manifest song
 python benchmark/score.py --results-dir /tmp/results            # writes benchmark/reports/<today>.md
-python benchmark/score.py --self-test                           # each reference against itself: every metric must be 100%
+python benchmark/score.py --self-test                           # each reference against itself: 100% on all but Playable
 ```
 
 `--results-dir` holds one `<song id>.json` per manifest song, as the pipeline wrote it. The scorer stops with an error if

@@ -85,7 +85,8 @@ def test_a_capo_shows_as_one_offset_on_every_string():
 def test_an_alternate_tuning_shows_as_an_offset_on_some_strings():
     reference = [note(i, 64 + i, string=1 + i % 2, fret=5) for i in range(6)]
     c = score.score_notes(reference, [dict(n, fret=5 if n["string"] == 1 else 3) for n in reference])
-    assert c.common_offset() == (0, 3, 6)  # a tie goes to 0
+    assert c.common_offset() == (0, 3, 6)  # a tie goes to 0, and the report says so
+    assert score._offset(c) == "0 (3 of 6, tied with -2)"
     assert score._string_offsets(c) == "string 2: -2"
 
 

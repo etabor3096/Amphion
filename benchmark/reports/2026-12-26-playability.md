@@ -57,7 +57,7 @@ Of the matched notes only; a note that was not detected is already counted in no
 
 ## Playability
 
-Playable is the share of all detected notes at most 4 frets from the notes that start up to 250 ms away, on a string that is free. Near position is the share of matched notes at most 4 frets from the reference, on any string. Fret offset is the most common fret difference among matched notes on the right string: anything but 0 points to a capo or another tuning.
+Playable is the share of all detected notes at most 4 frets from the notes that start up to 250 ms away, on a string that is free. Near position is the share of matched notes at most 4 frets from the reference, on any string. Fret offset is the most common fret difference among matched notes on the right string: anything but 0, for the song or for a string, points to a capo or another tuning.
 
 | Song | Input | Part | Playable | Near position | Fret offset (notes) | Strings with an offset |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
@@ -69,7 +69,7 @@ Playable is the share of all detected notes at most 4 frets from the notes that 
 | Earth Angel | mic | bass | 98.8% | 72.6% | 0 (130 of 130) | none |
 | My Girl | mic | guitar | 87.8% | 66.0% | 0 (75 of 75) | none |
 | My Girl | mic | bass | 99.2% | 100.0% | 0 (48 of 48) | none |
-| La Jolla | mic | guitar | 96.7% | 96.4% | 0 (185 of 451) | string 6: +1, string 4: -2, string 2: +1 |
+| La Jolla | mic | guitar | 96.7% | 96.4% | 0 (185 of 451, tied with -2) | string 6: +1, string 4: -2, string 2: +1 |
 | Bleed The Freak | upload | guitar | 78.5% | 90.8% | -1 (87 of 87) | string 6: -1, string 5: -1, string 4: -1, string 3: -1, string 2: -1 |
 | Bleed The Freak | upload | bass | 80.4% | 72.7% | -1 (35 of 35) | string 4: -1, string 3: -1, string 2: -1 |
 | What You Know | upload | guitar | 72.1% | 35.3% | 0 (152 of 152) | none |

@@ -1,7 +1,7 @@
 """Score the pipeline's tabs against the hand-checked references (RC-10, RISK-01, P1-03).
 
     python benchmark/score.py --results-dir results/          # results/<song id>.json for every song in the manifest
-    python benchmark/score.py --self-test                     # each reference scored against itself (must be 100%)
+    python benchmark/score.py --self-test                     # each reference scored against itself (see below)
     python benchmark/score.py --results-dir results/ --out /tmp/report.md --date 2026-11-21
 
 `results/<song id>.json` is what `python -m amphion_pipeline <audio> -o <file>` writes (RC-20). The references are the
@@ -25,6 +25,9 @@ What is scored (RC-10):
 
 Totals add up the counts of every song in the group and then divide (they are not an average of per-song scores), so a
 longer song counts for more.
+
+The self-test must give 100% on every measure that compares with the reference. Playable does not compare with it, so it can be
+lower: a reference that merges two guitars is not playable by one hand.
 
 The 50 ms window and the RISK-01 bars are fixed (ARCHITECTURE.md A9). Do not change them here.
 """
@@ -98,7 +101,7 @@ class NoteCounts:
 
     def common_offset(self, string: int | None = None) -> tuple[int, int, int] | None:
         """(fret difference, notes that have it, notes compared) for the most common one, or None with nothing to compare.
-        A tie goes to the difference closest to 0."""
+        A tie goes to the difference closest to 0; `tied_offsets` lists the others."""
         seen: Counter = Counter()
         for (on_string, offset), number in self.fret_offsets.items():
             if string in (None, on_string):
@@ -107,6 +110,14 @@ class NoteCounts:
             return None
         offset = min(seen, key=lambda o: (-seen[o], abs(o), o))
         return offset, seen[offset], sum(seen.values())
+
+    def tied_offsets(self) -> list[int]:
+        """The other fret differences that as many notes have as `common_offset`'s, over the whole song."""
+        seen: Counter = Counter()
+        for (_, offset), number in self.fret_offsets.items():
+            seen[offset] += number
+        found = self.common_offset()
+        return sorted(o for o, number in seen.items() if number == found[1] and o != found[0]) if found else []
 
     @property
     def precision(self) -> float | None:
@@ -346,8 +357,14 @@ def _table(header: list[str], rows: list[list[str]], text_columns: int = 3) -> l
     return lines
 
 
-def _offset(found: tuple[int, int, int] | None) -> str:
-    return "n/a" if found is None else f"{found[0]:+d} ({found[1]} of {found[2]})" if found[0] else f"0 ({found[1]} of {found[2]})"
+def _offset(counts: NoteCounts) -> str:
+    """The song's most common fret difference, as in `-1 (87 of 87)`, and any that tie with it."""
+    found = counts.common_offset()
+    if found is None:
+        return "n/a"
+    offset, number, compared = found
+    tied = "".join(f", tied with {o:+d}" if o else ", tied with 0" for o in counts.tied_offsets())
+    return (f"{offset:+d}" if offset else "0") + f" ({number} of {compared}{tied})"
 
 
 def _string_offsets(counts: NoteCounts) -> str:
@@ -361,7 +378,7 @@ def render_report(scores: list[SongScore], date: str, source: str, self_test: bo
     note_totals, chord_totals = totals(scores)
     lines = [f"# Benchmark report {date}", ""]
     if self_test:
-        lines += ["> **Self-test.** Every reference was scored against itself, so every metric must be 100%. This checks the scorer, not the pipeline.", ""]
+        lines += ["> **Self-test.** Every reference was scored against itself, so every metric must be 100%, except Playable, which does not use the reference. This checks the scorer, not the pipeline.", ""]
     lines += [
         f"- Results: `{source}`",
         f"- Songs scored: {len(scores)} (the full RC-10 set is 10)",
@@ -396,13 +413,13 @@ def render_report(scores: list[SongScore], date: str, source: str, self_test: bo
         "",
         f"Playable is the share of all detected notes at most {HAND_SPAN_FRETS - 1} frets from the notes that start up to {NEIGHBOR_SECONDS * 1000:.0f} ms away, on a string that is free. "
         f"Near position is the share of matched notes at most {HAND_SPAN_FRETS - 1} frets from the reference, on any string. "
-        "Fret offset is the most common fret difference among matched notes on the right string: anything but 0 points to a capo or another tuning.",
+        "Fret offset is the most common fret difference among matched notes on the right string: anything but 0, for the song or for a string, points to a capo or another tuning.",
         "",
     ]
     rows = []
     for s in scores:
         for instrument, c in s.notes.items():
-            rows.append([s.title, s.input, instrument, pct(c.playable_share), pct(c.near_share), _offset(c.common_offset()), _string_offsets(c)])
+            rows.append([s.title, s.input, instrument, pct(c.playable_share), pct(c.near_share), _offset(c), _string_offsets(c)])
     for t in note_totals:
         c = t.notes
         rows.append([f"**{t.label}** ({t.songs})", "", "", f"**{pct(c.playable_share)}**", f"**{pct(c.near_share)}**", "", ""])
@@ -452,7 +469,7 @@ def score_all(manifest_path: Path, results_dir: Path | None) -> list[SongScore]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--results-dir", type=Path, help="folder holding <song id>.json from the pipeline, one per manifest song")
-    parser.add_argument("--self-test", action="store_true", help="score each reference against itself (every metric must be 100%%)")
+    parser.add_argument("--self-test", action="store_true", help="score each reference against itself (every metric but Playable must be 100%%)")
     parser.add_argument("--manifest", type=Path, default=HERE / "manifest.json")
     parser.add_argument("--date", default=datetime.date.today().isoformat(), help="date for the report title and file name (default: today)")
     parser.add_argument("--out", type=Path, help="report path (default: benchmark/reports/<date>.md)")
