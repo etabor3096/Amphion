@@ -18,21 +18,21 @@ For Issue `$ARGUMENTS`, implemented and committed on its own branch from `dev`. 
    - **Acceptance criteria**: each one PASS or UNVERIFIED, with its evidence
    - **Checks run**: commands and results, and what was not run
    - **Decisions**: choices you made, and any rule A1 to A10 or `POLICY.md` concern
-   - **Needs Elijah**: only what he alone can verify or decide. Say for each item whether it blocks the merge
+   - **Not verified**: what is left to check, stated as fact. Nothing addressed to Elijah (`CLAUDE.md`, "What a PR says")
    - **Before / after**: the benchmark table, for a change that can affect speed or accuracy
    - Screenshots or GIFs, for a UI change
 
    Then set Status to Agent Review.
 4. **Wait for CI.** Call `watch_pull_request`, and do other work or end the turn. After any new commit, repeat step 2 and update
    the verdict line. Done when every check is green.
-5. **Merge** with `gh pr merge <number> --repo etabor3096/Amphion --merge`, if the change is small (`CLAUDE.md`, "Who merges") and no
-   Needs Elijah item blocks it. For a large change, ask Elijah to review it, leave it open and go to step 7. An item blocks
-   when it is on the "Park and ask" list in `CLAUDE.md`. A check only he can do later (a real iPhone, listening by ear) does
+5. **Merge** with `gh pr merge <number> --repo etabor3096/Amphion --merge`, if the change is small (`CLAUDE.md`, "Who merges") and
+   nothing that needs Elijah blocks it. For a large change, ask Elijah in chat to review it, leave it open and go to step 7. An item
+   blocks when it is on the "Park and ask" list in `CLAUDE.md`. A check only he can do later (a real iPhone, listening by ear) does
    not block: merge, and list it in the report.
 6. **Close out.** If every criterion passes, close the Issue with `gh issue close <n>`: PRs into `dev` don't close it. Closing
    makes the board set Released by itself, so wait about 20 seconds, then set Done in Dev. If a criterion is still
    unverified, leave the Issue open, set Done in Dev, and comment with what is left.
-7. **Report**: PR link, verdict, what was not verified, and the Status you read back.
+7. **Report** in chat: PR link, verdict, what was not verified, what needs Elijah, and the Status you read back.
 
 ## Setting Status
 
@@ -45,7 +45,7 @@ gh project item-edit --project-id PVT_kwHOCrib984Bl-YB --id <item id> \
 ```
 
 Options: Agent Review `244683b4`, Done in Dev `d635d035`. For another Status, use `gh project field-list 1 --owner etabor3096 --format json`. If the read-back shows
-the old value, report the exact error under Needs Elijah instead of saying it moved.
+the old value, report the exact error to Elijah in chat instead of saying it moved.
 
 ## When something fails
 
