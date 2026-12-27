@@ -193,6 +193,9 @@ def viterbi(log_prob, log_trans, log_p_init):
 def install() -> None:
     """Use the fast versions from now on, in this process. Calling it again changes nothing."""
     layers.ConvolutionalLayer.activate = convolution
+    # `convolution` hands clips under about 2 seconds back to madmom, whose OpenCV path crashes on them. Its SciPy path does not, so
+    # the result is the same whether OpenCV is installed or not.
+    layers._convolve_opencv = None
     layers.LSTMLayer.activate = lstm
     layers.RecurrentLayer.activate = recurrent
     madmom_stft.stft = stft
