@@ -166,7 +166,8 @@ def main():
     if cfg.get('attack_bars'):
         reach = int(cfg['attack_bars'])
         env = align.attack_env(str(Path(args.audio_dir) / song['audioFile']))
-        starts = np.array(sorted({n['start'] for _, notes in parts.values() for n in notes}))
+        # up to the last bar's start: there is no later bar start to place the notes after it by
+        starts = np.array(sorted({n['start'] for _, notes in parts.values() for n in notes if n['start'] <= xs[-1]}))
         times = np.interp(starts, xs, ys)
         fine = []
         for i in range(len(xs)):
