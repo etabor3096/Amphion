@@ -101,13 +101,14 @@ def test_the_fast_way_gives_the_same_numbers_as_the_plain_way(instrument, second
     np.testing.assert_allclose(note_model._activations(instrument, audio), expected, atol=1e-3)
 
 
-@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs an Apple GPU")
 def test_an_apple_gpu_gives_the_same_numbers_as_the_cpu(monkeypatch):
+    pytest.importorskip("mlx")  # Apple only
+    monkeypatch.setattr(note_model.log, "warning", lambda *_: pytest.fail("fell back to the CPU"))
     audio, found = _plucks(23), {}
-    for device in ("cpu", "mps"):
+    for device in ("cpu", "mlx"):
         monkeypatch.setenv("AMPHION_DEVICE", device)
         found[device] = note_model._activations("guitar", audio)
-    np.testing.assert_allclose(found["mps"], found["cpu"], atol=1e-3)
+    np.testing.assert_allclose(found["mlx"], found["cpu"], atol=1e-3)
 
 
 def test_a_gpu_that_fails_is_replaced_by_the_cpu(monkeypatch):
@@ -117,8 +118,8 @@ def test_a_gpu_that_fails_is_replaced_by_the_cpu(monkeypatch):
     audio = _plucks(4)
     monkeypatch.setenv("AMPHION_DEVICE", "cpu")
     expected = note_model._activations("guitar", audio)
-    monkeypatch.setenv("AMPHION_DEVICE", "mps")
-    monkeypatch.setattr(note_model, "_on_gpu", fail)
+    monkeypatch.setenv("AMPHION_DEVICE", "mlx")
+    monkeypatch.setattr(note_model, "_on_apple_gpu", fail)
     np.testing.assert_array_equal(note_model._activations("guitar", audio), expected)
 
 

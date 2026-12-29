@@ -10,7 +10,6 @@ its extra dependencies.
 """
 from __future__ import annotations
 
-import copy
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
@@ -80,10 +79,17 @@ class _AcousticModel(nn.Module):
         self.gru = nn.GRU(768, 256, num_layers=2, batch_first=True, bidirectional=True)
         self.fc = nn.Linear(512, 88)
 
-    def features(self, x):
-        """The convolutions, most of the work. Each frame depends only on the CONTEXT frames either side of it."""
-        x = self.conv_block4(self.conv_block3(self.conv_block2(self.conv_block1(x))))
-        x = self.fc5(x.transpose(1, 2).flatten(2))
+    def blocks(self):
+        return self.conv_block1, self.conv_block2, self.conv_block3, self.conv_block4
+
+    def convolutions(self, x):
+        """Most of the work. Each frame depends only on the CONTEXT frames either side of it."""
+        for block in self.blocks():
+            x = block(x)
+        return x.transpose(1, 2).flatten(2)
+
+    def features(self, x, convolutions=None):
+        x = self.fc5((convolutions or self.convolutions)(x))
         return F.relu(self.bn5(x.transpose(1, 2)).transpose(1, 2))
 
     def forward(self, features):
@@ -151,44 +157,45 @@ def _model(instrument: str) -> _Transcriber:
     model.load_state_dict({**weights, "mel": mel, "window": model.window})
     model.eval()
     for network in model.acoustic_models():
-        for block in (network.conv_block1, network.conv_block2, network.conv_block3, network.conv_block4):
+        for block in network.blocks():
             block.fuse()
     return model.to(memory_format=torch.channels_last)  # the faster layout for the convolutions
 
 
-_GPU = Lock()  # guitar and bass running on an Apple GPU at the same time could hang
+_GPU = Lock()  # one instrument at a time: guitar and bass running on an Apple GPU together could hang
 
 
 @lru_cache(maxsize=len(WEIGHTS))
-def _on_gpu(instrument: str, gpu: str) -> list[_AcousticModel]:
-    return [copy.deepcopy(network).to(gpu, memory_format=torch.contiguous_format) for network in _model(instrument).acoustic_models()]
+def _on_apple_gpu(instrument: str) -> list:
+    from .note_model_mlx import Convolutions  # Apple only
+
+    return [Convolutions(network.blocks()) for network in _model(instrument).acoustic_models()]
 
 
-def _halves(network: _AcousticModel, spectrogram: torch.Tensor) -> torch.Tensor:
-    """The convolutions, over the whole part: (halves of a piece, frames, 768)."""
+def _halves(network: _AcousticModel, spectrogram: torch.Tensor, convolutions=None) -> torch.Tensor:
+    """What the recurrent layers read, for the whole part: (halves of a piece, frames, 768)."""
     frames = SEGMENT // 2 // HOP
     found = []
     with torch.inference_mode():  # it is set per thread
         for start in range(0, spectrogram.shape[2] - 1, frames):
             first = max(0, start - CONTEXT)
-            found.append(network.features(spectrogram[:, :, first : start + frames + CONTEXT])[0, start - first :][:frames])
+            piece = network.features(spectrogram[:, :, first : start + frames + CONTEXT], convolutions)
+            found.append(piece[0, start - first :][:frames])
         return torch.stack(found)
 
 
 def _features(instrument: str, spectrogram: torch.Tensor) -> list[torch.Tensor]:
-    """`_halves` of each of the four networks, on a GPU if the pipeline uses one. That matters most on a Mac: PyTorch has no fast
-    convolution for its CPU. The recurrent layers stay on the CPU, because an Apple GPU is slower at those."""
-    device = pick_device()
-    if device != "cpu":
-        gpu = "mps" if device == "mlx" else device
+    """`_halves` of each of the four networks, with the convolutions on the GPU of a Mac. The recurrent layers stay on the CPU, because
+    an Apple GPU is slower at those."""
+    networks = _model(instrument).acoustic_models()
+    if pick_device() == "mlx":
         try:
             with _GPU:
-                on_gpu = spectrogram.to(gpu)
-                return [_halves(network, on_gpu).cpu() for network in _on_gpu(instrument, gpu)]
+                return [_halves(network, spectrogram, gpu) for network, gpu in zip(networks, _on_apple_gpu(instrument))]
         except RuntimeError as error:
             log.warning("the GPU failed, finding the notes on the CPU instead: %s", error)
     spectrogram = spectrogram.contiguous(memory_format=torch.channels_last)
-    return list(_workers().map(lambda network: _halves(network, spectrogram), _model(instrument).acoustic_models()))
+    return list(_workers().map(lambda network: _halves(network, spectrogram), networks))
 
 
 @lru_cache(maxsize=1)
@@ -217,9 +224,10 @@ def _activations(instrument: str, audio: np.ndarray) -> np.ndarray:
     padded = np.zeros((pieces + 1) * half, dtype=np.float32)
     padded[: len(audio)] = audio
     quarter = half // HOP // 2
-    model = _model(instrument)
+    device = "cuda" if pick_device() == "cuda" else "cpu"  # an NVIDIA GPU does all of it; `_features` has the part a Mac's GPU does
+    model = _model(instrument).to(device)
     with torch.inference_mode():
-        features = _features(instrument, model.spectrogram(torch.from_numpy(padded)))
+        features = _features(instrument, model.spectrogram(torch.from_numpy(padded).to(device)))
 
     def batches(network, *inputs) -> list:
         """`network` on every piece, as jobs that each take BATCH pieces."""
@@ -238,7 +246,7 @@ def _activations(instrument: str, audio: np.ndarray) -> np.ndarray:
     frame, onset, offset, velocity = (joined(jobs) for jobs in acoustic)
     onset = joined(batches(model.onsets, onset, velocity))
     frame = joined(batches(model.frames, frame, onset, offset))
-    found = torch.stack((onset, offset, frame)).numpy()  # (3, pieces, frames of a piece, 88)
+    found = torch.stack((onset, offset, frame)).cpu().numpy()  # (3, pieces, frames of a piece, 88)
     middles = found[:, :, quarter : 3 * quarter].reshape(3, -1, found.shape[-1])
     return np.concatenate((found[:, 0, :quarter], middles, found[:, -1, 3 * quarter :]), axis=1)
 
