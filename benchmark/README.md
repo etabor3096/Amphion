@@ -353,6 +353,15 @@ python benchmark/calibrate_confidence.py --results-dir /tmp/results --held-out  
 
 The first report is `reports/2026-12-10-confidence.md`.
 
+## Why notes are wrong or missed (#210)
+
+`tools/note_errors.py` gives every wrong and every missed note one cause: a near miss in time, an overtone, another octave, a different pitch, or
+nothing there. It uses `score.py`'s matches and changes no score. First report: `reports/2026-12-26-note-errors.md`.
+
+```bash
+python benchmark/tools/note_errors.py --results-dir /tmp/results --out benchmark/reports/<date>-note-errors.md
+```
+
 ## The ceiling of the string and fret step (#208)
 
 `tools/tab_ceiling.py` gives the assigner the reference's own notes, in standard and in the song's true tuning, to show how much of the string and fret
