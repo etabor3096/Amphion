@@ -55,7 +55,7 @@ and `dev` was merged, which brought the new M4A reading (#245). 3 rounds of all 
 | Final code, 3 rounds | 140.9 (137.1 to 142.6) |
 
 The three rounds gave identical notes and chords. Against `dev` with the new M4A reading, none of 10,205 notes was added, lost or moved, two lengths changed by
-10 ms, and every score was the same.
+10 ms, 24 confidences by 0.001, and every score was the same.
 
 ## Speed without a GPU
 
@@ -94,6 +94,9 @@ Bleed The Freak (4:03, near the 4:05 limit), final code, 2 runs each. Most a run
 | --- | ---: | ---: |
 | CPU only | 7.3 and 7.6 GB | 8.8 and 9.0 GB |
 | With the Mac's GPU | 6.8 and 6.4 GB | 9.6 and 9.4 GB |
+
+With the GPU, macOS also reports a "peak memory footprint", which counts more than what is in RAM: 13.0 and 13.5 GB before, 12.9 and 14.4 GB after. So a 16 GB Mac
+has less to spare than the table suggests.
 
 It fits Cloud Run's 16 GiB. It would not fit 8 GiB.
 
