@@ -67,6 +67,17 @@ On the Mac with `AMPHION_DEVICE=cpu`, 3 alternating rounds:
 | Guitar notes, both songs | 25.4 (21.2 to 30.9) | 20.6 (16.4 to 29.0) | 1.2x |
 | Bass notes and pitch tracker, both songs | 31.2 (25.9 to 36.5) | 20.6 (16.6 to 28.7) and 13.5 (12.4 to 16.8), side by side | 1.5x |
 
+## Memory
+
+Bleed The Freak (4:03, near the 4:05 limit). Most a run had in RAM at once.
+
+| | Before | After |
+| --- | ---: | ---: |
+| CPU only, 2 runs | 7.7 and 7.7 GB | 8.6 and 8.9 GB |
+| With the Mac's GPU, 1 run | 6.3 GB | 9.7 GB |
+
+It fits Cloud Run's 16 GiB. It would not fit 8 GiB.
+
 ## Accuracy (A9)
 
 All 8 songs. Every score in the report is the same before and after. All three rounds gave identical files on each side.
