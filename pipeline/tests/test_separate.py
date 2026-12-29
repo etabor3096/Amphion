@@ -29,8 +29,9 @@ def test_the_device_can_be_chosen_and_falls_back_to_the_cpu(monkeypatch):
 @pytest.mark.parametrize("device, message, retried", [
     ("mps", "MPS backend out of memory", True), ("mps", "something else", False),
     ("mlx", "[METAL] Command buffer execution failed: Insufficient Memory", True), ("mlx", "something else", False),
+    ("mlx", "[METAL] Command buffer execution failed: Caused GPU Timeout Error (00000002:kIOGPUCommandBufferCallbackErrorTimeout).", True),
 ])
-def test_a_gpu_out_of_memory_is_retried_on_the_cpu(device, message, retried, monkeypatch):
+def test_a_gpu_failure_is_retried_on_the_cpu(device, message, retried, monkeypatch):
     import torch
 
     from amphion_pipeline import separate

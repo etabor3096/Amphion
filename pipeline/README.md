@@ -268,7 +268,7 @@ Every table above is from before this change. Full before and after numbers: `..
 - **On a Mac, `demucs-mlx` runs the same Demucs model** 1.7 to 2 times as fast as PyTorch's `mps` (`../benchmark/reports/2026-12-28-demucs-mlx.md`).
   `requirements.txt` installs it only there, and its parts differ more from PyTorch's (about -55 to -59 dB on the guitar and bass, in a 30 s excerpt). It downloads the weights
   converted by its author (`huggingface.co/ssmall256/demucs-mlx`) and checks their SHA-256. Set `AMPHION_DEVICE=mps` for
-  PyTorch on the GPU.
+  PyTorch on the GPU. If the GPU runs out of memory or times out (seen once, with two test suites running beside it), separation starts over on the CPU.
 - **Tried on the Mac and not kept:** more than 4 CPU threads, several segments per batch (both slower) and half precision (slower,
   and the parts came out wrong).
 
