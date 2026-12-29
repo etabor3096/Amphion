@@ -51,7 +51,7 @@ missing file and 1 for any other failure; on failure no output file is written (
 | --- | --- | --- |
 | `audio.py` load | librosa, hashlib | 44.1 kHz stereo and mono mix; SHA-256 of the input file's exact bytes |
 | `separate.py` | Demucs `htdemucs_6s` | guitar and bass parts, written only to a temp folder |
-| `note_model.py` | PyTorch | guitar and bass notes: start, length, pitch, confidence (see below) |
+| `note_model.py`, `note_model_mlx.py` | PyTorch, and MLX on a Mac | guitar and bass notes: start, length, pitch, confidence (see below) |
 | `bass_notes.py` | librosa pYIN | bass notes from the pitch track, used when the bass model finds too few (see below) |
 | `beats.py` | madmom | beat and downbeat times, beats per bar |
 | `harmony.py` | madmom | chord segments (from the song without drums and vocals), key |
@@ -107,10 +107,17 @@ below runs too, and `choose_bass_notes` uses its notes when the model finds fewe
 the tuning song where the model fails (22%) and the lowest where it works (90%). It is not perfect: on My Girl (62%) the model is
 used although the pitch tracker scores higher.
 
-**Speed.** The network reads 10-second pieces that overlap by half. The authors' code computes everything twice; `_activations` computes the
-convolutions, most of the work, once and shares them. That is about 1.65 times faster, and 92% to 100% of each part's notes stay within 10 ms (the
-convolutions now see the real audio past a piece's edge, not zeros). The all-song totals moved by 0.1 points or less, the mic-only ones by up to 0.3. The models still roughly
-double a run on a Mac with a GPU: `benchmark/reports/2026-12-26-note-models-speed.md`.
+**Speed.** The network reads 10-second pieces that overlap by half. `_activations` gives the same numbers, to within rounding, as working through them one at a time, in less time:
+
+- Two pieces share each half, so its convolutions are computed once. The authors' code computes them twice. (The convolutions then see the real audio past a
+  piece's edge, not zeros: 92% to 100% of each part's notes stayed within 10 ms, and the all-song totals moved by 0.1 points or less.)
+- Each normalization is folded into the convolution before it, and the recurrent layers take 16 pieces at a time.
+- The four networks run side by side on one core each. Guitar and bass run at the same time and would otherwise fight over the cores.
+  An NVIDIA GPU does the whole model, one job at a time (not tested: no machine here has one).
+- On a Mac the convolutions run on the GPU (`note_model_mlx.py`), because PyTorch has no fast one for a Mac's CPU. They use MLX and not PyTorch's `mps`, which can
+  go on with wrong numbers after a GPU error. If MLX reports an error, the CPU takes over. `AMPHION_DEVICE=cpu` or `mps` keeps the note models on the CPU.
+
+Before and after: `../benchmark/reports/2026-12-29-note-models-faster.md`.
 
 ## Tracking the bass's pitch (P1-06)
 
@@ -178,7 +185,7 @@ for loading the models once, as a cold instance would). Seconds per stage:
 a real song: the separation, beat and chord stages take time that depends on the length of the file, not on what is in it,
 but the note and tab stages scale with how many notes there are. The machine is an Apple M5 (4 performance and 6
 efficiency cores, 16 GB), not a container: there is no Docker here, and containerizing moved to P4-01. This Mac cannot pin
-cores, so `--threads` limits the thread pools of PyTorch, NumPy, numba and ONNX Runtime instead of giving the process
+cores, so `--threads` limits the thread pools of PyTorch, the note models, NumPy, numba and ONNX Runtime instead of giving the process
 exactly N CPUs. Upload, Cloud Run cold start, model download and the Firestore writes are not included. Treat the numbers
 as a lower bound for a cloud CPU, which is likely slower per core than an M5.
 
@@ -225,7 +232,7 @@ question of RC-08 for a 4:05 song, in `docs/decisions/RC-07-song-limit-4-05.md`.
 
 `analyze()` now runs the stages that do not need each other at the same time, in threads: beats and key, tempo and tuning
 (they only need the mixed audio) run while Demucs separates, then guitar notes, bass notes and chords (they need the separated
-parts) run side by side. In the timings, `notes` is the guitar and `bass` the bass; before 2026-12-26 `notes` was both. `--sequential` on the command line, or `analyze(..., parallel=False)`, runs one stage at a time. `-v` now also
+parts) run side by side. In the timings, `notes` is the guitar, `bass` the bass model and `pitch` the bass's pitch tracker; before 2026-12-29 `bass` was both of those, and before 2026-12-26 `notes` was guitar and bass. `--sequential` on the command line, or `analyze(..., parallel=False)`, runs one stage at a time. `-v` now also
 prints `total`, the real time; with overlap the stage times add up to more than it.
 
 Measured on the Apple M5 (4 performance, 6 efficiency cores, 16 GB) with Maple Syrup, a real 3-minute song, runs
