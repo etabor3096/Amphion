@@ -24,6 +24,11 @@ def _convolve(x: mx.array, kernel: mx.array) -> mx.array:
     return mx.concatenate([mx.conv2d(x, half, padding=1) for half in halves], axis=3)
 
 
+def free_memory() -> None:
+    """Give back the memory MLX keeps for its next step."""
+    mx.clear_cache()
+
+
 class Convolutions:
     """`_AcousticModel.convolutions` of one network whose normalizations have been folded in."""
 

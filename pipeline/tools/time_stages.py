@@ -44,7 +44,9 @@ def _capped_session(path, sess_options=None, *a, **kw):
 
 ort.InferenceSession = _capped_session
 
-from amphion_pipeline import analyze  # noqa: E402
+from amphion_pipeline import analyze, note_model  # noqa: E402
+
+note_model.WORKERS = min(args.threads, note_model.WORKERS)
 
 timings: dict[str, float] = {}
 started = time.perf_counter()

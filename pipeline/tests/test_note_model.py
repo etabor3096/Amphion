@@ -1,5 +1,6 @@
 """The guitar and bass note model (note_model.py): shape, pitch, timing, range, and how activations become notes."""
 from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import numpy as np
 import pytest
@@ -10,6 +11,8 @@ from amphion_pipeline import note_model
 from amphion_pipeline.bass_notes import choose_bass_notes
 from amphion_pipeline.note_model import transcribe_file
 from conftest import SR, _pluck
+
+CPU = torch.device("cpu")
 
 
 def _note_file(path, freq, starts, seconds=2.0):
@@ -125,11 +128,34 @@ def test_a_gpu_that_fails_is_replaced_by_the_cpu(monkeypatch):
 
 def test_other_code_keeps_its_pytorch_threads():
     before = torch.get_num_threads()
-    note_model._workers()
+    note_model._workers(CPU)
     assert torch.get_num_threads() == before
     with ThreadPoolExecutor(1) as pool:  # a thread that starts later
         assert pool.submit(torch.get_num_threads).result() == before
-    assert note_model._workers().submit(torch.get_num_threads).result() == 1
+    assert note_model._workers(CPU).submit(torch.get_num_threads).result() == 1
+
+
+def test_two_first_callers_share_one_set_of_threads():
+    """Guitar and bass get here together. Two sets would also leave PyTorch at one core for every thread that starts later."""
+    before = torch.get_num_threads()
+    for _ in range(5):
+        note_model._pool.cache_clear()
+        together = Barrier(2)
+
+        def first_call(_):
+            together.wait()
+            return note_model._workers(CPU)
+
+        with ThreadPoolExecutor(2) as callers:
+            one, other = callers.map(first_call, range(2))
+        assert one is other
+        with ThreadPoolExecutor(1) as later:
+            assert later.submit(torch.get_num_threads).result() == before
+
+
+def test_an_nvidia_gpu_gets_one_job_at_a_time():
+    assert note_model._workers(torch.device("cuda"))._max_workers == 1
+    assert note_model._workers(CPU)._max_workers == note_model.WORKERS
 
 
 def test_both_models_can_load_at_the_same_time():

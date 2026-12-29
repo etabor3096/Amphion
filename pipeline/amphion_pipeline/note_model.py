@@ -167,10 +167,20 @@ _GPU = Lock()  # one instrument at a time: guitar and bass running on an Apple G
 
 
 @lru_cache(maxsize=len(WEIGHTS))
-def _on_apple_gpu(instrument: str) -> list:
+def _gpu_convolutions(instrument: str) -> list:
     from .note_model_mlx import Convolutions  # Apple only
 
     return [Convolutions(network.blocks()) for network in _model(instrument).acoustic_models()]
+
+
+def _on_apple_gpu(instrument: str, spectrogram: torch.Tensor) -> list[torch.Tensor]:
+    from .note_model_mlx import free_memory  # Apple only
+
+    networks = _model(instrument).acoustic_models()
+    try:
+        return [_halves(network, spectrogram, gpu) for network, gpu in zip(networks, _gpu_convolutions(instrument))]
+    finally:
+        free_memory()
 
 
 def _halves(network: _AcousticModel, spectrogram: torch.Tensor, convolutions=None) -> torch.Tensor:
@@ -188,30 +198,38 @@ def _halves(network: _AcousticModel, spectrogram: torch.Tensor, convolutions=Non
 def _features(instrument: str, spectrogram: torch.Tensor) -> list[torch.Tensor]:
     """`_halves` of each of the four networks, with the convolutions on the GPU of a Mac. The recurrent layers stay on the CPU, because
     an Apple GPU is slower at those."""
-    networks = _model(instrument).acoustic_models()
     if pick_device() == "mlx":
         try:
             with _GPU:
-                return [_halves(network, spectrogram, gpu) for network, gpu in zip(networks, _on_apple_gpu(instrument))]
+                return _on_apple_gpu(instrument, spectrogram)
         except RuntimeError as error:
             log.warning("the GPU failed, finding the notes on the CPU instead: %s", error)
     spectrogram = spectrogram.contiguous(memory_format=torch.channels_last)
-    return list(_workers().map(lambda network: _halves(network, spectrogram), networks))
+    return list(_workers(spectrogram.device).map(lambda network: _halves(network, spectrogram), _model(instrument).acoustic_models()))
 
 
-@lru_cache(maxsize=1)
-def _workers() -> ThreadPoolExecutor:
+_STARTING = Lock()  # guitar and bass ask for the threads at the same time, and `lru_cache` alone would let both start a set
+
+
+def _workers(device: torch.device) -> ThreadPoolExecutor:
+    """The threads to work on: WORKERS of them for the CPU, and one for an NVIDIA GPU, so that it has one job at a time."""
+    with _STARTING:
+        return _pool(WORKERS if device.type == "cpu" else 1)
+
+
+@lru_cache(maxsize=2)
+def _pool(threads: int) -> ThreadPoolExecutor:
     """Threads that each use one core. PyTorch would otherwise split every small step over all cores, and the guitar and the bass,
     which run at the same time, would fight for them."""
     usual = torch.get_num_threads()
-    all_started = Barrier(WORKERS)
+    all_started = Barrier(threads)
 
     def one_core():
         torch.get_num_threads()  # a thread's first use of PyTorch takes the default, which would undo a limit set before it
         torch.set_num_threads(1)
 
-    pool = ThreadPoolExecutor(WORKERS, "note-model", initializer=one_core)
-    list(pool.map(lambda _: all_started.wait(), range(WORKERS)))
+    pool = ThreadPoolExecutor(threads, "note-model", initializer=one_core)
+    list(pool.map(lambda _: all_started.wait(), range(threads)))
     torch.set_num_threads(usual)  # the call above also changes the default for threads that start later
     return pool
 
@@ -219,7 +237,7 @@ def _workers() -> ThreadPoolExecutor:
 def _activations(instrument: str, audio: np.ndarray) -> np.ndarray:
     """(3, frames, 88), onset, offset and frame, for the whole part. It is read in 10-second pieces that overlap by half; each piece
     gives its middle. Two pieces share each half, so its convolutions are computed once and used in both. The recurrent layers take many
-    pieces at a time, which gives the same numbers for about a third of the work."""
+    pieces at a time, which gives the same numbers to within rounding, in less time."""
     half = SEGMENT // 2
     pieces = max(1, 2 * int(np.ceil(len(audio) / SEGMENT)) - 1)
     padded = np.zeros((pieces + 1) * half, dtype=np.float32)
@@ -235,7 +253,7 @@ def _activations(instrument: str, audio: np.ndarray) -> np.ndarray:
         def job(i):
             with torch.inference_mode():
                 return network(*(x[i : i + BATCH] for x in inputs))
-        return [_workers().submit(job, i) for i in range(0, pieces, BATCH)]
+        return [_workers(inputs[0].device).submit(job, i) for i in range(0, pieces, BATCH)]
 
     def joined(jobs) -> torch.Tensor:
         return torch.cat([job.result() for job in jobs])
