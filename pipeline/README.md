@@ -265,8 +265,8 @@ Every table above is from before this change. Full before and after numbers: `..
 - **Demucs uses a GPU when there is one** (`pick_device` in `separate.py`): NVIDIA, then Apple, then the CPU. Set
   `AMPHION_DEVICE=cpu` to get what Cloud Run does today. The Apple GPU's parts differ from the CPU's at about -85 dB, enough to add
   or drop a couple of borderline guitar notes in a song, so compare benchmark runs made on the same device.
-- **On a Mac, `demucs-mlx` runs the same Demucs model** about twice as fast as PyTorch's `mps` (`../benchmark/reports/2026-12-28-demucs-mlx.md`).
-  `requirements.txt` installs it only there, and its parts differ a little more from the CPU's (about -55 to -59 dB on the guitar and bass). It downloads the weights
+- **On a Mac, `demucs-mlx` runs the same Demucs model** 1.7 to 2 times as fast as PyTorch's `mps` (`../benchmark/reports/2026-12-28-demucs-mlx.md`).
+  `requirements.txt` installs it only there, and its parts differ more from PyTorch's (about -55 to -59 dB on the guitar and bass, in a 30 s excerpt). It downloads the weights
   converted by its author (`huggingface.co/ssmall256/demucs-mlx`) and checks their SHA-256. Set `AMPHION_DEVICE=mps` for
   PyTorch on the GPU.
 - **Tried on the Mac and not kept:** more than 4 CPU threads, several segments per batch (both slower) and half precision (slower,
