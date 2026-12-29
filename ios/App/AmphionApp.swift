@@ -62,3 +62,6 @@ struct RootView: View {
         }
     }
 }
+
+// Broken on purpose to show ios-tests blocks the merge (#43).
+let redDemo: Int = "not a number"
