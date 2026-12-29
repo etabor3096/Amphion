@@ -41,8 +41,8 @@ cd pipeline && source .venv/bin/activate
 python -m amphion_pipeline song.wav -o result.json     # add -v to print the time each stage takes
 ```
 
-MP3, M4A and WAV are read. M4A (and any other compressed format librosa cannot decode itself) needs `ffmpeg` on the
-machine; the P4 container will have to install it. Without `-o` the JSON is printed to stdout and anything the libraries
+MP3, M4A and WAV are read. M4A (and any other compressed format libsndfile cannot read) is decoded by `ffmpeg`, which the container
+has too. Without `ffmpeg` a Mac falls back to Core Audio, whose samples differ in the last bit from run to run: enough to change a few notes. Without `-o` the JSON is printed to stdout and anything the libraries
 print goes to stderr, so `python -m amphion_pipeline song.wav 2>/dev/null | jq .` works. The exit code is 0 on success, 2 for a
 missing file and 1 for any other failure; on failure no output file is written (RC-09). A 10-second clip takes about
 10 s and a 3-minute song about 2 minutes (see the timings below).
