@@ -15,7 +15,9 @@ from demucs.pretrained import get_model
 
 MODEL_NAME = "htdemucs_6s"
 INSTRUMENTS = ("guitar", "bass")
-_NO_MEMORY = ("out of memory", "insufficient memory", "unable to allocate", "attempting to allocate")  # PyTorch's words, then MLX's
+# What PyTorch, then MLX, say when the GPU is out of memory. The last one is any failure MLX gets from the Apple GPU while it works,
+# such as the timeout seen when other programs were using it.
+_GPU_FAILED = ("out of memory", "unable to allocate", "attempting to allocate", "command buffer execution failed")
 HARMONIC_PARTS = ("bass", "other", "guitar", "piano")  # everything that carries chords; drums and vocals are left out
 NON_STRING_PARTS = ("drums", "vocals", "other", "piano")
 
@@ -81,10 +83,10 @@ def _run_model(model, wav: torch.Tensor) -> torch.Tensor:
         return run("cpu")
     try:
         return _run_mlx(model.sources, wav) if device == "mlx" else run(device)
-    except RuntimeError as error:  # a GPU out of memory: slower is better than a failed song
-        if not any(words in str(error).lower() for words in _NO_MEMORY):
+    except RuntimeError as error:  # the GPU gave up: slower is better than a failed song
+        if not any(words in str(error).lower() for words in _GPU_FAILED):
             raise
-        log.warning("the GPU ran out of memory, separating on the CPU instead")
+        log.warning("the GPU failed, separating on the CPU instead: %s", error)
         model.to("cpu")
         return run("cpu")
     finally:
