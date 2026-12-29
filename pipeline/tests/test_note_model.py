@@ -74,6 +74,18 @@ def test_a_note_still_ringing_when_the_song_ends_stops_there(monkeypatch):
     assert (note["startTime"], note["duration"]) == (1.0, 1.0)
 
 
+@pytest.mark.parametrize("instrument, usual, lower", [("guitar", 40, 38), ("bass", 28, 27)])
+def test_the_model_listens_down_to_the_lowest_string(monkeypatch, instrument, usual, lower):
+    activations = np.zeros((3, 200, 88))
+    for pitch in (usual, lower):
+        activations[0, 48:53, pitch - note_model.LOWEST_PITCH] = [0.3, 0.6, 0.9, 0.6, 0.3]
+        activations[2, 50:90, pitch - note_model.LOWEST_PITCH] = 0.8
+    monkeypatch.setattr(note_model, "_activations", lambda *_: activations)
+    heard = lambda lowest: [n["pitch"] for n in note_model.transcribe(np.zeros(32000, dtype=np.float32), instrument, lowest)]
+    assert heard(None) == heard(usual) == heard(usual + 1) == [usual]
+    assert heard(lower) == [lower, usual]
+
+
 def _outputs(frames=100):
     return {name: np.zeros(frames) for name in ("onset", "offset", "frame")}
 

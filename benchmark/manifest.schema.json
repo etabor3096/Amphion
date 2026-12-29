@@ -37,6 +37,15 @@
           "description": "tuning: the pipeline may be tuned on it. held-out: never tuned on (RC-10). Optional (#203).",
           "enum": ["tuning", "held-out"]
         },
+        "tuning": {
+          "description": "The open strings of an instrument that is not in standard tuning, thickest first, as the published tab gives them. What a user would tell the app (#225).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "guitar": { "type": "string", "pattern": "^([A-G]#?[0-9] ){5}[A-G]#?[0-9]$" },
+            "bass": { "type": "string", "pattern": "^([A-G]#?[0-9] ){3}[A-G]#?[0-9]$" }
+          }
+        },
         "audioFile": { "description": "File name in the private audio folder (benchmark/audio/, gitignored). The exact file that was analyzed (RC-19).", "type": "string", "minLength": 1 },
         "audioSha256": { "$ref": "#/$defs/sha256" },
         "duration": { "description": "Length of the audio file in seconds. At most 245 (RC-07).", "type": "number", "exclusiveMinimum": 0, "maximum": 245 },

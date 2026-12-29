@@ -217,14 +217,17 @@ def _notes_of_pitch(onset, offset, frame) -> list[tuple[float, float, float]]:
     return notes
 
 
-def transcribe(audio: np.ndarray, instrument: str) -> list[dict]:
+def transcribe(audio: np.ndarray, instrument: str, lowest_pitch: int | None = None) -> list[dict]:
     """The notes in mono 16 kHz audio, in time order. string and fret are null until the tab-assignment step (P1-05).
 
+    `lowest_pitch` is the lowest open string (MIDI). When it is below the instrument's usual range, the range starts there.
     `confidence` is the model's onset output at the note's start, 0.3 to 1: how sure it is that a note starts there. Its velocity
     output is not used: on the benchmark it is 0.7 to 0.8 for nearly every note, right or wrong.
     """
     onset, offset, frame = _activations(_model(instrument), audio, _device())
     low, high = PITCH_RANGE[instrument]
+    if lowest_pitch is not None:
+        low = min(low, lowest_pitch)
     length = len(audio) / SAMPLE_RATE  # the last piece is padded with silence, where a note can seem to ring on
     found = []
     for pitch in range(low, high + 1):
@@ -248,6 +251,6 @@ def transcribe(audio: np.ndarray, instrument: str) -> list[dict]:
     ]
 
 
-def transcribe_file(path: Path, instrument: str) -> list[dict]:
+def transcribe_file(path: Path, instrument: str, lowest_pitch: int | None = None) -> list[dict]:
     audio, _ = librosa.load(str(path), sr=SAMPLE_RATE, mono=True)
-    return transcribe(audio, instrument)
+    return transcribe(audio, instrument, lowest_pitch)
