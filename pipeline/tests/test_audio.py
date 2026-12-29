@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import audioread
@@ -59,8 +60,26 @@ def test_m4a_is_decoded_by_ffmpeg_and_the_same_on_every_thread(clip_path, tmp_pa
         np.testing.assert_array_equal(pool.submit(load_audio, m4a).result().mono, expected)
 
 
+@pytest.mark.parametrize("name, title", [("Song: live.m4a", ""), ("-song.m4a", ""), ("song.m4a", "Stream #0:0: Audio: Live")])
+def test_odd_names_and_titles_are_read(clip_path, tmp_path, monkeypatch, name, title):
+    if not shutil.which("ffmpeg"):
+        pytest.skip("needs ffmpeg")
+    monkeypatch.chdir(tmp_path)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", clip_path, "-c:a", "aac", "-metadata", f"title={title}", f"file:{name}"], check=True)
+    assert abs(load_audio(name).duration - 10.0) < 0.1
+
+
+def test_m4a_is_still_read_without_ffmpeg(clip_path, tmp_path, monkeypatch):
+    if not shutil.which("ffmpeg") or sys.platform != "darwin":
+        pytest.skip("Core Audio is on a Mac only")
+    m4a = tmp_path / "clip.m4a"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", clip_path, "-c:a", "aac", str(m4a)], check=True)
+    monkeypatch.setattr("amphion_pipeline.audio.shutil.which", lambda name: None)
+    assert abs(load_audio(m4a).duration - 10.0) < 0.1
+
+
 def test_a_file_that_is_not_audio_is_an_error(tmp_path):
     path = tmp_path / "words.m4a"
     path.write_text("not audio")
-    with pytest.raises(audioread.DecodeError):
+    with pytest.raises((ValueError, audioread.DecodeError)):  # with ffmpeg, without it
         load_audio(path)
