@@ -1,5 +1,10 @@
+import shutil
 import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
 
+import audioread
+import librosa
 import numpy as np
 import pytest
 import soundfile as sf
@@ -29,8 +34,6 @@ def test_a_mono_file_is_duplicated_to_two_channels(tmp_path):
 
 
 def test_mp3_and_m4a_are_read_at_the_same_length(clip_path, tmp_path):
-    import shutil
-
     mp3 = tmp_path / "clip.mp3"
     try:
         data, rate = sf.read(clip_path)
@@ -42,3 +45,41 @@ def test_mp3_and_m4a_are_read_at_the_same_length(clip_path, tmp_path):
         m4a = tmp_path / "clip.m4a"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-i", clip_path, "-c:a", "aac", str(m4a)], check=True)
         assert abs(load_audio(m4a).duration - 10.0) < 0.1
+
+
+def test_m4a_is_decoded_by_ffmpeg_and_the_same_on_every_thread(clip_path, tmp_path):
+    """Core Audio, librosa's choice on a Mac, gives other samples on another thread."""
+    if not shutil.which("ffmpeg"):
+        pytest.skip("needs ffmpeg")
+    m4a = tmp_path / "clip.m4a"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", clip_path, "-ar", "48000", "-ac", "1", "-c:a", "aac", str(m4a)], check=True)
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", m4a, "-f", "s16le", "-"], capture_output=True, check=True).stdout
+    expected = librosa.resample(np.frombuffer(raw, "<i2").astype(np.float32) / 32768, orig_sr=48000, target_sr=SAMPLE_RATE)
+    np.testing.assert_array_equal(load_audio(m4a).mono, expected)
+    with ThreadPoolExecutor(1) as pool:
+        np.testing.assert_array_equal(pool.submit(load_audio, m4a).result().mono, expected)
+
+
+@pytest.mark.parametrize("name, title", [("Song: live.m4a", ""), ("-song.m4a", ""), ("song.m4a", "Stream #0:0: Audio: Live")])
+def test_odd_names_and_titles_are_read(clip_path, tmp_path, monkeypatch, name, title):
+    if not shutil.which("ffmpeg"):
+        pytest.skip("needs ffmpeg")
+    monkeypatch.chdir(tmp_path)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", clip_path, "-c:a", "aac", "-metadata", f"title={title}", f"file:{name}"], check=True)
+    assert abs(load_audio(name).duration - 10.0) < 0.1
+
+
+def test_m4a_is_still_read_without_ffmpeg(clip_path, tmp_path, monkeypatch):
+    if not shutil.which("ffmpeg") or sys.platform != "darwin":
+        pytest.skip("Core Audio is on a Mac only")
+    m4a = tmp_path / "clip.m4a"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-i", clip_path, "-c:a", "aac", str(m4a)], check=True)
+    monkeypatch.setattr("amphion_pipeline.audio.shutil.which", lambda name: None)
+    assert abs(load_audio(m4a).duration - 10.0) < 0.1
+
+
+def test_a_file_that_is_not_audio_is_an_error(tmp_path):
+    path = tmp_path / "words.m4a"
+    path.write_text("not audio")
+    with pytest.raises((ValueError, audioread.DecodeError)):  # with ffmpeg, without it
+        load_audio(path)
