@@ -3,7 +3,7 @@
 **Status: OPEN.** The facts and the recommendation were written by the dev agent (Issue #217). Which datasets may be used is Elijah's decision. This is
 not legal advice.
 
-All sources were checked on 2026-12-29. Nothing was downloaded beyond the license pages and descriptions.
+All sources were checked on 2026-12-29. Only the license pages, descriptions and papers were read; no dataset was downloaded. "Not stated" means not stated there.
 
 ## Summary
 
@@ -18,7 +18,7 @@ All sources were checked on 2026-12-29. Nothing was downloaded beyond the licens
 
 | Dataset | What it is | String and fret | Size | License | Product? |
 | --- | --- | --- | --- | --- | --- |
-| [GuitarSet](https://zenodo.org/records/3371780) 1.1.0 | Acoustic steel-string, about 3 hours, one player at a time, recorded per string | Yes | 8.2 GB | CC BY 4.0 | **Yes**, with credit |
+| [GuitarSet](https://zenodo.org/records/3371780) 1.1.0 | Acoustic, about 3 hours, recorded per string | Yes | 8.2 GB | CC BY 4.0 | **Yes**, with credit |
 | [Guitar-TECHS](https://zenodo.org/records/14963133) | Electric, 5.2 hours, 3 players, several microphones: techniques, chords, scales, excerpts | Notes per string, so the fret follows from the tuning | 4.1 GB | CC BY 4.0 | **Yes**, with credit |
 | [EGSet12](https://zenodo.org/records/11406378) | Electric, 12 solo pieces, 6 minutes | Made to test tab transcription | 0.1 GB | CC BY 4.0 | **Yes**, but only big enough for testing |
 | [EGDB-PG](https://zenodo.org/records/19789500) | Electric: the 2 hours of EGDB played through 256 amplifier settings | Recorded per string | 135 GB | CC BY 4.0 on this record | **Ask first**: it is made from EGDB, whose own [page](https://ss12f32v.github.io/Guitar-Transcription/) states no license |
@@ -48,7 +48,8 @@ its giver owns: none of these records says that every right in the music was cle
 The file we use is tagged MIT by the person who trained it. Whether the limits on the training recordings reach a model trained on them is an open legal question that this
 record cannot answer. For a class project the risk looks small. For an app that earns money it should be settled first.
 
-Other files in that repository do not avoid the question: `guitar-fl.pth` was trained on scores bought from a commercial source, by the same authors' account.
+Other files in that repository do not avoid the question. `guitar-fl.pth` seems, from its name, to be trained on the François Leduc transcriptions, whose scores were
+bought from a commercial source (GAPS paper, table 1).
 
 The bass model was trained on [FiloBass](https://zenodo.org/records/10069709). Its record says CC BY 4.0. Who owns the recordings behind it was not checked. The terms of the
 data behind Demucs and madmom were not checked either.
