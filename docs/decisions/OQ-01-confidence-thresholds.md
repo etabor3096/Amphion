@@ -20,7 +20,11 @@ scale, so 0.4 flagged too few of the wrong ones. All notes on the tuning songs, 
 
 - **Bass flags are still weak:** 38.2% of them are wrong notes, and 17.6% on With Rob as My Witness.
 - **Songs processed before the new models keep their old scores.** At 0.55 the app marks far more of their notes: 60.4% instead of 21.7% on the
-  tuning songs. The app with 0.55 and the pipeline with the new models should go out together. Processing a song again fixes it.
+  tuning songs. The app with 0.55 and the pipeline with the new models should go out together. The app cannot process a Ready song
+  again; adding it again as a new song would give it new scores, without the user's edits.
+- **Their Library card also falls behind.** The card shows the stored `flaggedCount`, counted at 0.4, while the Song screen marks notes at 0.55. So the
+  screen can show more "?" marks than the card's "N notes to check", until the user's first edit rewrites the count. Not changed here.
+- Know Your Name's bass comes from the pitch tracker, not the bass model. Without it the 0.55 row is 28.9%, 67.0% and 40.6%.
 
 The rest of this record describes the first choice, made with Basic Pitch's scores.
 
