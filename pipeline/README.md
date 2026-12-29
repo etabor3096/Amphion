@@ -107,12 +107,13 @@ below runs too, and `choose_bass_notes` uses its notes when the model finds fewe
 the tuning song where the model fails (22%) and the lowest where it works (90%). It is not perfect: on My Girl (62%) the model is
 used although the pitch tracker scores higher.
 
-**Speed.** The network reads 10-second pieces that overlap by half. `_activations` gives the same numbers as working through them one at a time, with less work:
+**Speed.** The network reads 10-second pieces that overlap by half. `_activations` gives the same numbers, to within rounding, as working through them one at a time, in less time:
 
 - Two pieces share each half, so its convolutions are computed once. The authors' code computes them twice. (The convolutions then see the real audio past a
   piece's edge, not zeros: 92% to 100% of each part's notes stayed within 10 ms, and the all-song totals moved by 0.1 points or less.)
 - Each normalization is folded into the convolution before it, and the recurrent layers take 16 pieces at a time.
 - The four networks run side by side on one core each. Guitar and bass run at the same time and would otherwise fight over the cores.
+  An NVIDIA GPU does the whole model, one job at a time (not tested: no machine here has one).
 - On a Mac the convolutions run on the GPU (`note_model_mlx.py`), because PyTorch has no fast one for a Mac's CPU. They use MLX and not PyTorch's `mps`, which can
   go on with wrong numbers after a GPU error. If MLX reports an error, the CPU takes over. `AMPHION_DEVICE=cpu` or `mps` keeps the note models on the CPU.
 
@@ -184,7 +185,7 @@ for loading the models once, as a cold instance would). Seconds per stage:
 a real song: the separation, beat and chord stages take time that depends on the length of the file, not on what is in it,
 but the note and tab stages scale with how many notes there are. The machine is an Apple M5 (4 performance and 6
 efficiency cores, 16 GB), not a container: there is no Docker here, and containerizing moved to P4-01. This Mac cannot pin
-cores, so `--threads` limits the thread pools of PyTorch, NumPy, numba and ONNX Runtime instead of giving the process
+cores, so `--threads` limits the thread pools of PyTorch, the note models, NumPy, numba and ONNX Runtime instead of giving the process
 exactly N CPUs. Upload, Cloud Run cold start, model download and the Firestore writes are not included. Treat the numbers
 as a lower bound for a cloud CPU, which is likely slower per core than an M5.
 
