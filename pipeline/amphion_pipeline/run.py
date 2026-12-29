@@ -14,6 +14,7 @@ from .beats import track_beats
 from .bass_notes import detect_bass_notes_from_file, choose_bass_notes
 from .harmony import detect_chords, detect_key
 from .note_model import transcribe_file
+from .open_strings import check_open_strings
 from .separate import INSTRUMENTS, separate_parts
 from .tab_assign import assign_strings_and_frets
 from .tempo_tuning import estimate_tempo, estimate_tuning_offset_cents
@@ -70,6 +71,7 @@ def analyze(
     tmp_root: str | Path | None = None,
     timings: dict[str, float] | None = None,
     parallel: bool = True,
+    open_strings: dict | None = None,
 ) -> dict:
     """Analyze one audio file and return its RC-20 document.
 
@@ -77,12 +79,16 @@ def analyze(
     temp folder if None). That folder is deleted when this function leaves, on success and on any exception (RC-03).
     Any failure in separation, note detection, beats or chords raises: a partial tab is never returned (RC-09).
 
+    `open_strings` is the tuning the user gave, such as `{"guitar": (64, 59, 55, 50, 45, 38)}` for drop D (`open_strings.py`).
+    An instrument left out is in standard tuning. A tuning that makes no sense raises ValueError before any work is done.
+
     Stages that do not need each other run at the same time (`parallel=True`, the default). Beats and the key, tempo and
     tuning only need the mixed audio, so they run while Demucs separates. Notes (the guitar), bass and chords need the
     separated parts and run side by side once separation is done. The result is identical to `parallel=False`. Each entry in
     `timings` is that stage's own duration, so with `parallel=True` they add up to more than the real time taken;
     `timings["total"]` is the real time from loading to the finished tab.
     """
+    tuned = check_open_strings(open_strings)
     timings = {} if timings is None else timings
     began = time.perf_counter()
     audio_path = Path(audio_path)
@@ -106,11 +112,11 @@ def analyze(
         with _stage("notes", timings):
             if "guitar" not in stems:  # a bass recorded alone has no guitar part (separate.py)
                 return []
-            return transcribe_file(stems["guitar"], "guitar")
+            return transcribe_file(stems["guitar"], "guitar", min(tuned["guitar"]))
 
     def bass_task(stems):
         with _stage("bass", timings):  # two note finders: bass_notes.py says which one is used when
-            return choose_bass_notes(transcribe_file(stems["bass"], "bass"), detect_bass_notes_from_file(stems["bass"]))
+            return choose_bass_notes(transcribe_file(stems["bass"], "bass", min(tuned["bass"])), detect_bass_notes_from_file(stems["bass"]))
 
     def chords_task(harmonic):
         with _stage("chords", timings):
@@ -134,7 +140,7 @@ def analyze(
 
     with _stage("tab", timings):
         for instrument in INSTRUMENTS:
-            tabs[instrument] = assign_strings_and_frets(tabs[instrument], instrument, tuning)
+            tabs[instrument] = assign_strings_and_frets(tabs[instrument], instrument, tuning, open_pitches=tuned[instrument])
     timings["total"] = round(time.perf_counter() - began, 2)
     log.info("total      %6.2f s", timings["total"])
 
