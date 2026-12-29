@@ -28,7 +28,7 @@ By stage, over all 14 runs of each side (the guitar stage: the 12 with a guitar)
 | Strings and frets | 0.1 (0.0 to 0.4) | 0.2 (0.0 to 0.4) |
 | Load | 0.2 (0.2 to 0.2) | 0.2 (0.2 to 0.3) |
 
-- **Every other stage except loading was a little slower,** beats the most (3.4 to 4.1 s). The cause was not measured.
+- **Every other stage except loading was a little slower,** from 1.5 s on the bass (32.9 to 34.4 s) down to about 0.1 s. The cause was not measured.
 - **Demucs is 1.7 to 2 times as fast** (1.7 in the full round of 8 songs, 187.9 to 113.3 s; 1.9 by the medians above), **but a song gains less than before,** because finding the notes is now the longest part and runs on the CPU either way.
 - **The times vary a lot.** The same song's Demucs stage took from 16.3 to 31.4 s before and from 7.9 to 17.0 s after (My Girl). The cause was not
   found. In the single full round, Maple Syrup (47.5 to 48.6 s) and My Girl (46.9 to 47.2 s) were not faster.
