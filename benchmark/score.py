@@ -219,14 +219,13 @@ def count_playable(notes: list[dict]) -> int:
     return playable
 
 
-def score_notes(reference_notes: list[dict], detected_notes: list[dict]) -> NoteCounts:
-    """Match detected notes to reference notes (pitch and onset only) and count the string and fret hits."""
-    counts = NoteCounts(reference=len(reference_notes), detected=len(detected_notes), playable=count_playable(detected_notes))
+def match_notes(reference_notes: list[dict], detected_notes: list[dict]) -> list[tuple[int, int]]:
+    """(reference index, detected index) of each detected note with the right pitch and onset (RC-10)."""
     if not reference_notes or not detected_notes:
-        return counts
+        return []
     ref_intervals, ref_hz = _arrays(reference_notes)
     det_intervals, det_hz = _arrays(detected_notes)
-    matches = mir_eval.transcription.match_notes(
+    return mir_eval.transcription.match_notes(
         ref_intervals,
         ref_hz,
         det_intervals,
@@ -235,7 +234,12 @@ def score_notes(reference_notes: list[dict], detected_notes: list[dict]) -> Note
         pitch_tolerance=PITCH_TOLERANCE_CENTS,
         offset_ratio=None,  # RC-10 scores the start of a note only
     )
-    for ref_index, det_index in matches:
+
+
+def score_notes(reference_notes: list[dict], detected_notes: list[dict]) -> NoteCounts:
+    """Match detected notes to reference notes (pitch and onset only) and count the string and fret hits."""
+    counts = NoteCounts(reference=len(reference_notes), detected=len(detected_notes), playable=count_playable(detected_notes))
+    for ref_index, det_index in match_notes(reference_notes, detected_notes):
         ref, det = reference_notes[ref_index], detected_notes[det_index]
         same_string, same_fret = ref["string"] == det["string"], ref["fret"] == det["fret"]
         counts.matched += 1
