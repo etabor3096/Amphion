@@ -48,14 +48,87 @@ def test_a_note_past_the_first_ten_seconds_keeps_its_song_time(tmp_path):
 
 def test_a_stretch_with_its_context_gives_the_same_features_as_the_whole():
     """What lets two overlapping pieces share their convolutions (_activations)."""
-    model = note_model._model("guitar")
+    model = note_model._model("guitar").frame_model
     frames = torch.randn(1, 1, 300, 229, generator=torch.Generator().manual_seed(0))
     with torch.inference_mode():
-        whole = model.features(frames)[:, 100:200]
-        part = model.features(frames[:, :, 100 - note_model.CONTEXT : 200 + note_model.CONTEXT])[:, note_model.CONTEXT : -note_model.CONTEXT]
-        too_little = model.features(frames[:, :, 100:200])
+        whole = model.features(frames)[0, 100:200]
+        part = model.features(frames[:, :, 100 - note_model.CONTEXT : 200 + note_model.CONTEXT])[0, note_model.CONTEXT : -note_model.CONTEXT]
+        too_little = model.features(frames[:, :, 100:200])[0]
     assert torch.allclose(part, whole, atol=1e-3)
     assert not torch.allclose(too_little, whole, atol=1e-3)
+
+
+def _plucks(seconds):
+    rng = np.random.default_rng(0)
+    audio = rng.normal(0, 0.002, int(seconds * note_model.SAMPLE_RATE)).astype(np.float32)
+    for start, freq in zip(np.arange(0.3, seconds - 1, 0.7), [220.0, 110.0, 329.6, 146.8, 82.4] * 20):
+        t = np.arange(note_model.SAMPLE_RATE) / note_model.SAMPLE_RATE
+        i = int(start * note_model.SAMPLE_RATE)
+        audio[i : i + len(t)] += (0.3 * np.sin(2 * np.pi * freq * t) * np.exp(-3 * t)).astype(np.float32)
+    return audio
+
+
+def _one_piece_at_a_time(instrument, audio):
+    """What `_activations` works out, written the plain way: every normalization a step of its own, one 10-second piece after another."""
+    model = note_model._Transcriber()
+    weights = note_model._load_weights(note_model.weights_path(instrument))
+    own = {k: v for k, v in weights.items() if not k.startswith(("spectrogram_extractor.", "logmel_extractor."))}
+    model.load_state_dict({**own, "mel": weights["logmel_extractor.melW"], "window": model.window})
+    model.eval()
+    half, frames = note_model.SEGMENT // 2, note_model.SEGMENT // 2 // note_model.HOP
+    pieces = max(1, 2 * int(np.ceil(len(audio) / note_model.SEGMENT)) - 1)
+    padded = np.zeros((pieces + 1) * half, dtype=np.float32)
+    padded[: len(audio)] = audio
+    out = []
+    with torch.inference_mode():
+        spectrogram = model.spectrogram(torch.from_numpy(padded))[:, :, : (pieces + 1) * frames + note_model.CONTEXT]
+        features = [network.features(spectrogram)[:, : (pieces + 1) * frames] for network in model.acoustic_models()]
+        for i in range(pieces):
+            part = [network(x[:, i * frames : (i + 2) * frames]) for network, x in zip(model.acoustic_models(), features)]
+            onset = model.onsets(part[1], part[3])
+            found = torch.cat((onset, part[2], model.frames(part[0], onset, part[2]))).numpy()
+            out.append(found[:, 0 if i == 0 else frames // 2 : 2 * frames if i == pieces - 1 else 3 * frames // 2])
+    return np.concatenate(out, axis=1)
+
+
+@pytest.mark.parametrize("instrument, seconds", [("guitar", 4), ("guitar", 23), ("bass", 23)])  # one piece, then 5 in 3 batches
+def test_the_fast_way_gives_the_same_numbers_as_the_plain_way(instrument, seconds, monkeypatch):
+    monkeypatch.setenv("AMPHION_DEVICE", "cpu")
+    monkeypatch.setattr(note_model, "BATCH", 2)
+    audio = _plucks(seconds)
+    expected = _one_piece_at_a_time(instrument, audio)
+    assert expected.max() > 0.3  # there is something to compare
+    np.testing.assert_allclose(note_model._activations(instrument, audio), expected, atol=1e-3)
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs an Apple GPU")
+def test_an_apple_gpu_gives_the_same_numbers_as_the_cpu(monkeypatch):
+    audio, found = _plucks(23), {}
+    for device in ("cpu", "mps"):
+        monkeypatch.setenv("AMPHION_DEVICE", device)
+        found[device] = note_model._activations("guitar", audio)
+    np.testing.assert_allclose(found["mps"], found["cpu"], atol=1e-3)
+
+
+def test_a_gpu_that_fails_is_replaced_by_the_cpu(monkeypatch):
+    def fail(*_):
+        raise RuntimeError("GPU Timeout Error")
+
+    audio = _plucks(4)
+    monkeypatch.setenv("AMPHION_DEVICE", "cpu")
+    expected = note_model._activations("guitar", audio)
+    monkeypatch.setenv("AMPHION_DEVICE", "mps")
+    monkeypatch.setattr(note_model, "_on_gpu", fail)
+    np.testing.assert_array_equal(note_model._activations("guitar", audio), expected)
+
+
+def test_other_code_keeps_its_pytorch_threads():
+    before = torch.get_num_threads()
+    note_model._workers()
+    assert torch.get_num_threads() == before
+    with ThreadPoolExecutor(1) as pool:  # a thread that starts later
+        assert pool.submit(torch.get_num_threads).result() == before
+    assert note_model._workers().submit(torch.get_num_threads).result() == 1
 
 
 def test_both_models_can_load_at_the_same_time():

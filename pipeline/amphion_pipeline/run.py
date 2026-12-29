@@ -60,8 +60,8 @@ class _InlineExecutor:
 
 # Threads, not processes: the heavy work (PyTorch, ONNX Runtime, NumPy) runs outside the GIL, and the stages share
 # the audio in memory instead of copying it. Separation runs on the calling thread. Beats and details (2 stages) run
-# during it, then notes, bass and chords (3 stages) after it, so 5 workers means nothing ever waits for a free one.
-_WORKERS = 5
+# during it, then notes, bass, bass pitch and chords (4 stages) after it, so 6 workers means nothing ever waits for a free one.
+_WORKERS = 6
 
 
 def analyze(
@@ -109,8 +109,12 @@ def analyze(
             return transcribe_file(stems["guitar"], "guitar")
 
     def bass_task(stems):
-        with _stage("bass", timings):  # two note finders: bass_notes.py says which one is used when
-            return choose_bass_notes(transcribe_file(stems["bass"], "bass"), detect_bass_notes_from_file(stems["bass"]))
+        with _stage("bass", timings):
+            return transcribe_file(stems["bass"], "bass")
+
+    def bass_pitch_task(stems):
+        with _stage("pitch", timings):  # the second bass note finder: bass_notes.py says which one is used when
+            return detect_bass_notes_from_file(stems["bass"])
 
     def chords_task(harmonic):
         with _stage("chords", timings):
@@ -125,12 +129,13 @@ def analyze(
                 stems, harmonic = separate_parts(audio.stereo, audio.sample_rate, Path(work_dir))
             guitar_future = pool.submit(guitar_task, stems)
             bass_future = pool.submit(bass_task, stems)
+            bass_pitch_future = pool.submit(bass_pitch_task, stems)
             chords_future = pool.submit(chords_task, harmonic)
             # result() re-raises a stage's error here, so a failed stage means no document (RC-09).
             beats, downbeats, beats_per_bar = beats_future.result()
             key, bpm, tuning = details_future.result()
             chords = chords_future.result()
-            tabs = {"guitar": guitar_future.result(), "bass": bass_future.result()}
+            tabs = {"guitar": guitar_future.result(), "bass": choose_bass_notes(bass_future.result(), bass_pitch_future.result())}
 
     with _stage("tab", timings):
         for instrument in INSTRUMENTS:
