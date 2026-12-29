@@ -11,6 +11,7 @@ its extra dependencies.
 from __future__ import annotations
 
 import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
@@ -40,7 +41,7 @@ FFT = 2048
 FRAMES_PER_SECOND = SAMPLE_RATE // HOP
 SEGMENT = 10 * SAMPLE_RATE  # the length the model was trained on
 CONTEXT = 8  # frames: eight 3-wide convolutions, one frame each side per convolution
-WORKERS = 8  # threads of one core each: four networks for the guitar and four for the bass
+WORKERS = min(8, os.cpu_count() or 1)  # threads of one core each: four networks for the guitar and four for the bass
 BATCH = 16  # pieces the recurrent layers take at a time; more is hardly faster and needs more memory
 LOWEST_PITCH = 21  # the first of the 88 outputs is A0
 ONSET_THRESHOLD = OFFSET_THRESHOLD = 0.3  # the authors' defaults, not tuned on the benchmark
