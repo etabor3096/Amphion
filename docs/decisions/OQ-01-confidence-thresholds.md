@@ -6,13 +6,27 @@
 
 | Threshold | Value | A note or chord is marked "?" when |
 | --- | ---: | --- |
-| `noteThreshold` (guitar and bass) | **0.4** | its `confidence` is below 0.4 and the user has not edited or confirmed it |
+| `noteThreshold` (guitar and bass) | **0.55** (0.4 until 2026-12-28) | its `confidence` is below 0.55 and the user has not edited or confirmed it |
 | `chordThreshold` | **0.75** | its `confidence` is below 0.75 and the user has not picked it |
 
-**2026-12-26, new note models:** `noteThreshold` stays at 0.4. `confidence` now comes from the note model's onset output. On the tuning
-songs 73% of the notes it flags are wrong (uploads 73%, mic 73%), against 62.6% before, and it flags 11% of notes instead of 21.7%. Know Your Name's
-bass is left out: it comes from the pitch tracker. 0.4 now misses more: it flags 17% of the wrong notes, against 26.2% before. The rule below
-would now pick 0.65 (62.8% of flagged notes wrong; uploads 61.2%, mic 63.9%). The approved 0.4 is kept until a new value is approved.
+**2026-12-28: note threshold 0.55, set by Elijah in chat "for now".** The new note models (`pipeline/README.md`) score their notes on another
+scale, so 0.4 flagged too few of the wrong ones. All notes on the tuning songs, from `benchmark/reports/2026-12-28-confidence.md`:
+
+| Note threshold | Notes flagged | Flags that were wrong notes | Wrong notes that were flagged |
+| --- | ---: | ---: | ---: |
+| 0.40 | 12.8% | 72.3% | 19.0% |
+| **0.55** | **30.6%** | **67.1%** (uploads 68.6%, mic 66.3%) | **42.2%** |
+| 0.65, what the rule below picks | 46.3% | 63.4% | 60.5% |
+
+- **Bass flags are still weak:** 38.2% of them are wrong notes, and 17.6% on With Rob as My Witness.
+- **Songs processed before the new models keep their old scores.** At 0.55 the app marks far more of their notes: 60.4% instead of 21.7% on the
+  tuning songs. The app with 0.55 and the pipeline with the new models should go out together. The app cannot process a Ready song
+  again; adding it again as a new song would give it new scores, without the user's edits.
+- **Their Library card also falls behind.** The card shows the stored `flaggedCount`, counted at 0.4, while the Song screen marks notes at 0.55. So the
+  screen can show more "?" marks than the card's "N notes to check", until the user's first edit rewrites the count. Not changed here.
+- Know Your Name's bass comes from the pitch tracker, not the bass model. Without it the 0.55 row is 28.9%, 67.0% and 40.6%.
+
+The rest of this record describes the first choice, made with Basic Pitch's scores.
 
 ## How it works
 

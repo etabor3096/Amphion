@@ -20,7 +20,7 @@ extension Instrument {
 /// service uses for the song's `flaggedCount`; `pipeline/tests/test_confidence_config.py` and `ConfidenceThresholdsTests`
 /// fail if they differ.
 enum LowConfidence {
-    static let note = 0.4
+    static let note = 0.55
     static let chord = 0.75
 }
 
