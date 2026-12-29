@@ -26,6 +26,7 @@ String / fret / both, of the matched notes:
 | Near position, guitar / bass | 70.6% / 63.9% | 69.8% / 61.2% |
 
 - **Got worse:** Bleed The Freak's string alone on the guitar (74.0% to 69.5%) and its near position (guitar 89.6% to 81.2%, bass 90.3% to 74.4%).
+- **Notes with no playable position** in Bleed The Freak rose from 25 to 36 on the guitar and fell from 19 to 8 on the bass. La Jolla's 3 are gone.
 - The note models listen down to the lowest string given, so Bleed The Freak gains a few notes on its lowest strings (matched: guitar 442 to 452, bass 278 to 281).
 - The other 6 songs are in standard tuning, so their results are the ones from the "before" run, not a second run.
 - The two songs are held out (RC-10). Nothing was tuned on them: their tuning is an input, like the audio.
