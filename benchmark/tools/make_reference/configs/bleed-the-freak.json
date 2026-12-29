@@ -8,7 +8,7 @@
     "bass": "bleed-the-freak.bass.txt"
   },
   "map_from": "bass",
-  "bpm": 93.2,
+  "bpm": 96,
   "fit_parts": [
     "bass"
   ],
@@ -20,5 +20,6 @@
     24,
     70
   ],
-  "local_range": 0.4
+  "local_range": 0.4,
+  "attack_bars": 4
 }

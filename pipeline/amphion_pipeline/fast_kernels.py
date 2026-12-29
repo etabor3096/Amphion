@@ -1,4 +1,4 @@
-"""Faster versions of a few slow inner loops in madmom, librosa and Basic Pitch. The math is the same, so the tabs are the same.
+"""Faster versions of a few slow inner loops in madmom and librosa. The math is the same, so the tabs are the same.
 
 Profiling a 3-minute song showed most of the time outside Demucs going to these loops, none of which used the hardware:
 
@@ -9,8 +9,6 @@ Profiling a 3-minute song showed most of the time outside Demucs going to these 
 * librosa's Viterbi search (pYIN, the bass). It tries every jump between about 900 pitch states in every frame, although
   pYIN only allows short ones. Here the short jumps are searched one by one and all the others, which share one tiny
   probability, as a group. The path is exactly the same.
-* Basic Pitch's note search, which looked through the whole song for its loudest remaining frame once per note. Here the
-  loudest value of each frame is remembered, and only the frames that changed are looked at again.
 
 `install()` puts them in place. It changes library internals, which is safe only because the versions are pinned
 (`requirements.txt`); `tests/test_fast_kernels.py` checks each one against the original it replaces.
@@ -22,7 +20,6 @@ import numba
 import numpy as np
 import scipy.fft
 import torch
-from basic_pitch import note_creation
 from madmom.audio import stft as madmom_stft
 from madmom.audio.signal import FramedSignal
 from madmom.ml.nn import activations, layers
@@ -32,7 +29,6 @@ original_lstm = layers.LSTMLayer.activate
 original_recurrent = layers.RecurrentLayer.activate
 original_stft = madmom_stft.stft
 original_viterbi = librosa.sequence._viterbi
-original_note_search = note_creation.output_to_notes_polyphonic
 
 
 def convolution(self, data, **kwargs):
@@ -194,80 +190,6 @@ def viterbi(log_prob, log_trans, log_p_init):
     return path, np.array([logp])
 
 
-@numba.njit(nogil=True)
-def _clear(energy, frame, pitch):
-    """Use up one frame of a note, and its neighbors a semitone away, so no other note is found there."""
-    energy[frame, pitch] = 0
-    if pitch < 87:  # basic_pitch.note_creation.MAX_FREQ_IDX
-        energy[frame, pitch + 1] = 0
-    if pitch > 0:
-        energy[frame, pitch - 1] = 0
-
-
-@numba.njit(nogil=True)
-def _note_search_loop(energy, onset_frames, onset_pitches, threshold, shortest, melodia, tolerance):
-    """(first frame, end frame, pitch) of each note, in the order Basic Pitch finds them. Uses up `energy`."""
-    frames, pitches = energy.shape
-    found = []
-    for start, pitch in zip(onset_frames, onset_pitches):
-        if start >= frames - 1:
-            continue
-        i, quiet = start + 1, 0
-        while i < frames - 1 and quiet < tolerance:
-            quiet = quiet + 1 if energy[i, pitch] < threshold else 0
-            i += 1
-        i -= quiet
-        if i - start <= shortest:
-            continue
-        for j in range(start, i):
-            _clear(energy, j, pitch)
-        found.append((start, i, pitch))
-    if not melodia:
-        return found
-    loudest = np.empty(frames, dtype=energy.dtype)
-    for i in range(frames):
-        loudest[i] = energy[i].max()
-    while True:
-        middle = np.argmax(loudest)  # the first of equals, like np.argmax over the whole matrix
-        if not loudest[middle] > threshold:
-            return found
-        pitch = np.argmax(energy[middle])
-        energy[middle, pitch] = 0
-        i, quiet = middle + 1, 0
-        while i < frames - 1 and quiet < tolerance:
-            quiet = quiet + 1 if energy[i, pitch] < threshold else 0
-            _clear(energy, i, pitch)
-            i += 1
-        last, end = i, i - 1 - quiet
-        i, quiet = middle - 1, 0
-        while i > 0 and quiet < tolerance:
-            quiet = quiet + 1 if energy[i, pitch] < threshold else 0
-            _clear(energy, i, pitch)
-            i -= 1
-        start = i + 1 + quiet
-        for j in range(max(i, 0), min(last + 1, frames)):
-            loudest[j] = energy[j].max()
-        if end - start > shortest:
-            found.append((start, end, pitch))
-
-
-def note_search(frames, onsets, onset_thresh, frame_thresh, min_note_len, infer_onsets, max_freq, min_freq,
-                melodia_trick=True, energy_tol=11):
-    """`basic_pitch.note_creation.output_to_notes_polyphonic`, compiled. The preparation is Basic Pitch's own."""
-    onsets, frames = note_creation.constrain_frequency(onsets, frames, max_freq, min_freq)
-    if infer_onsets:
-        onsets = note_creation.get_infered_onsets(onsets, frames)
-    peaks = np.zeros(onsets.shape)
-    at = note_creation.scipy.signal.argrelmax(onsets, axis=0)
-    peaks[at] = onsets[at]
-    onset_frames, onset_pitches = np.where(peaks >= onset_thresh)
-    found = _note_search_loop(
-        np.array(frames, dtype=np.float64), onset_frames[::-1].copy(), onset_pitches[::-1].copy(),
-        float(frame_thresh), int(min_note_len), bool(melodia_trick), int(energy_tol),
-    )
-    return [(a, b, p + note_creation.MIDI_OFFSET, np.mean(frames[a:b, p])) for a, b, p in found]
-
-
 def install() -> None:
     """Use the fast versions from now on, in this process. Calling it again changes nothing."""
     layers.ConvolutionalLayer.activate = convolution
@@ -278,4 +200,3 @@ def install() -> None:
     layers.RecurrentLayer.activate = recurrent
     madmom_stft.stft = stft
     librosa.sequence._viterbi = viterbi
-    note_creation.output_to_notes_polyphonic = note_search

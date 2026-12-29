@@ -13,7 +13,7 @@ Does not belong here: the benchmark audio. It may be copyrighted, so it lives in
 
 | File | Holds |
 | --- | --- |
-| `manifest.json` | One entry per song: title, input type (`upload` or `mic`), instruments, the private audio file name and its SHA-256, duration, where the file was cut from, the reference path, and `referenceStatus` |
+| `manifest.json` | One entry per song: title, input type (`upload` or `mic`), instruments, tags (below), the private audio file name and its SHA-256, duration, where the file was cut from, the reference path, and `referenceStatus` |
 | `manifest.schema.json` | The JSON Schema for the manifest. It caps `duration` at 245 s (RC-07) |
 | `references/<id>.json` | The reference tab for one song, in the RC-20 format (`pipeline/rc20.schema.json`) |
 | `check_references.py` | The schema check (below) |
@@ -89,14 +89,26 @@ Songs added after the pipeline was tuned. Each is scored once, untuned, before a
 | Earth Angel | `mic` (Voice Memos, Elijah on bass alone) | bass only | Songsterr bass tab, 104 bars, 3 beats a bar at 108 bpm (92 for the last 7 bars) | `from-published-tab`, not yet checked by ear |
 | My Girl | `mic` (phone recording of the original record) | bass, and guitar (the lead and rhythm tabs merged into one part, added 2026-12-03) | Songsterr bass, lead and rhythm tabs, 81 bars, 4/4 at 105 bpm | `from-published-tab`, not yet checked by ear |
 | La Jolla | `mic` (phone recording) | guitar only (the song has no bass) | Songsterr guitar tab, 106 bars, 4/4 at 121 bpm, tuning F A C G C E | `from-published-tab`, not yet checked by ear |
-| Bleed The Freak | `upload` (the studio record) | bass, and guitar (the lead and acoustic tabs merged into one part, added 2026-12-03) | Songsterr bass, lead guitar and acoustic guitar tabs, 109 bars, 4/4, tuning D# G# C# F# (half step down); the tab's tempo marks (98, 100, 115) were replaced by tempos fitted to the audio (93, 97, 117 bpm), so the reference's `bpm` is 117, the chorus tempo | `from-published-tab`, not yet checked by ear; bars 73 to 109 are not confirmed by `agreement.py` |
+| Bleed The Freak | `upload` (the studio record) | bass, and guitar (the lead and acoustic tabs merged into one part, added 2026-12-03) | Songsterr bass, lead guitar and acoustic guitar tabs, 109 bars, 4/4, tuning D# G# C# F# (half step down); the tab's tempo marks (98, 100, 115) were replaced by tempos fitted to the audio section by section (96, 118.5, 97.5, 116 bpm), so the reference's `bpm` is 118.5, the chorus tempo. Timing refitted 2026-12-26: bars 7 to 11 had been 0.5 to 0.7 s late, and the song drifted to 2.7 s late from bar 69 on | `from-published-tab`, not yet checked by ear |
 | What You Know | `upload` (the studio record) | bass, and guitar (guitar 1, chords with capo 9, and guitar 2, the lead, merged into one part, added 2026-12-03) | Songsterr bass and two guitar tabs, 107 bars, 4/4 at 138 bpm, standard tuning | `from-published-tab`, not yet checked by ear |
 
 The tab text can carry `tuning` and `capo` lines for a song that is not in standard tuning (see the top of `tabtext.py`); the reference then keeps the sounding pitch. A config's `local_range` (default 0.15 s) is how far each bar may move from the global fit: My Girl uses 0.4, chosen after `agreement.py` (which reads the pipeline's notes) showed sections half a beat off, so that setting leaned on the pipeline's output; the report says so. A fit whose score is flat across start offsets (Blood Stains) is not trusted: leave the song out rather than guess.
 
+A config's `attack_bars` (Bleed The Freak uses 4) adds a last step that moves each bar by up to 80 ms onto the audio's attacks. The
+main fit compares pitches, whose windows for low notes are over 100 ms long, so it can be right to the beat and still miss the scorer's
+50 ms window. It reads only the audio. It is off by default, so the other references still rebuild as committed. Fit each section's tempo
+from a part that plays in it: Bleed's bass rests in bars 68 to 75, and fitting that section from the bass alone made the rest of the song late.
+
 `tools/make_reference/grid_from_timing.py` puts the beat grid on the tab's fitted bars (a bar split into
 `--beats-per-bar` parts), for a song where no beat tracker is used. Earth Angel's tab text and timing are kept with the
 audio, like the other tabs.
+
+### Tags (#203)
+
+Each manifest entry can carry `guitarType` (`acoustic`, `electric`, `none`), `tone` (`clean`, `crunch`, `distorted`), `mix` (`solo`: one
+instrument is all or nearly all of the recording, or `band`) and `split` (`tuning` or `held-out`). `score.py` totals by each one.
+**The guitar types and tones are drafts, not yet confirmed by ear.** Bleed The Freak has an acoustic guitar as well as the
+distorted lead, and is tagged by its lead.
 
 ### Key, tempo, time and tuning (given by Elijah, 2026-11-20)
 
@@ -216,6 +228,8 @@ one is missing, is not valid RC-20, or was made from a different audio file than
 | Near position (#202) | Over the matched notes: share at most 4 frets from the reference's fret, on any string. A different but reachable position counts |
 | Fret offset (#202) | Matched notes on the right string: the most common fret difference, for the song and for each string. The same offset on every string points to a capo or a song tuned down; different offsets on some strings point to an alternate tuning |
 | Chord accuracy | The share of the reference's beats (its `beats` list) where the pipeline's chord is the reference's chord. A beat with no reference chord is not counted. A beat where the pipeline has no chord is wrong. A# and Bb are the same chord; C and Cm are not |
+
+The report also totals the note scores by each of the manifest's tags.
 
 A part the song has but the pipeline did not find (`null`) scores zero, it is not skipped. Totals add up the counts of
 every song in the group, then divide. The 50 ms window is a constant in `score.py` and the RISK-01 bars are not in it:
@@ -338,6 +352,11 @@ python benchmark/calibrate_confidence.py --results-dir /tmp/results --held-out  
 ```
 
 The first report is `reports/2026-12-10-confidence.md`.
+
+## What separation costs (#209)
+
+`tools/separation_loss.py` runs the guitar note stage on the separated guitar, on the song without drums and vocals, and on the full mix, and scores each.
+It needs the private audio. First report: `reports/2026-12-26-separation-loss.md`.
 
 ## Check the references
 

@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": ["manifestVersion", "songs"],
   "properties": {
-    "manifestVersion": { "const": 1 },
+    "manifestVersion": { "const": 2 },
     "songs": { "type": "array", "items": { "$ref": "#/$defs/song" } }
   },
   "$defs": {
@@ -29,6 +29,13 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": { "enum": ["guitar", "bass"] }
+        },
+        "guitarType": { "description": "The main guitar in the recording, or none. Optional (#203).", "enum": ["acoustic", "electric", "none"] },
+        "tone": { "description": "The main guitar's sound. Left out when there is no guitar. Optional (#203).", "enum": ["clean", "crunch", "distorted"] },
+        "mix": { "description": "solo: one instrument is all, or nearly all, of the recording. band: several instruments. Optional (#203).", "enum": ["solo", "band"] },
+        "split": {
+          "description": "tuning: the pipeline may be tuned on it. held-out: never tuned on (RC-10). Optional (#203).",
+          "enum": ["tuning", "held-out"]
         },
         "audioFile": { "description": "File name in the private audio folder (benchmark/audio/, gitignored). The exact file that was analyzed (RC-19).", "type": "string", "minLength": 1 },
         "audioSha256": { "$ref": "#/$defs/sha256" },

@@ -40,5 +40,9 @@ COPY rc20.schema.json confidence.json ./
 COPY amphion_pipeline ./amphion_pipeline
 COPY function/*.py ./
 
+# The guitar and bass note models (about 100 MB each), at the revision pinned in note_model.py, go into the image too. This one step
+# may download; HF_HUB_OFFLINE above still holds when the service runs.
+RUN HF_HUB_OFFLINE=0 python -c "from amphion_pipeline.note_model import WEIGHTS, weights_path; [weights_path(i) for i in WEIGHTS]"
+
 # Cloud Run sets PORT. Eventarc delivers the Storage event as a CloudEvent over HTTP.
 CMD exec functions-framework --target=on_upload --signature-type=cloudevent --port="${PORT:-8080}"

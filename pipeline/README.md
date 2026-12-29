@@ -1,8 +1,8 @@
 # pipeline/
 
 The Python analysis code: the processing function that turns an uploaded song into tab data (SDD 5.1, DD-02, DD-16).
-Demucs separates the guitar and bass parts, Basic Pitch finds the guitar notes, librosa's pYIN pitch tracker finds the bass
-notes, the tab-assignment module picks strings and frets (DD-15), madmom finds beats, chords and key, and librosa finds
+Demucs separates the guitar and bass parts, a note model trained for each instrument finds their notes (librosa's pYIN pitch
+tracker is the fallback for the bass), the tab-assignment module picks strings and frets (DD-15), madmom finds beats, chords and key, and librosa finds
 tempo and tuning.
 
 Belongs here: the `amphion_pipeline` package, its tests, the RC-20 JSON Schema, pinned requirements, and the
@@ -27,7 +27,7 @@ pip install --no-build-isolation -r requirements.txt      # then the pinned stac
 python -m pytest                                          # the smoke test: about 40 s the first time, 10 s after
 ```
 
-The first Demucs run downloads its model (about 55 MB for `htdemucs_6s`) into the torch cache. The install needs about
+The first Demucs run downloads its model (about 55 MB for `htdemucs_6s`), and the first note detection its two (about 100 MB each). The install needs about
 8 minutes and 1.5 GB of disk, mostly PyTorch.
 
 `tests/test_stack_smoke.py` imports each library and runs it on a generated 10-second clip: librosa (tempo, tuning),
@@ -51,14 +51,13 @@ missing file and 1 for any other failure; on failure no output file is written (
 | --- | --- | --- |
 | `audio.py` load | librosa, hashlib | 44.1 kHz stereo and mono mix; SHA-256 of the input file's exact bytes |
 | `separate.py` | Demucs `htdemucs_6s` | guitar and bass parts, written only to a temp folder |
-| `notes.py` | Basic Pitch (ONNX) | guitar notes: start, length, pitch, confidence |
-| `onsets.py` | madmom | moves each guitar note start onto the nearest detected pluck (within 120 ms) |
-| `bass_notes.py` | librosa pYIN | bass notes, from the pitch track (see below) |
+| `note_model.py` | PyTorch | guitar and bass notes: start, length, pitch, confidence (see below) |
+| `bass_notes.py` | librosa pYIN | bass notes from the pitch track, used when the bass model finds too few (see below) |
 | `beats.py` | madmom | beat and downbeat times, beats per bar |
 | `harmony.py` | madmom | chord segments (from the song without drums and vocals), key |
 | `tempo_tuning.py` | librosa | tempo (BPM), tuning offset (cents from A = 440 Hz) |
 | `tab_assign.py` | project code | a string and fret for every note (P1-05); weights in `tab_weights.py` |
-| `fast_kernels.py` | PyTorch, Numba, SciPy | faster versions of madmom's, librosa's and Basic Pitch's slow loops, with the same results (see *Speed* below) |
+| `fast_kernels.py` | PyTorch, Numba, SciPy | faster versions of madmom's and librosa's slow loops, with the same results (see *Speed* below) |
 | `run.py` | | runs the stages, builds and validates the document |
 
 ## The RC-20 format (fixed here, schema version 1)
@@ -78,8 +77,8 @@ types have to accept null before a result loads unchanged. Decisions worth knowi
 - **A missing part is null.** `bass` (or `guitar`) is null when no notes were found in that part. The app then says
   "No bass part found" (US-08). The threshold is "no notes at all" for now; the benchmark may tune it.
 - **Other failures stop the run.** If separation, note detection, beats or chords fail, nothing is written (RC-09).
-- **`confidence` on a note** is Basic Pitch's note amplitude for a guitar note and pYIN's average voicing probability for
-  a bass note (0 to 1). **On a chord** it is the chord model's own average probability, over the chord's frames, of the
+- **`confidence` on a note** is how sure the note model is that a note starts there, or pYIN's average voicing probability
+  when the bass came from the pitch tracker (0 to 1). **On a chord** it is the chord model's own average probability, over the chord's frames, of the
   chord it named (`chord_posteriors` in `harmony.py`: forward-backward on madmom's chord CRF, so the chord names and times
   do not change). The schema still allows null for a chord; results made before P6-01 have null there.
 - **Low-confidence flags (P6-01, OQ-01).** `confidence.json` holds the two thresholds: `noteThreshold` (guitar and bass)
@@ -94,9 +93,28 @@ types have to accept null before a result loads unchanged. Decisions worth knowi
 - **The temp folder.** Separated parts exist only in a folder created under the system temp folder (or `--tmp-dir`) and
   are deleted when the run ends: on success, on any exception, and on SIGTERM (tests cover each, RC-03, rule A3).
 
-## Finding the bass notes: pitch tracking, not Basic Pitch (P1-06)
+## Finding the notes: a model per instrument
 
-Basic Pitch finds the guitar. For the bass, `bass_notes.py` tracks the pitch with librosa's pYIN and cuts the track into
+`note_model.py` finds the notes with the high-resolution transcription network of Kong et al. (arXiv:2010.01815), using weights that
+Riley et al. trained for guitar (`guitar-gaps.pth`, arXiv:2408.08653) and bass (`filobass_20000_iterations.pth`). They come from
+https://huggingface.co/xavriley/midi-transcription-models (tagged MIT) at a pinned revision, and load without running any code from the
+file. The network code is a small inference-only version of the authors', with their default thresholds. Before the change below it
+gave exactly the same notes on the two guitar parts compared (La Jolla and What You Know). It replaced Basic Pitch on 2026-12-26: `benchmark/reports/2026-12-26-note-models-after.md` has the scores. `notes.py` (Basic Pitch) and
+`onsets.py` are no longer part of a run. They stay for `benchmark/tools/separation_loss.py` and for comparison.
+
+**The bass has a fallback.** On a phone recording of a full band the bass is faint and the model misses most of it. So the pitch tracker
+below runs too, and `choose_bass_notes` uses its notes when the model finds fewer than 56% as many. That limit is the midpoint between
+the tuning song where the model fails (22%) and the lowest where it works (90%). It is not perfect: on My Girl (62%) the model is
+used although the pitch tracker scores higher.
+
+**Speed.** The network reads 10-second pieces that overlap by half. The authors' code computes everything twice; `_activations` computes the
+convolutions, most of the work, once and shares them. That is about 1.65 times faster, and 92% to 100% of each part's notes stay within 10 ms (the
+convolutions now see the real audio past a piece's edge, not zeros). The all-song totals moved by 0.1 points or less, the mic-only ones by up to 0.3. The models still roughly
+double a run on a Mac with a GPU: `benchmark/reports/2026-12-26-note-models-speed.md`.
+
+## Tracking the bass's pitch (P1-06)
+
+`bass_notes.py` tracks the pitch with librosa's pYIN and cuts the track into
 notes, because Basic Pitch reported the wrong octave: on the benchmark's phone recordings the bass's fundamental is several
 times weaker than its 2nd and 3rd harmonics (the 2nd is 6.7 times stronger on Know Your Name), and Basic Pitch returns the
 harmonic, 12, 19 or 24 semitones too high. pYIN follows the period of the whole sound, so a weak fundamental does not
@@ -114,10 +132,8 @@ theory pass both tests and lose its guitar tab; none of the cuts tried did.
 **Chords** are found on the song without its drums and vocals (the sum of the Demucs bass, guitar, piano and "other"
 parts, kept in memory and never written), which is a cleaner input than the full mix.
 
-**Guitar note starts** are then lined up with the plucks in the audio by madmom's onset detector (`onsets.py`): Basic Pitch
-places a start from its own network frame, often 20 to 100 ms off the pluck, and the benchmark counts a note only within
-50 ms. A start with a detected onset within 120 ms moves onto it; one without is left alone, and the note's end does not
-move. Settings are flat across thresholds 0.1 to 0.3 and windows 120 to 150 ms.
+**Note starts are the model's own.** Moving them onto madmom's detected plucks, as was done for Basic Pitch, helped one tuning song (Maple
+Syrup guitar, 60.8% to 61.9%) and hurt another (Know Your Name guitar, 23.3% to 21.4%), so it was dropped.
 
 ## Choosing strings and frets (P1-05, DD-15)
 
@@ -242,7 +258,7 @@ Every table above is from before this change. Full before and after numbers: `..
 
 - **madmom had been running without its fast convolution.** It uses OpenCV if that is installed and otherwise falls back, without
   a warning, to SciPy on one core. We had never installed OpenCV. `fast_kernels.py` does that convolution with PyTorch, so no library
-  was added. It also compiles madmom's recurrent layers and Basic Pitch's note search, batches madmom's spectrogram and shortens librosa's pYIN search.
+  was added. It also compiles madmom's recurrent layers, batches its spectrogram and shortens librosa's pYIN search.
 - **OpenCV was tried too, and PyTorch is faster.** One 3:11 song, 4 alternating runs, median: chords 12.1 s with OpenCV 5.1.0 and 1.1 s with PyTorch,
   key 3.6 s and 0.4 s, with the same chords and key. So OpenCV is not in `requirements.txt`, and having it installed changes nothing.
 - **These patch library internals**, so `tests/test_fast_kernels.py` compares each with the original. Run it after changing a pin.
@@ -273,7 +289,7 @@ with `uv` from the same pins.
 | **Basic Pitch backend** | With nothing chosen, Basic Pitch uses CoreML on macOS and TensorFlow or TFLite elsewhere, so notes could differ between a laptop and the container. | Install `onnxruntime` and always pass the ONNX model path (`build_icassp_2022_model_path(FilenameSuffix.onnx)`). TensorFlow is not installed. |
 | **torch** | Demucs needs it. coremltools (pulled in on macOS by Basic Pitch) warns that it has only been tested up to torch 2.7. The warning is harmless because the CoreML path is not used. | Pin `torch==2.14.1`. |
 
-No library had to be replaced, so there is nothing for Elijah to approve under A10.
+No library had to be replaced to make the stack install. Basic Pitch was replaced later, for accuracy (above; approved by Elijah on 2026-12-26, A10).
 
 ## Not done here
 

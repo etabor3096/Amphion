@@ -4,7 +4,7 @@
 
 # --- the four analysis libraries (SDD 5.1) ---
 demucs==4.1.0          # 6-part separation, model htdemucs_6s (DD-16)
-basic-pitch==0.4.0     # note detection (run on the ONNX model, see onnxruntime)
+basic-pitch==0.4.0     # benchmark comparisons only since note_model.py replaced it (runs on its ONNX model, see onnxruntime)
 librosa==0.11.0        # tempo and tuning offset
 madmom @ git+https://github.com/CPJKU/madmom.git@27f032e8947204902c675e5e341a3faf5dc86dae  # beats, chords, key; see README.md
 
@@ -12,7 +12,8 @@ madmom @ git+https://github.com/CPJKU/madmom.git@27f032e8947204902c675e5e341a3fa
 numpy==2.2.6           # same version as requirements-build.txt
 scipy==1.14.1          # 1.15.x has a native module that fails to load on macOS 27 (section __DATA/__thread_bss)
 setuptools==80.10.2    # below 81, for pkg_resources (madmom, resampy)
-torch==2.14.1          # Demucs
+torch==2.14.1          # Demucs and the guitar and bass note models
+huggingface_hub==2.4.0 # downloads the note models' weights (demucs installs it too)
 # The same Demucs model on a Mac's GPU, and the Apple libraries it needs. None of these are installed on Linux.
 demucs-mlx==1.6.1 ; sys_platform == "darwin" and platform_machine == "arm64"
 mlx==0.32.5 ; sys_platform == "darwin" and platform_machine == "arm64"
