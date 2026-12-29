@@ -49,15 +49,15 @@ final class ConfidenceThresholdsTests: XCTestCase {
     }
 
     func testNothingFlaggedCountsZero() {
-        let data = tab(guitar: [note("g", 0.9)], bass: [note("b", 0.5)], chords: [chord("c", 0.8)])
+        let data = tab(guitar: [note("g", 0.9)], bass: [note("b", 0.6)], chords: [chord("c", 0.8)])
         XCTAssertEqual(data.flaggedCount, 0)
         XCTAssertEqual(tab(guitar: nil, bass: nil, chords: []).flaggedCount, 0, "no parts found")
     }
 
     func testCountsUnsureNotesInBothPartsAndUnsureChords() {
         let data = tab(
-            guitar: [note("g1", 0.1), note("g2", 0.39), note("g3", 0.9)],
-            bass: [note("b1", 0.2), note("b2", 0.4)],
+            guitar: [note("g1", 0.1), note("g2", 0.54), note("g3", 0.9)],
+            bass: [note("b1", 0.2), note("b2", 0.55)],
             chords: [chord("c1", 0.5), chord("c2", 0.75), chord("c3", 0.9)])
         XCTAssertEqual(data.flaggedCount, 4, "2 guitar notes, 1 bass note and 1 chord")
     }
