@@ -1,5 +1,8 @@
 # Demucs through MLX on a Mac, before and after, 2026-12-26
 
+**Out of date:** measured before the guitar and bass note models (#238). See `2026-12-28-demucs-mlx.md`. The compiled Basic Pitch note search described
+here was removed, because no run uses Basic Pitch now.
+
 **Before** is #224 (`21760c6`: compiled loops, Demucs on the Apple GPU with PyTorch). **After** adds `demucs-mlx` 1.6.1, which runs the same
 `htdemucs_6s` weights with Apple's MLX library, and the compiled Basic Pitch note search. Apple M5, 16 GB, plugged in. A new process per run, so
 each run also loads the models. Library imports are not in the totals.
